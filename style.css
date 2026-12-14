@@ -565,12 +565,14 @@ main{position:relative;z-index:1}
   z-index:4;
   transform:scale(.90);
   filter:brightness(.84) saturate(1.12);
+  /* 흰 → 검정 → 마젠타 샌드위치 링: 타일이 핑크·노랑·연두 어느 색이어도 테두리가 묻히지 않습니다 */
   box-shadow:
     inset 0 3px 8px rgba(0,0,0,.35),
     inset 0 -1px 0 rgba(255,255,255,.28),
     0 0 0 2px #ffffff,
-    0 0 0 5px #ff2bd0,
-    0 0 16px 4px rgba(255,43,200,.5);
+    0 0 0 4px #12041d,
+    0 0 0 7px #ff2bd0,
+    0 0 20px 5px rgba(255,43,200,.55);
   transition:transform .06s ease-out, filter .06s ease-out, box-shadow .06s ease-out;
 }
 /* 확정 도비·잠긴 X 위를 지날 때도 손가락이 어디 있는지 느껴지게 — 조금만 눌리고 링은 그대로 */
@@ -581,8 +583,9 @@ main{position:relative;z-index:1}
   box-shadow:
     inset 0 2px 6px rgba(0,0,0,.28),
     0 0 0 2px #ffffff,
-    0 0 0 5px rgba(255,43,200,.8),
-    0 0 14px 3px rgba(255,43,200,.45);
+    0 0 0 4px #12041d,
+    0 0 0 7px rgba(255,43,200,.85),
+    0 0 16px 3px rgba(255,43,200,.45);
 }
 
 /* 규칙 위반 — 타일 테두리와 X가 붉게 */
