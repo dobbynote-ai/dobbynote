@@ -345,7 +345,12 @@ async function sharePage(request, env, url) {
   /* 값이 어긋나면 조용히 평소 페이지로 (반사되는 문자열이 없습니다) */
   if (!info) { return env.ASSETS.fetch(request); }
 
-  const assetReq = new Request(new URL("/index.html", url.origin).toString(), { method: "GET", headers: request.headers });
+  /* 같은 존의 자산을 읽되, 엣지 캐시에 남은 옛 사본을 물지 않도록 재검증을 요청합니다 */
+  const assetReq = new Request(new URL("/index.html", url.origin).toString(), {
+    method: "GET",
+    headers: { "cache-control": "no-cache" },
+    cf: { cacheTtl: 0 }
+  });
   let asset;
   try {
     asset = await env.ASSETS.fetch(assetReq);
@@ -358,7 +363,7 @@ async function sharePage(request, env, url) {
   const body = withMeta(html, shareMeta(info), shareUrlOf(info, url));
   const headers = {
     "content-type": "text/html; charset=utf-8",
-    "cache-control": "public, max-age=300",
+    "cache-control": "public, max-age=60",
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin"
   };

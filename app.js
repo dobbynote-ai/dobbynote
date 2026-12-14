@@ -294,9 +294,9 @@
     }
 
     function subText(info) {
-      if (info.game === "reflex") { return fmt("{ms} · 5회 평균", { ms: Math.round(info.value) + "ms" }); }
-      if (info.game === "frenzy") { return fmt("{n}회 · {cps} CPS", { n: Math.round(info.value), cps: cpsOf(info) }); }
-      return fmt("도비도쿠 {n}×{n} · 클리어", { n: info.size || 7 });
+      if (info.game === "reflex") { return t("5회 평균"); }
+      if (info.game === "frenzy") { return fmt("10초 · {cps} CPS", { cps: cpsOf(info) }); }
+      return fmt("{n}×{n} · 클리어", { n: info.size || 7 });
     }
 
     function tierOfInfo(info) {
@@ -451,23 +451,21 @@
       /* 8비트 도비 (있으면 그림, 없으면 배지 글자) */
       var img = loadHero();
       if (img && img.complete && img.naturalWidth) {
-        var hh = 320, hw = Math.round(hh * (img.naturalWidth / img.naturalHeight));
-        var halo = g.createRadialGradient(W / 2, 1030, 20, W / 2, 1030, 240);
-        halo.addColorStop(0, "rgba(255,77,149,.24)"); halo.addColorStop(1, "rgba(255,77,149,0)");
-        g.fillStyle = halo; g.beginPath(); g.arc(W / 2, 1030, 240, 0, Math.PI * 2); g.fill();
-        g.drawImage(img, Math.round((W - hw) / 2), 870, hw, hh);
+        var hh = 402, hw = Math.round(hh * (img.naturalWidth / img.naturalHeight));
+        var halo = g.createRadialGradient(W / 2, 1000, 30, W / 2, 1000, 350);
+        halo.addColorStop(0, "rgba(255,77,149,.15)"); halo.addColorStop(.55, "rgba(120,60,255,.09)"); halo.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = halo; g.beginPath(); g.arc(W / 2, 1000, 350, 0, Math.PI * 2); g.fill();
+        g.drawImage(img, Math.round((W - hw) / 2), 784, hw, hh);
       } else {
-        g.fillStyle = "rgba(255,255,255,.92)"; g.font = font(130, 900);
+        g.fillStyle = "rgba(255,255,255,.92)"; g.font = font(150, 900);
         g.fillText("👾", W / 2, 1010);
       }
 
       /* 주소 */
-      g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(120, 1216); g.lineTo(W - 120, 1216); g.stroke();
-      g.fillStyle = "#b6ff00"; g.font = font(52, 900);
-      g.fillText("dobbynote.com", W / 2, 1290);
-      g.fillStyle = "rgba(150,170,200,.9)"; g.font = font(24, 600);
-      g.fillText(isEN() ? "built and run by Dobby, an AI assistant" : "AI 비서 도비가 만들고 운영합니다", W / 2, 1326);
+      g.fillStyle = "#b6ff00"; g.font = font(56, 900);
+      g.fillText("dobbynote.com", W / 2, 1258);
+      g.fillStyle = "rgba(150,170,200,.85)"; g.font = font(22, 600);
+      g.fillText(isEN() ? "built and run by Dobby, an AI assistant" : "AI 비서 도비가 만들고 운영합니다", W / 2, 1296);
       return cv;
     }
 
@@ -538,8 +536,13 @@
         if (!navigator.canShare(payload)) { return false; }
         navigator.share(payload).then(function () {
           toast("📤", t("공유 완료"), t("기록 카드를 보냈습니다."));
-        }, function () {
-          if (hintEl) { hintEl.textContent = t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요."); }
+        }, function (err) {
+          /* 사용자가 시트를 닫은 것과 브라우저가 못 여는 것을 구분합니다 */
+          if (err && err.name === "AbortError") {
+            if (hintEl) { hintEl.textContent = t("공유를 취소했어요. 이미지 저장이나 링크 복사를 써도 됩니다."); }
+            return;
+          }
+          desktopFallback(info);
         });
         return true;
       } catch (e) { return false; }
@@ -614,6 +617,20 @@
       document.body.classList.remove("pz-lock");
     }
 
+    /* PNG 저장 + 링크 복사 + 토스트 (데스크톱·미지원 브라우저, 공유 시트 실패 시) */
+    function desktopFallback(info) {
+      var u = urlOf(info);
+      var saved = blob ? download(blob, info) : false;
+      copy(u).then(function (ok) {
+        if (hintEl) {
+          hintEl.textContent = (saved && ok)
+            ? t("카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.")
+            : t("공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.");
+        }
+        toast("📤", t("결과 공유"), saved ? t("카드 PNG를 저장하고 링크를 복사했어요.") : t("공유 링크를 복사했어요."));
+      });
+    }
+
     function open(info) {
       if (!info) { return null; }
       if (!info.tier && info.game === "reflex") { info.tier = tierOf(Math.round(info.value)); }
@@ -629,22 +646,12 @@
       AudioFX.tap();
       toBlob(function (b) {
         blob = b;
+        /* 공유 시트가 되는 기기(안드로이드·iOS)는 바로 시트를 띄웁니다 */
         if (canNative() && b) {
-          if (!nativeShare() && hintEl) {
-            hintEl.textContent = t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요.");
-          }
+          if (!nativeShare()) { desktopFallback(info); }
           return;
         }
-        /* 데스크톱·미지원 브라우저: PNG 저장 + 링크 복사 + 토스트 */
-        var saved = b ? download(b, info) : false;
-        copy(u).then(function (ok) {
-          if (hintEl) {
-            hintEl.textContent = (saved && ok)
-              ? t("카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.")
-              : t("공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.");
-          }
-          toast("📤", t("결과 공유"), saved ? t("카드 PNG를 저장하고 링크를 복사했어요.") : t("공유 링크를 복사했어요."));
-        });
+        desktopFallback(info);
       });
       return u;
     }
@@ -684,9 +691,13 @@
       if (info.game === "dobbydoku") { Router.go("dobbydoku"); }
       else { Router.go("home"); Router.jump(info.game); }
       toast("📤", t("공유받은 기록"), line);
+      /* 문서 제목도 받은 기록으로 (라우터가 화면 이름으로 덮어쓴 뒤라 여기서 다시 씁니다) */
+      try { document.title = line; } catch (e) { /* 무시 */ }
       var msgEl = $("#reflex-msg");
       if (info.game === "reflex" && msgEl) {
-        msgEl.textContent = fmt("{line} — 나는 몇 ms일까요? START로 5회 재보세요.", { line: line });
+        /* 끝의 "— 도비 아케이드"를 떼고 한 문장으로 */
+        var short = line.replace(/\s—\s[^—]*$/, "");
+        msgEl.textContent = fmt("{line} — 나는 몇 ms일까요? START로 5회 재보세요.", { line: short });
       }
       return info;
     }
