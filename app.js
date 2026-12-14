@@ -477,8 +477,20 @@
       if (typeof cv.toBlob === "function") {
         try { cv.toBlob(function (b) { finish(b); }, "image/png"); } catch (e) { /* 아래 대기로 넘어갑니다 */ }
       }
-      /* toBlob이 콜백을 부르지 않는 환경(헤드리스 등)을 위해 한 번만 안전 장치 */
-      window.setTimeout(function () { finish(null); }, 800);
+      /* 1080×1350 카드는 PNG 인코딩에 0.7초 안팎이 걸립니다(느린 폰은 더).
+         짧게 끊으면 늘 빈 값이 나오므로 안전 장치는 넉넉히 7초로 둡니다. */
+      window.setTimeout(function () { finish(null); }, 7000);
+    }
+
+    /* 카드 PNG가 생긴 뒤에만 저장·이미지 공유를 하도록 한곳에서 기다립니다 */
+    function ensureBlob(info, cb) {
+      if (blob) { cb(blob); return; }
+      if (!info || !canvas) { cb(null); return; }
+      draw(info);
+      toBlob(function (b) {
+        if (b) { blob = b; }
+        cb(b);
+      });
     }
 
     /* ----- 저장 · 복사 · 공유 시트 ----- */
@@ -569,24 +581,42 @@
     function shareImage() {
       var info = last;
       if (!info) { return false; }
-      var f = blob ? fileOf(blob, info) : null;
-      var okFiles = false;
-      if (f) {
-        try { okFiles = canShareFiles() && navigator.canShare({ files: [f] }); } catch (e) { okFiles = false; }
-      }
-      if (okFiles && callShare({ files: [f] })) {
-        setHint(t("이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요."));
-        toast("🖼️", t("이미지 공유"), t("결과 카드 이미지를 보냈습니다."));
-        return true;
-      }
-      if (download(blob, info)) {
-        setHint(t("이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요."));
-        toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
-        return false;
-      }
-      setHint(t("이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요."));
-      toast("🖼️", t("이미지 공유"), t("이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요."));
-      return false;
+      ensureBlob(info, function (b) {
+        var f = b ? fileOf(b, info) : null;
+        var okFiles = false;
+        if (f) {
+          try { okFiles = canShareFiles() && navigator.canShare({ files: [f] }); } catch (e) { okFiles = false; }
+        }
+        if (okFiles && callShare({ files: [f] })) {
+          setHint(t("이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요."));
+          toast("🖼️", t("이미지 공유"), t("결과 카드 이미지를 보냈습니다."));
+          return;
+        }
+        if (download(b, info)) {
+          setHint(t("이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요."));
+          toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
+          return;
+        }
+        setHint(t("이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요."));
+        toast("🖼️", t("이미지 공유"), t("이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요."));
+      });
+      return true;
+    }
+
+    /* 💾 이미지 저장 — 공유 시트 없이 파일로만 */
+    function saveImage() {
+      var info = last;
+      if (!info) { return false; }
+      ensureBlob(info, function (b) {
+        if (download(b, info)) {
+          setHint(t("카드 PNG를 저장했어요. 사진첩에서 확인해 보세요."));
+          toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
+          return;
+        }
+        setHint(t("이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장해 주세요."));
+        toast("💾", t("이미지 저장"), t("이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요."));
+      });
+      return true;
     }
 
     function copyLink(info, msg) {
@@ -635,16 +665,7 @@
       if (linkBtn) { linkBtn.addEventListener("click", function () { AudioFX.tap(); shareLink(); }); }
       if (imageBtn) { imageBtn.addEventListener("click", function () { AudioFX.tap(); shareImage(); }); }
       if (saveBtn) {
-        saveBtn.addEventListener("click", function () {
-          AudioFX.tap();
-          if (download(blob, last)) {
-            setHint(t("카드 PNG를 저장했어요. 사진첩에서 확인해 보세요."));
-            toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
-          } else {
-            setHint(t("이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장해 주세요."));
-            toast("💾", t("이미지 저장"), t("이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요."));
-          }
-        });
+        saveBtn.addEventListener("click", function () { AudioFX.tap(); saveImage(); });
       }
       if (copyBtn) {
         copyBtn.addEventListener("click", function () {
@@ -697,7 +718,7 @@
       AudioFX.tap();
       /* 공유 시트는 저절로 띄우지 않습니다 — 무엇을 어디로 보낼지 버튼으로 고르게 하고,
          카드 PNG는 버튼이 눌릴 때 바로 쓸 수 있게 미리 만들어 둡니다. */
-      toBlob(function (b) { blob = b; });
+      toBlob(function (b) { if (b) { blob = b; } });
       return u;
     }
 
