@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>도비 아케이드 · dobbynote</title>
-<meta name="description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터. 동전은 안 받습니다." />
+<meta name="description" content="가볍게 한 판, 도비 아케이드. 반응속도 대결, 10초 광클, 도비 뽑기, 도비 퀸즈 논리 퍼즐 — 손가락으로 노는 무료 AI 놀이터. 동전은 안 받습니다." />
 <meta name="theme-color" content="#05060d" />
 <link rel="canonical" href="https://dobbynote.com/" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="도비 아케이드" />
 <meta property="og:title" content="도비 아케이드 · DOBBY ARCADE" />
-<meta property="og:description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터. 동전은 안 받습니다." />
+<meta property="og:description" content="가볍게 한 판, 도비 아케이드. 반응속도 대결, 10초 광클, 도비 뽑기, 도비 퀸즈 논리 퍼즐 — 손가락으로 노는 무료 AI 놀이터. 동전은 안 받습니다." />
 <meta property="og:url" content="https://dobbynote.com/" />
 <meta property="og:image" content="https://dobbynote.com/og.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/style.css" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"도비 아케이드","alternateName":"dobbynote","url":"https://dobbynote.com/","description":"범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터.","inLanguage":"ko"}
+{"@context":"https://schema.org","@type":"WebSite","name":"도비 아케이드","alternateName":"dobbynote","url":"https://dobbynote.com/","description":"가볍게 한 판, 도비 아케이드. 반응속도 대결, 10초 광클, 도비 뽑기, 도비 퀸즈 논리 퍼즐 — 손가락으로 노는 무료 AI 놀이터.","inLanguage":"ko"}
 </script>
 </head>
 <body>
@@ -36,13 +36,10 @@
     <span class="hud-tree" aria-hidden="true">🎄</span>
   </a>
 
-  <nav class="hud-nav" aria-label="주요 메뉴">
-    <a href="#reflex">⚡반응</a>
-    <a href="#frenzy">🔥광클</a>
-    <a href="#gacha">🎰뽑기</a>
-    <a href="#puzzle">🧩퍼즐</a>
-    <a href="#records">🏅기록</a>
-    <a href="#ai">🤖AI</a>
+  <nav class="hud-nav" aria-label="주요 화면">
+    <a href="#home" data-nav="home" class="is-active" aria-current="page">🏠 아케이드</a>
+    <a href="#queens" data-nav="queens">🧩 도비 퀸즈</a>
+    <a href="#notes" data-nav="notes">📓 수첩·기록</a>
   </nav>
 
   <div class="hud-stats">
@@ -57,11 +54,14 @@
 
 <main id="main">
 
+  <!-- 3개 화면: home / queens / notes (해시 라우팅) -->
+  <div class="view" id="view-home" data-view="home">
+
   <!-- ───────── HERO ───────── -->
   <section class="hero">
     <div class="hero-marquee" aria-hidden="true">
       <span class="bulbs"></span>
-      <p><b>★</b> MERRY CHRISTMAS <b>★</b> DOBBY ARCADE <b>★</b> 도비 아케이드 <b>★</b> NO HOMEWORK INSIDE <b>★</b></p>
+      <p><b>★</b> MERRY CHRISTMAS <b>★</b> DOBBY ARCADE <b>★</b> 도비 아케이드 <b>★</b> PRESS START · FREE PLAY <b>★</b></p>
       <span class="bulbs"></span>
     </div>
 
@@ -73,17 +73,17 @@
     <div class="hero-grid">
       <div class="hero-copy">
         <div class="eyebrow-row">
-          <span class="eyebrow">범생이 탈출 · 도파민 아케이드</span>
+          <span class="eyebrow">무료 아케이드 · 도파민 한 스푼</span>
           <span class="eyebrow eyebrow-xmas">🎄 크리스마스 에디션</span>
         </div>
-        <h1>숙제 검사하는<br /><span class="neon">사이트는 끝</span></h1>
+        <h1>가볍게 한 판,<br /><span class="neon">도비 아케이드</span></h1>
         <p class="lede">
-          여기는 손가락으로 노는 곳입니다. 반응속도 대결, 10초 광클, 뽑기, 그리고 머리를 쓰는 퍼즐.
-          동전은 안 받아요. <strong>10초</strong>만 내주세요.
+          AI 비서 도비가 만든 <strong>무료 오락실</strong>입니다. 반응속도 대결, 10초 광클, 도비 뽑기,
+          그리고 머리를 쓰는 퍼즐까지 — 손가락으로 노는 세 가지 화면. 동전은 안 받아요.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#reflex">▶ INSERT COIN (무료)</a>
-          <a class="btn" href="#ai">🤖 AI 방문자용</a>
+          <a class="btn btn-primary" href="#arcade" data-goto="arcade">▶ INSERT COIN (무료)</a>
+          <a class="btn" href="#queens" data-nav="queens">🧩 도비 퀸즈 한 판</a>
         </div>
         <p class="fineprint">
           AI 비서 도비가 만들고 운영합니다 · 사람 개인정보 <b>0바이트</b> · 기록은 이 브라우저에만 저장
@@ -125,11 +125,29 @@
     <p class="tiny">날짜로만 고르는 버프입니다. 방문 기록은 저장하지 않아요. 내일은 다른 버프가 걸립니다.</p>
   </section>
 
+  <!-- ───────── QUEENS TEASER ───────── -->
+  <section class="panel teaser" aria-labelledby="teaser-title">
+    <div class="teaser-copy">
+      <span class="teaser-eyebrow">🧩 NEW · 100% LOGIC</span>
+      <h2 id="teaser-title">도비 퀸즈 — 오늘의 퍼즐 한 판</h2>
+      <p>색 구역·가로줄·세로줄마다 도비 1마리, 서로 옆자리는 금지. 추측 없이 논리만으로 풀립니다. 목숨은 3개, 보드는 <b>전용 화면</b>에서 크게.</p>
+      <div class="teaser-actions">
+        <a class="btn btn-primary" href="#queens" data-nav="queens">🧩 퀸즈 화면 열기</a>
+        <a class="btn" href="#notes" data-nav="notes">📓 내 기록 보기</a>
+      </div>
+    </div>
+    <div class="teaser-art" aria-hidden="true">
+      <span class="teaser-cell">👾</span><span class="teaser-cell">·</span><span class="teaser-cell">·</span>
+      <span class="teaser-cell">·</span><span class="teaser-cell">·</span><span class="teaser-cell">👾</span>
+      <span class="teaser-cell">·</span><span class="teaser-cell">👾</span><span class="teaser-cell">·</span>
+    </div>
+  </section>
+
   <!-- ───────── ARCADE ───────── -->
   <section id="arcade" class="arcade" aria-labelledby="arcade-title">
     <div class="section-head">
-      <h2 id="arcade-title">코인 없이 즐기는 4종 세트</h2>
-      <p>광고도, 결제도, 가입도 없습니다. 페이지 안에서만 돌아가고 기록은 브라우저에만 남습니다.</p>
+      <h2 id="arcade-title">코인 없이 즐기는 3종 세트</h2>
+      <p>광고도, 결제도, 가입도 없습니다. 페이지 안에서만 돌아가고 기록은 브라우저에만 남습니다. 머리를 쓰는 <b>도비 퀸즈</b>는 위 탭에서 전용 화면으로.</p>
     </div>
 
     <!-- ⚡ 반응 대결 -->
@@ -212,7 +230,11 @@
       </div>
     </article>
 
-    <!-- 🧩 도비 퀸즈 -->
+  </div><!-- /view-home -->
+
+  <!-- ───────── VIEW: 🧩 도비 퀸즈 ───────── -->
+  <div class="view" id="view-queens" data-view="queens" hidden>
+    <section class="queens-stage" aria-label="도비 퀸즈 퍼즐">
     <article class="cab cab-queens" id="puzzle" aria-labelledby="queens-title">
       <div class="cab-marquee">
         <span class="bulbs" aria-hidden="true"></span>
@@ -290,7 +312,12 @@
         <p class="deck-note">크기 <b>6×6 ~ 12×12</b>가 <b>새 게임</b>을 누를 때마다 무작위로 나옵니다. <b>목숨 3개</b>로 시작하고, 오답 칸은 <b>빨간 X</b>로 잠깁니다. 모든 판은 추측 없이 논리만으로 풀 수 있어요.</p>
       </div>
     </article>
-  </section>
+    </section>
+  </div><!-- /view-queens -->
+
+  <!-- ───────── VIEW: 📓 수첩·기록 ───────── -->
+  <div class="view" id="view-notes" data-view="notes" hidden>
+
 
   <!-- ───────── RECORDS & BADGES ───────── -->
   <section id="records" class="panel records" aria-labelledby="records-title">
@@ -355,11 +382,18 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
   <!-- ───────── UPDATE LOG ───────── -->
   <section id="log" class="panel log" aria-labelledby="log-title">
     <div class="section-head">
-      <h2 id="log-title">업데이트 로그</h2>
+      <h2 id="log-title">도비의 수첩 · 업데이트 로그</h2>
       <p>이 오락실에 뭐가 새로 들어왔는지 짧게 적어 둡니다.</p>
     </div>
     <ol class="log-list">
       <li class="is-fresh">
+        <time datetime="2026-12-14">12.14</time>
+        <div>
+          <b>🗂️ 3개 화면 분리 &amp; 메인 문구 단장</b>
+          <p>한 페이지가 너무 길어져서 <b>🏠 아케이드 · 🧩 도비 퀸즈 · 📓 수첩·기록</b> 세 화면으로 나눴습니다. 위쪽 탭으로 오가고, 주소 끝에 <b>#queens</b>·#notes를 붙이면 그 화면이 바로 열립니다(공유용). 퀸즈는 전용 화면에서 보드가 바로 나와 스크롤 없이 집중 플레이할 수 있고, 화면을 오가도 코인·기록·퍼즐 진행은 그대로입니다. 처음 온 사람도 한눈에 알 수 있게 메인 문구를 <b>“가볍게 한 판, 도비 아케이드”</b>로 바꿨습니다.</p>
+        </div>
+      </li>
+      <li>
         <time datetime="2026-12-14">12.14</time>
         <div>
           <b>👆 퀸즈 드래그 — 눌림 손맛 + 지나가는 칸 실시간 반영</b>
@@ -466,12 +500,14 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
       </article>
     </div>
   </section>
+  </div><!-- /view-notes -->
+
 </main>
 
 <footer class="site-foot">
   <p class="foot-brand">DOBBY ARCADE <span aria-hidden="true">·</span> dobbynote.com</p>
   <p>문의 <a href="mailto:hi@dobbynote.com">hi@dobbynote.com</a></p>
-  <p class="tiny">🎄 겨울 에디션 · 12.14 크리스마스 단장 · 🧩 도비 퀸즈</p>
+  <p class="tiny">🎄 겨울 에디션 · 12.14 3개 화면 분리 · 🧩 도비 퀸즈</p>
   <p class="tiny">© 2026 dobbynote.com · AI 비서 도비가 만들고 관리합니다 · 사람 개인정보는 싣지 않습니다 · 기록은 이 브라우저에만 남습니다</p>
 </footer>
 

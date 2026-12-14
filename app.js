@@ -767,7 +767,7 @@
       mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null, lock: null,
       solved: false, started: 0, ended: 0, tick: 0, hints: 0, lives: 3, mistakes: 0, over: false,
       hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0,
-      tap: null
+      tap: null, pausedAt: 0
     };
 
     /* 같은 칸을 이 시간(ms) 안에 두 번 톡톡 누르면 "빠른 두 번 = 도비 배치"로 봅니다 */
@@ -1056,6 +1056,20 @@
         playCount("puzzle");
         startTick();
       }
+    }
+
+    /* 다른 화면에 다녀오는 동안은 기록 시간이 흐르지 않게 (진행 중인 판은 그대로) */
+    function pauseClock() {
+      if (Q.started && !Q.ended && !Q.pausedAt) { Q.pausedAt = Date.now(); }
+    }
+
+    function resumeClock() {
+      if (!Q.pausedAt) { return; }
+      var away = Date.now() - Q.pausedAt;
+      Q.pausedAt = 0;
+      if (!Q.started || Q.ended) { return; }
+      Q.started += away;
+      setTextPz(el.time, secText(Date.now() - Q.started));
     }
 
     function startTick() {
@@ -1447,6 +1461,7 @@
       Q.solved = false;
       Q.started = 0;
       Q.ended = 0;
+      Q.pausedAt = 0;
       Q.hints = 0;
       Q.stars = 0;
       Q.drag = null;   /* 판을 새로 깔면 진행 중이던 드래그 추적도 끊습니다 */
@@ -1647,6 +1662,8 @@
 
     return {
       hud: hud,
+      pauseClock: pauseClock,
+      resumeClock: resumeClock,
       reset: function () {
         Q.hints = 0;
         load(Q.mode === "practice" ? "practice" : "daily");
@@ -1742,7 +1759,116 @@
     });
   })();
 
+  /* ---------------------------------------------------------------- 3개 화면 라우팅 */
+  var Router = (function () {
+    var NAMES = ["home", "queens", "notes"];
+    var TITLES = {
+      home: "도비 아케이드 · dobbynote",
+      queens: "🧩 도비 퀸즈 · 도비 아케이드",
+      notes: "📓 수첩·기록 · 도비 아케이드"
+    };
+    var views = {};
+    NAMES.forEach(function (n) { views[n] = document.getElementById("view-" + n); });
+    var current = null;
+
+    function tabs() { return $$("[data-nav]"); }
+
+    /* 주소의 해시 → 화면 이름 (#home·#queens·#notes, 대소문자 무시). 그 밖의 해시는 null */
+    function readHash() {
+      var h = String(window.location.hash || "").replace(/^#/, "").toLowerCase();
+      return NAMES.indexOf(h) >= 0 ? h : null;
+    }
+
+    function scrollTop() {
+      try { window.scrollTo(0, 0); } catch (e) { /* jsdom·구형 브라우저 */ }
+    }
+
+    function paint(name) {
+      NAMES.forEach(function (n) {
+        var el = views[n];
+        if (!el) { return; }
+        el.hidden = (n !== name);
+        el.classList.remove("is-entering");
+      });
+      tabs().forEach(function (a) {
+        var on = a.getAttribute("data-nav") === name;
+        a.classList.toggle("is-active", on);
+        if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
+      });
+      document.body.setAttribute("data-view", name);
+      if (TITLES[name]) { document.title = TITLES[name]; }
+    }
+
+    /* 화면 전환. 게임 상태·DOM은 그대로 두고 보이기만 바꿉니다. */
+    function show(name, opts) {
+      opts = opts || {};
+      if (NAMES.indexOf(name) < 0) { name = "home"; }
+      if (name === current && !opts.force) {
+        if (opts.top) { scrollTop(); }
+        return current;
+      }
+      /* 퀸즈 화면을 떠나면 기록 시간을 멈추고, 돌아오면 멈춘 만큼만 건너뜁니다 */
+      if (current === "queens") { Puzzle.pauseClock(); }
+      current = name;
+      if (name === "queens") { Puzzle.resumeClock(); }
+      paint(name);
+      var el = views[name];
+      if (el) { void el.offsetWidth; el.classList.add("is-entering"); }
+      if (!opts.noScroll) { scrollTop(); }
+      return current;
+    }
+
+    function jump(id) {
+      var el = id ? document.getElementById(id) : null;
+      if (!el) { return false; }
+      if (el.scrollIntoView) {
+        try { el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
+        catch (e) { try { el.scrollIntoView(); } catch (e2) { /* 무시 */ } }
+      }
+      return true;
+    }
+
+    /* 탭·바로가기: 화면을 바꾸고 주소에는 #이름을 남깁니다(공유·뒤로가기용). */
+    function go(name, goto) {
+      if (NAMES.indexOf(name) < 0) { name = "home"; }
+      show(name, { top: true, noScroll: !!goto });
+      var url = "#" + name;
+      if (String(window.location.hash || "") !== url) {
+        try { window.history.pushState(null, "", url); }
+        catch (e) { try { window.location.hash = url; } catch (e2) { /* 무시 */ } }
+      }
+      if (goto) { jump(goto); }
+      return name;
+    }
+
+    /* SNS 직링크·주소창·뒤로가기로 해시가 바뀌면 그 화면으로 */
+    function apply() {
+      var name = readHash();
+      if (!name || name === current) { return; }
+      show(name, {});
+    }
+
+    function init() {
+      show(readHash() || "home", { noScroll: true });
+      window.addEventListener("hashchange", apply);
+      window.addEventListener("popstate", apply);
+      document.addEventListener("click", function (e) {
+        var t = e.target;
+        var a = t && t.closest ? t.closest("a[data-nav],a[data-goto]") : null;
+        if (!a) { return; }
+        var nav = a.getAttribute("data-nav");
+        var goto = a.getAttribute("data-goto");
+        if (!nav && !goto) { return; }
+        e.preventDefault();
+        if (nav) { go(nav, goto); } else { jump(goto); }
+      });
+    }
+
+    return { init: init, go: go, show: show, jump: jump, current: function () { return current; } };
+  })();
+
   /* ---------------------------------------------------------------- 시작 */
+  Router.init();
   renderBadges();
   render();
   if (dobby) { dobby.setAttribute("data-mood", "idle"); }

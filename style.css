@@ -905,6 +905,50 @@ body.pz-lock{overflow:hidden}
 
 .log-list li.is-fresh time{color:var(--lime);text-shadow:0 0 12px rgba(182,255,0,.55)}
 
+/* ---------- 3개 화면 (해시 라우팅 · #home / #queens / #notes) ---------- */
+.view{display:block}
+.view[hidden]{display:none}
+.view.is-entering{animation:viewIn .32s cubic-bezier(.2,.8,.3,1) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.hud-nav a{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hud-nav a.is-active{
+  color:#08130a;border-color:rgba(182,255,0,.75);
+  background:linear-gradient(180deg,#d9ff8a,#a6f000);
+  box-shadow:0 0 22px -8px var(--lime);
+}
+.hud-nav a.is-active:hover{color:#08130a;border-color:rgba(182,255,0,.95);background:linear-gradient(180deg,#e6ffb0,#b6ff2e)}
+
+/* 홈: 도비 퀸즈 바로가기 배너 */
+.teaser{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;
+  border-color:rgba(182,255,0,.42);
+  background:linear-gradient(120deg, rgba(24,38,10,.92), rgba(10,12,20,.95) 62%);
+  box-shadow:0 0 60px -34px var(--lime), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.teaser-eyebrow{
+  display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;
+  color:var(--lime);border:1px solid rgba(182,255,0,.45);background:rgba(182,255,0,.08);
+  padding:3px 9px;border-radius:6px;
+}
+.teaser h2{margin:9px 0 7px;font-size:clamp(1.15rem,2.8vw,1.5rem);letter-spacing:-.03em;font-weight:900}
+.teaser p{margin:0 0 14px;color:#c8d6bd;font-size:.9rem;max-width:42em}
+.teaser p b{color:var(--lime)}
+.teaser-actions{display:flex;flex-wrap:wrap;gap:9px}
+.teaser-art{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;border-radius:14px;
+  background:rgba(0,0,0,.34);border:1px solid rgba(182,255,0,.25);
+  box-shadow:inset 0 0 40px -20px var(--lime);
+}
+.teaser-cell{
+  width:46px;height:46px;display:grid;place-items:center;border-radius:10px;
+  font-size:1.1rem;line-height:1;background:rgba(182,255,0,.1);border:1px solid rgba(182,255,0,.22);color:#9de000;
+}
+
+/* 퀸즈 전용 화면 — 상단 바 아래 바로 보드 */
+.queens-stage{max-width:980px;margin:20px auto 0;padding:0 clamp(10px,3vw,24px)}
+.queens-stage .cab{margin:0}
+
 /* ---------- responsive ---------- */
 @media(max-width:900px){
   .hero-grid{grid-template-columns:1fr;gap:24px}
@@ -921,13 +965,13 @@ body.pz-lock{overflow:hidden}
   .hud-stats{margin-left:auto}
 }
 
-/* 모바일: 모드·조작 버튼을 보드 위로, 나머지는 아래로 */
+/* 모바일: 보드를 먼저 보여 주고(스크롤 없이 바로 플레이) 조작 버튼은 아래로 */
 @media(max-width:820px){
   .pz-layout{display:flex;flex-direction:column;gap:10px}
   .pz-side{display:contents}
   .pz-modes{order:1}
-  .pz-actions{order:2}
-  .pz-main{order:3}
+  .pz-main{order:2}
+  .pz-actions{order:3}
   .pz-switch{order:4}
   .pz-help{order:5}
   .pz-stats{order:6;grid-template-columns:repeat(3,1fr)}
@@ -959,8 +1003,11 @@ body.pz-lock{overflow:hidden}
   .log-list li{grid-template-columns:48px 1fr;gap:10px}
   .hud-name{font-size:.74rem}
   .hud-stats{font-size:.72rem;gap:8px}
-  .hud-nav{gap:2px}
-  .hud-nav a{font-size:.72rem;padding:5px 6px;letter-spacing:-.01em}
+  .hud-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
+  .hud-nav a{justify-content:center;font-size:.72rem;padding:7px 4px;letter-spacing:-.01em;border-radius:9px}
+  .teaser{grid-template-columns:1fr;gap:14px}
+  .teaser-art{display:none}
+  .queens-stage{padding:0 8px;margin-top:12px}
   .stat b{font-size:.76rem}
   .xpbar{width:34px}
   .hero-mascot{grid-template-columns:1fr;justify-items:center}
