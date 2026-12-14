@@ -94,48 +94,17 @@
         <div class="bubble" id="dobby-bubble" aria-live="polite">
           <span id="dobby-line">어서 와요. 여기선 실력이 손가락에서 나옵니다.</span>
         </div>
-        <svg class="dobby" id="dobby" viewBox="0 -30 200 230" data-mood="idle" role="img" aria-label="산타 모자를 쓴 도비 캐릭터">
-          <defs>
-            <linearGradient id="dobbyBody" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ff9ccb" />
-              <stop offset="1" stop-color="#ff2e88" />
-            </linearGradient>
-            <radialGradient id="dobbyGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#ff2e88" stop-opacity=".55" />
-              <stop offset="1" stop-color="#ff2e88" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <ellipse cx="100" cy="176" rx="52" ry="9" fill="#000" opacity=".45" />
-          <circle cx="100" cy="104" r="88" fill="url(#dobbyGlow)" />
-          <path class="d-body" d="M100 22c34 0 62 26 62 70s-26 76-62 76-62-32-62-76 28-70 62-70z" />
-          <path class="d-tuft" d="M100 22c2-12 10-18 18-20-2 10-7 17-13 21z" />
-          <ellipse class="d-arm" cx="40" cy="112" rx="13" ry="18" transform="rotate(-14 40 112)" />
-          <ellipse class="d-arm" cx="160" cy="112" rx="13" ry="18" transform="rotate(14 160 112)" />
-          <ellipse class="d-foot" cx="80" cy="170" rx="16" ry="8" />
-          <ellipse class="d-foot" cx="122" cy="170" rx="16" ry="8" />
-          <ellipse class="d-eye-white" cx="79" cy="96" rx="15" ry="17" />
-          <ellipse class="d-eye-white" cx="123" cy="96" rx="15" ry="17" />
-          <g class="d-pupils">
-            <circle class="d-pupil" cx="80" cy="97" r="7" />
-            <circle class="d-pupil" cx="124" cy="97" r="7" />
-            <circle class="d-glint" cx="83" cy="93" r="2.6" />
-            <circle class="d-glint" cx="127" cy="93" r="2.6" />
-          </g>
-          <ellipse class="d-blush" cx="60" cy="122" rx="9" ry="5" />
-          <ellipse class="d-blush" cx="142" cy="122" rx="9" ry="5" />
-          <g class="mouths">
-            <path class="mouth mouth-idle" d="M91 124q9 9 18 0" />
-            <path class="mouth mouth-happy" d="M86 121q14 18 28 0z" />
-            <path class="mouth mouth-smug" d="M89 126q12 6 22-4" />
-            <ellipse class="mouth mouth-shock" cx="101" cy="130" rx="8" ry="10" />
-            <path class="mouth mouth-sad" d="M90 133q10-9 20 0" />
-          </g>
-          <g class="d-hat">
-            <path class="d-hat-cone" d="M62 40C68 10 88 -8 120 -10 118 10 122 26 138 40Z" />
-            <ellipse class="d-hat-brim" cx="100" cy="42" rx="47" ry="10" transform="rotate(-6 100 42)" />
-            <circle class="d-hat-pom" cx="120" cy="-10" r="10" />
-          </g>
-        </svg>
+        <img
+          class="dobby"
+          id="dobby"
+          src="/dobby-hero.png"
+          width="500"
+          height="599"
+          alt="산타 모자를 쓰고 오락기 패드를 든 8비트 픽셀 도비 캐릭터"
+          data-mood="idle"
+          decoding="async"
+          fetchpriority="high"
+        />
         <div class="mascot-plate">
           <b>도비 · Dobby</b>
           <span>AI 비서 / 오락실 사장</span>

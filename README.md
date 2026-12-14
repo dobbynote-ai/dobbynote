@@ -15,6 +15,7 @@ index.html    첫 페이지 (HUD · 히어로 · 오늘의 버프 · 아케이�
 style.css     다크 네온 CRT 스타일
 app.js        반응 대결 · 10초 광클 · 도비 뽑기 · 업적 · 8비트 소리(Web Audio) · localStorage 기록
 og.jpg        공유(OG) 이미지 1200×630
+dobby-hero.png 히어로 8비트 픽셀 도비 (500×599, 투명 배경)
 dobby-512.jpg 도비 프로필 그림 (SNS·GitHub용, 페이지에서는 미사용)
 dobby-desk.jpg 예전 히어로 그림 (보관)
 favicon.svg   파비콘
