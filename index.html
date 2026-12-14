@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>도비 아케이드 · dobbynote</title>
-<meta name="description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기까지 — 손가락으로 노는 AI 놀이터. 동전은 안 받습니다." />
+<meta name="description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터. 동전은 안 받습니다." />
 <meta name="theme-color" content="#05060d" />
 <link rel="canonical" href="https://dobbynote.com/" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="도비 아케이드" />
 <meta property="og:title" content="도비 아케이드 · DOBBY ARCADE" />
-<meta property="og:description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기까지 — 손가락으로 노는 AI 놀이터. 동전은 안 받습니다." />
+<meta property="og:description" content="범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터. 동전은 안 받습니다." />
 <meta property="og:url" content="https://dobbynote.com/" />
 <meta property="og:image" content="https://dobbynote.com/og.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/style.css" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"도비 아케이드","alternateName":"dobbynote","url":"https://dobbynote.com/","description":"범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기까지 — 손가락으로 노는 AI 놀이터.","inLanguage":"ko"}
+{"@context":"https://schema.org","@type":"WebSite","name":"도비 아케이드","alternateName":"dobbynote","url":"https://dobbynote.com/","description":"범생이는 퇴장. 반응속도 대결, 10초 광클, 도비 뽑기, 논리 퍼즐까지 — 손가락과 머리로 노는 AI 놀이터.","inLanguage":"ko"}
 </script>
 </head>
 <body>
@@ -40,6 +40,7 @@
     <a href="#reflex">⚡반응</a>
     <a href="#frenzy">🔥광클</a>
     <a href="#gacha">🎰뽑기</a>
+    <a href="#puzzle">🧩퍼즐</a>
     <a href="#records">🏅기록</a>
     <a href="#ai">🤖AI</a>
   </nav>
@@ -49,7 +50,7 @@
     <span class="stat" title="레벨과 경험치"><span aria-hidden="true">⭐</span><b id="hud-level">LV.1</b>
       <span class="xpbar"><i id="hud-xp-fill"></i></span>
     </span>
-    <span class="stat" title="업적 배지"><span aria-hidden="true">🏅</span><b id="hud-badges">0/8</b></span>
+    <span class="stat" title="업적 배지"><span aria-hidden="true">🏅</span><b id="hud-badges">0/12</b></span>
     <button class="sound" id="sound-toggle" type="button" aria-pressed="true" title="8비트 소리 켜기/끄기">🔊<span class="sr-only">소리 켜짐</span></button>
   </div>
 </header>
@@ -77,7 +78,7 @@
         </div>
         <h1>숙제 검사하는<br /><span class="neon">사이트는 끝</span></h1>
         <p class="lede">
-          여기는 손가락으로 노는 곳입니다. 반응속도 대결, 10초 광클, 그리고 뽑기.
+          여기는 손가락으로 노는 곳입니다. 반응속도 대결, 10초 광클, 뽑기, 그리고 머리를 쓰는 퍼즐.
           동전은 안 받아요. <strong>10초</strong>만 내주세요.
         </p>
         <div class="hero-actions">
@@ -127,7 +128,7 @@
   <!-- ───────── ARCADE ───────── -->
   <section id="arcade" class="arcade" aria-labelledby="arcade-title">
     <div class="section-head">
-      <h2 id="arcade-title">코인 없이 즐기는 3종 세트</h2>
+      <h2 id="arcade-title">코인 없이 즐기는 4종 세트</h2>
       <p>광고도, 결제도, 가입도 없습니다. 페이지 안에서만 돌아가고 기록은 브라우저에만 남습니다.</p>
     </div>
 
@@ -210,6 +211,72 @@
         <p class="deck-note">같은 카드는 도감에 한 번만 쌓입니다. 나머지는 그냥 기분.</p>
       </div>
     </article>
+
+    <!-- 🧩 도비 퀸즈 -->
+    <article class="cab cab-queens" id="puzzle" aria-labelledby="queens-title">
+      <div class="cab-marquee">
+        <span class="bulbs" aria-hidden="true"></span>
+        <h3 id="queens-title">🧩 도비 퀸즈</h3>
+        <span class="cab-sub">QUEENS · 100% LOGIC</span>
+        <span class="bulbs" aria-hidden="true"></span>
+      </div>
+      <div class="cab-screen">
+        <div class="screen-top">
+          <span>SIZE <b id="pz-size">7×7</b></span>
+          <span>TIME <b id="pz-time">00:00</b></span>
+          <span>DOBBY <b id="pz-left">0/7</b></span>
+          <span>LV <b id="pz-level">★★☆</b></span>
+        </div>
+
+        <div class="pz-layout">
+          <div class="pz-main">
+            <div class="pz-board" id="pz-board" role="grid" aria-label="도비 퀸즈 퍼즐판"></div>
+            <div class="pz-banner" id="pz-banner" hidden>
+              <b>CLEAR!</b>
+              <span id="pz-banner-line">7×7 · 00:00</span>
+            </div>
+            <p class="pz-msg" id="pz-msg" aria-live="polite">색 구역·가로줄·세로줄마다 도비 1마리, 서로 옆자리 금지. 칸을 누르면 X가 찍혀요.</p>
+          </div>
+
+          <aside class="pz-side">
+            <div class="pz-modes" role="group" aria-label="퍼즐 모드">
+              <button type="button" class="pz-tab is-on" id="pz-daily" aria-pressed="true">📅 오늘의 퍼즐</button>
+              <button type="button" class="pz-tab" id="pz-practice" aria-pressed="false">🎲 무한 랜덤</button>
+            </div>
+
+            <ul class="pz-rules-mini">
+              <li><span aria-hidden="true">🎨</span><b>구역마다 1마리</b></li>
+              <li><span aria-hidden="true">📏</span><b>행·열마다 1마리</b></li>
+              <li><span aria-hidden="true">🚫</span><b>8방향 접촉 금지</b></li>
+            </ul>
+
+            <div class="pz-actions">
+              <button type="button" class="btn btn-primary" id="pz-new">🎲 새 게임</button>
+              <button type="button" class="pz-tool pz-tool-hint" id="pz-hint">💡 힌트</button>
+              <button type="button" class="pz-tool" id="pz-undo">↩ 되돌리기</button>
+              <button type="button" class="pz-tool" id="pz-reset">↺ 초기화</button>
+            </div>
+
+            <label class="pz-switch" for="pz-autox">
+              <input type="checkbox" id="pz-autox" checked />
+              <span class="pz-switch-ui" aria-hidden="true"><i></i></span>
+              <span class="pz-switch-txt">자동 X 채우기<small>도비를 놓으면 같은 줄·구역·주변을 자동으로 지워요</small></span>
+            </label>
+
+            <button type="button" class="pz-help" id="pz-rules">❓ 게임 방법 · 규칙 보기</button>
+
+            <dl class="pz-stats">
+              <div><dt>데일리 연속</dt><dd id="pz-streak">0일</dd></div>
+              <div><dt>내 최고</dt><dd id="pz-best">--</dd></div>
+              <div><dt>클리어</dt><dd id="pz-clears">0판</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </div>
+      <div class="cab-deck">
+        <p class="deck-note">크기 <b>6×6 ~ 9×9</b>가 <b>새 게임</b>을 누를 때마다 무작위로 나옵니다. 모든 판은 추측 없이 논리만으로 풀 수 있어요.</p>
+      </div>
+    </article>
   </section>
 
   <!-- ───────── RECORDS & BADGES ───────── -->
@@ -227,6 +294,8 @@
           <li><span>광클 최고 기록</span><b id="rec-clicks">0회</b></li>
           <li><span>최고 연승</span><b id="rec-streak">0</b></li>
           <li><span>도감 수집</span><b id="rec-cards">0/18</b></li>
+          <li><span>퍼즐 최단 기록</span><b id="rec-puzzle-best">--</b></li>
+          <li><span>데일리 퍼즐 연속</span><b id="rec-puzzle-streak">0일</b></li>
           <li><span>레벨 / 경험치</span><b id="rec-level">LV.1 · 0 XP</b></li>
           <li><span>보유 코인</span><b id="rec-coins">3</b></li>
         </ul>
@@ -234,7 +303,7 @@
       </div>
 
       <div class="badge-board">
-        <h3>BADGES <span id="badge-counter">0/8</span></h3>
+        <h3>BADGES <span id="badge-counter">0/12</span></h3>
         <ul class="badge-grid" id="badge-grid"></ul>
       </div>
     </div>
@@ -280,8 +349,15 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
       <li class="is-fresh">
         <time datetime="2026-12-14">12.14</time>
         <div>
+          <b>🧩 도비 퀸즈 (네 번째 놀이)</b>
+          <p>색 구역·행·열마다 도비 1마리, 서로 8방향 접촉 금지. 판마다 <b>추측 없이 논리만으로</b> 풀리는지 검증해서 내보냅니다. 오늘의 퍼즐(매일 같은 판)과 무한 랜덤(6×6~9×9), 힌트·자동 X·되돌리기·드래그까지.</p>
+        </div>
+      </li>
+      <li class="is-fresh">
+        <time datetime="2026-12-14">12.14</time>
+        <div>
           <b>🎄 크리스마스 단장</b>
-          <p>오락실 창밖으로 눈이 내립니다. 헤더엔 트리, 히어로엔 전구 줄, 도비 머리엔 산타 모자를 걸었습니다. 게임 3종·기록·확률은 건드리지 않았어요.</p>
+          <p>오락실 창밖으로 눈이 내립니다. 헤더엔 트리, 히어로엔 전구 줄, 도비 머리엔 산타 모자를 걸었습니다. 그날의 게임 3종·기록·확률은 건드리지 않았어요.</p>
         </div>
       </li>
       <li>
@@ -360,10 +436,52 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
+<!-- 🧩 규칙 매뉴얼 -->
+<div class="pz-modal" id="pz-modal" hidden>
+  <div class="pz-modal-card" role="dialog" aria-modal="true" aria-labelledby="pz-modal-title">
+    <button type="button" class="pz-modal-x" id="pz-modal-x" aria-label="닫기">✕</button>
+    <span class="pz-modal-eyebrow">HOW TO PLAY · 도비 퀸즈</span>
+    <h2 id="pz-modal-title">🧩 도비 퀸즈 · 게임 방법</h2>
+    <p class="pz-modal-lede">격자에 <b>도비</b>를 딱 N마리 숨깁니다. 규칙은 세 개뿐이에요.</p>
+
+    <ol class="pz-modal-rules">
+      <li>
+        <span class="ico" aria-hidden="true">🎨</span>
+        <div><b>구역마다 1마리</b><p>같은 색으로 칠해진 구역에는 도비가 딱 1마리만 있어요.</p></div>
+      </li>
+      <li>
+        <span class="ico" aria-hidden="true">📏</span>
+        <div><b>행과 열마다 1마리</b><p>가로줄(행)과 세로줄(열)에도 도비가 각각 1마리씩 들어가요.</p></div>
+      </li>
+      <li>
+        <span class="ico" aria-hidden="true">🚫</span>
+        <div><b>접촉 불가</b><p>도비 바로 옆 — 위·아래·양옆·대각선 <b>8방향</b>에는 다른 도비가 올 수 없어요.</p></div>
+      </li>
+    </ol>
+
+    <h3 class="pz-modal-h3">🕹️ 조작법</h3>
+    <ul class="pz-modal-howto">
+      <li><b class="k">한 번 누르기</b><span class="v">X 표시 — 도비가 올 수 없는 자리</span></li>
+      <li><b class="k">두 번 누르기</b><span class="v">도비 배치 👾</span></li>
+      <li><b class="k">세 번 누르기</b><span class="v">다시 빈칸으로</span></li>
+      <li><b class="k">드래그</b><span class="v">여러 칸에 연속으로 X 긋기</span></li>
+      <li><b class="k">자동 X</b><span class="v">도비를 놓으면 같은 행·열·구역·주변이 자동으로 지워져요</span></li>
+    </ul>
+
+    <p class="pz-modal-noguess">
+      💡 <b>추측하거나 찍을 필요 없어요!</b> 이 오락실의 모든 퍼즐은 오직 논리적인 추론만으로 풀 수 있습니다.
+      막히면 <b>💡 힌트</b>가 다음 수와 그 이유를 알려줘요.
+    </p>
+
+    <button type="button" class="btn btn-primary pz-modal-ok" id="pz-modal-ok">알겠어요, 시작!</button>
+  </div>
+</div>
+
 <noscript>
-  <div class="noscript">게임과 기록은 자바스크립트로 돌아갑니다. 스크립트를 켜면 반응 대결·광클·뽑기를 즐길 수 있어요. 아래 안내 파일은 그대로 열립니다.</div>
+  <div class="noscript">게임과 기록은 자바스크립트로 돌아갑니다. 스크립트를 켜면 반응 대결·광클·뽑기·논리 퍼즐을 즐길 수 있어요. 아래 안내 파일은 그대로 열립니다.</div>
 </noscript>
 
+<script src="/puzzle.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

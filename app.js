@@ -12,7 +12,8 @@
   var KEY = "dobbynote.arcade.v1";
   var FRESH = {
     xp: 0, coins: 3, bestMs: null, bestClicks: 0, streak: 0, bestStreak: 0,
-    badges: [], cards: [], plays: { reflex: 0, frenzy: 0, gacha: 0 }, sound: true
+    badges: [], cards: [], plays: { reflex: 0, frenzy: 0, gacha: 0, puzzle: 0 }, sound: true,
+    puzzle: { autoX: true, best: {}, dailyDate: "", dailyStreak: 0, bestStreak: 0, clears: 0, seenRules: false }
   };
 
   function copyFresh() { return JSON.parse(JSON.stringify(FRESH)); }
@@ -33,9 +34,23 @@
         if (Array.isArray(p.badges)) { s.badges = p.badges.slice(0, 40); }
         if (Array.isArray(p.cards)) { s.cards = p.cards.slice(0, 40); }
         if (p.plays && typeof p.plays === "object") {
-          ["reflex", "frenzy", "gacha"].forEach(function (k) {
+          ["reflex", "frenzy", "gacha", "puzzle"].forEach(function (k) {
             if (typeof p.plays[k] === "number") { s.plays[k] = p.plays[k]; }
           });
+        }
+        if (p.puzzle && typeof p.puzzle === "object") {
+          var pp = p.puzzle;
+          if (typeof pp.autoX === "boolean") { s.puzzle.autoX = pp.autoX; }
+          if (typeof pp.seenRules === "boolean") { s.puzzle.seenRules = pp.seenRules; }
+          if (typeof pp.dailyDate === "string") { s.puzzle.dailyDate = pp.dailyDate; }
+          if (typeof pp.dailyStreak === "number") { s.puzzle.dailyStreak = pp.dailyStreak; }
+          if (typeof pp.bestStreak === "number") { s.puzzle.bestStreak = pp.bestStreak; }
+          if (typeof pp.clears === "number") { s.puzzle.clears = pp.clears; }
+          if (pp.best && typeof pp.best === "object") {
+            [6, 7, 8, 9].forEach(function (k) {
+              if (typeof pp.best[k] === "number") { s.puzzle.best[k] = pp.best[k]; }
+            });
+          }
         }
         if (typeof p.sound === "boolean") { s.sound = p.sound; }
       }
@@ -92,6 +107,11 @@
       lose: function () { tone(300, 0.22, { to: 110, type: "sawtooth", vol: 0.055 }); },
       foul: function () { tone(200, 0.14, { to: 90, type: "square", vol: 0.06 }); },
       rolld: function (i) { tone(420 + (i % 6) * 70, 0.04, { vol: 0.03 }); },
+      mark: function () { tone(520, 0.04, { vol: 0.028 }); },
+      place: function () { tone(740, 0.06, { vol: 0.045 }); tone(1108, 0.09, { delay: 0.055, vol: 0.04 }); },
+      erase: function () { tone(330, 0.06, { to: 220, vol: 0.03 }); },
+      clash: function () { tone(190, 0.16, { to: 80, type: "sawtooth", vol: 0.05 }); },
+      hint: function () { tone(884, 0.06, { vol: 0.04 }); tone(1174, 0.1, { delay: 0.06, vol: 0.04 }); },
       levelUp: function () {
         [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.14, { delay: i * 0.09, vol: 0.055 }); });
       },
@@ -107,8 +127,12 @@
     { id: "lucky", ico: "🍀", name: "행운아", desc: "SR 이상 뽑기" },
     { id: "ssr", ico: "🌟", name: "초럭키", desc: "SSR 이상 뽑기" },
     { id: "combo3", ico: "🔥", name: "3연승", desc: "반응 대결 3연승" },
-    { id: "allgames", ico: "🤖", name: "도비 친구", desc: "세 게임 모두 해보기" },
-    { id: "collector", ico: "📚", name: "도감 수집가", desc: "카드 5종 수집" }
+    { id: "allgames", ico: "🤖", name: "도비 친구", desc: "네 게임 모두 해보기" },
+    { id: "collector", ico: "📚", name: "도감 수집가", desc: "카드 5종 수집" },
+    { id: "queens", ico: "🧩", name: "QUEENS", desc: "퍼즐 1판 클리어" },
+    { id: "perfect", ico: "🎯", name: "무결점", desc: "힌트 없이 퍼즐 클리어" },
+    { id: "hard8", ico: "👑", name: "8×8 정복", desc: "8×8 이상 클리어" },
+    { id: "daily7", ico: "📅", name: "7일 개근", desc: "데일리 7일 연속" }
   ];
 
   /* ---------------------------------------------------------------- 뽑기 카드 */
@@ -190,7 +214,7 @@
   function playCount(game) {
     S.plays[game] = (S.plays[game] || 0) + 1;
     unlock("first");
-    if (S.plays.reflex > 0 && S.plays.frenzy > 0 && S.plays.gacha > 0) { unlock("allgames"); }
+    if (S.plays.reflex > 0 && S.plays.frenzy > 0 && S.plays.gacha > 0 && S.plays.puzzle > 0) { unlock("allgames"); }
     save();
   }
 
@@ -211,6 +235,12 @@
   function msText(v) {
     if (typeof v !== "number") { return "--"; }
     return (v / 1000).toFixed(3) + "초";
+  }
+
+  function secText(ms) {
+    if (typeof ms !== "number") { return "--"; }
+    var s = Math.max(0, Math.round(ms / 1000));
+    return ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2);
   }
 
   function renderBadges(justId) {
@@ -245,6 +275,15 @@
     setText("#rec-clicks", S.bestClicks + "회");
     setText("#rec-streak", S.bestStreak);
     setText("#rec-cards", S.cards.length + "/" + CARDS.length);
+    var pz = S.puzzle || {};
+    var pzBest = null, pzSize = 0, pzKeys = [6, 7, 8, 9];
+    pzKeys.forEach(function (k) {
+      var v = pz.best ? pz.best[k] : null;
+      if (typeof v === "number" && (pzBest === null || v < pzBest)) { pzBest = v; pzSize = k; }
+    });
+    setText("#rec-puzzle-best", pzBest === null ? "--" : pzSize + "×" + pzSize + " · " + secText(pzBest));
+    setText("#rec-puzzle-streak", (pz.dailyStreak || 0) + "일");
+    if (Puzzle && Puzzle.hud) { Puzzle.hud(); }
     setText("#rec-level", "LV." + lv.n + " · " + S.xp + " XP");
     setText("#rec-coins", S.coins);
     setText("#reflex-best", S.bestMs ? msText(S.bestMs) : "--");
@@ -658,7 +697,7 @@
   var resetBtn = $("#reset-progress");
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
-      var ok = window.confirm("반응 기록·광클 기록·코인·업적·도감을 모두 지울까요? 되돌릴 수 없습니다.");
+      var ok = window.confirm("반응 기록·광클 기록·퍼즐 기록·코인·업적·도감을 모두 지울까요? 되돌릴 수 없습니다.");
       if (!ok) { return; }
       S = copyFresh();
       try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
@@ -685,9 +724,593 @@
       setMood("sad", LINES.sad[0]);
       renderBadges();
       render();
+      if (Puzzle && Puzzle.reset) { Puzzle.reset(); }
       toast("🧹", "RESET", "기록을 지웠습니다. 새 출발이에요.");
     });
   }
+
+  /* ---------------------------------------------------------------- 🧩 도비 퀸즈 */
+  var Puzzle = (function () {
+    var PZ = window.DobbyPuzzle;
+    var board = $("#pz-board");
+    if (!PZ || !board) { return null; }
+
+    var COLORS = ["#ff2e88", "#00f0ff", "#b6ff00", "#ffe600", "#a855f7", "#ff8a3d", "#2ee6a8", "#4d9dff", "#ff5a5a"];
+    var POOL = [6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 9];
+    var SPRITE = [".D.....D.", ".DPPPPPD.", ".PPPPPPP.", "DPPPPPPPD", "DPDDPDDPD", "DPPPPPPPD", ".PPPPPPP.", ".PPPPPPP.", "..DDDDD.."];
+
+    var Q = {
+      mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null,
+      solved: false, started: 0, ended: 0, tick: 0, hints: 0,
+      hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0
+    };
+
+    var el = {
+      board: board,
+      size: $("#pz-size"), time: $("#pz-time"), left: $("#pz-left"), level: $("#pz-level"),
+      msg: $("#pz-msg"), banner: $("#pz-banner"), bannerLine: $("#pz-banner-line"),
+      daily: $("#pz-daily"), practice: $("#pz-practice"),
+      newBtn: $("#pz-new"), hint: $("#pz-hint"), undo: $("#pz-undo"), reset: $("#pz-reset"),
+      autox: $("#pz-autox"), rules: $("#pz-rules"),
+      streak: $("#pz-streak"), best: $("#pz-best"), clears: $("#pz-clears"),
+      modal: $("#pz-modal"), modalX: $("#pz-modal-x"), modalOk: $("#pz-modal-ok")
+    };
+
+    /* ----- 저장소 ----- */
+    function store() {
+      if (!S.puzzle) { S.puzzle = { autoX: true, best: {}, dailyDate: "", dailyStreak: 0, bestStreak: 0, clears: 0, seenRules: false }; }
+      if (!S.puzzle.best) { S.puzzle.best = {}; }
+      return S.puzzle;
+    }
+
+    function pad2(n) { return ("0" + n).slice(-2); }
+
+    function todayKey(offsetDays) {
+      var off = offsetDays || 0;
+      try {
+        var f = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+        return f.format(new Date(Date.now() + off * 86400000));
+      } catch (e) {
+        var d = new Date(Date.now() + off * 86400000 + 9 * 3600000);
+        return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+      }
+    }
+
+    function hexA(hex, a) {
+      var h = hex.replace("#", "");
+      var r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
+      return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+    }
+
+    function msg(html) { if (el.msg) { el.msg.innerHTML = html; } }
+
+    function starText(level) {
+      if (level === 1) { return "★☆☆"; }
+      if (level === 2) { return "★★☆"; }
+      if (level === 3) { return "★★★"; }
+      return "☆☆☆";
+    }
+
+    /* ----- 도비 픽셀 마크 ----- */
+    function buildSprite() {
+      if (document.getElementById("dobby-mark")) { return; }
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.style.position = "absolute";
+      svg.style.width = "0";
+      svg.style.height = "0";
+      svg.style.overflow = "hidden";
+      var out = '<symbol id="dobby-mark" viewBox="0 0 9 9">', y, x, ch;
+      for (y = 0; y < SPRITE.length; y += 1) {
+        for (x = 0; x < SPRITE[y].length; x += 1) {
+          ch = SPRITE[y].charAt(x);
+          if (ch === ".") { continue; }
+          out += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (ch === "D" ? "#2a0716" : "currentColor") + '"/>';
+        }
+      }
+      out += "</symbol>";
+      svg.innerHTML = out;
+      document.body.appendChild(svg);
+    }
+
+    /* ----- 보드 그리기 ----- */
+    function cellLabel(i) {
+      var n = Q.size, r = (i / n) | 0, c = i - r * n, m = Q.marks ? Q.marks[i] : 0;
+      var state = m === 2 ? "도비" : m === 1 ? "X" : "빈칸";
+      return (r + 1) + "행 " + (c + 1) + "열 · 구역 " + (Q.puz.regions[i] + 1) + " · " + state;
+    }
+
+    function buildBoard() {
+      var n = Q.size, N = n * n, i, r, c, g, col, cell, frag;
+      board.style.setProperty("--n", n);
+      board.innerHTML = "";
+      board.classList.remove("is-solved");
+      frag = document.createDocumentFragment();
+      for (i = 0; i < N; i += 1) {
+        r = (i / n) | 0; c = i - r * n; g = Q.puz.regions[i];
+        col = COLORS[g % COLORS.length];
+        cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "pz-cell";
+        cell.setAttribute("data-i", i);
+        cell.setAttribute("role", "gridcell");
+        cell.style.setProperty("--rg", col);
+        cell.style.setProperty("--rgl", hexA(col, 0.62));
+        if (c === n - 1 || Q.puz.regions[i + 1] !== g) { cell.classList.add("edge-r"); }
+        if (r === n - 1 || Q.puz.regions[i + n] !== g) { cell.classList.add("edge-b"); }
+        cell.innerHTML = '<span class="pz-tint"></span><span class="pz-edge"></span>' +
+          '<span class="pz-mark"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><use href="#dobby-mark"></use></svg></span>';
+        cell.setAttribute("aria-label", cellLabel(i));
+        frag.appendChild(cell);
+      }
+      board.appendChild(frag);
+      syncAll();
+    }
+
+    function syncCell(i) {
+      var cell = board.children[i];
+      if (!cell) { return; }
+      var m = Q.marks[i];
+      if (m) { cell.setAttribute("data-m", m); } else { cell.removeAttribute("data-m"); }
+      cell.classList.toggle("auto", !!(m === 1 && Q.autoFlag[i]));
+      cell.classList.toggle("is-bad", !!(Q.bad && Q.bad[i]));
+      cell.classList.toggle("is-hint", Q.hintCells.indexOf(i) !== -1);
+      cell.setAttribute("aria-label", cellLabel(i));
+    }
+
+    function syncAll() {
+      var N = Q.size * Q.size, i;
+      for (i = 0; i < N; i += 1) { syncCell(i); }
+    }
+
+    /* ----- 표시/기록 ----- */
+    function computeBad() {
+      var n = Q.size, N = n * n, i, r, c, g, k, dr, dc, rr, cc;
+      var bad = new Uint8Array(N), rowF = {}, colF = {}, regF = {};
+      for (i = 0; i < N; i += 1) {
+        if (Q.marks[i] !== 2) { continue; }
+        r = (i / n) | 0; c = i - r * n; g = Q.puz.regions[i];
+        if (rowF[r] !== undefined) { bad[i] = 1; bad[rowF[r]] = 1; } else { rowF[r] = i; }
+        if (colF[c] !== undefined) { bad[i] = 1; bad[colF[c]] = 1; } else { colF[c] = i; }
+        if (regF[g] !== undefined) { bad[i] = 1; bad[regF[g]] = 1; } else { regF[g] = i; }
+        for (dr = -1; dr <= 1; dr += 1) {
+          for (dc = -1; dc <= 1; dc += 1) {
+            if (!dr && !dc) { continue; }
+            rr = r + dr; cc = c + dc;
+            if (rr < 0 || rr >= n || cc < 0 || cc >= n) { continue; }
+            k = rr * n + cc;
+            if (Q.marks[k] === 2) { bad[i] = 1; bad[k] = 1; }
+          }
+        }
+      }
+      Q.bad = bad;
+    }
+
+    function hasBad() {
+      if (!Q.bad) { return false; }
+      for (var i = 0; i < Q.bad.length; i += 1) { if (Q.bad[i]) { return true; } }
+      return false;
+    }
+
+    function setTextPz(elm, v) { if (elm) { elm.textContent = v; } }
+
+    function hud() {
+      var st = store(), best = st.best[String(Q.size)];
+      setTextPz(el.size, Q.size + "×" + Q.size);
+      setTextPz(el.left, (Q.stars || 0) + "/" + Q.size);
+      setTextPz(el.level, Q.puz ? starText(Q.puz.level) : "☆☆☆");
+      setTextPz(el.streak, (st.dailyStreak || 0) + "일");
+      setTextPz(el.best, typeof best === "number" ? secText(best) : "--");
+      setTextPz(el.clears, (st.clears || 0) + "판");
+      if (el.time && !Q.started) { el.time.textContent = "00:00"; }
+      if (el.undo) { el.undo.disabled = !Q.hist.length; }
+      if (el.hint) { el.hint.disabled = Q.solved; }
+      if (el.daily) {
+        var done = st.dailyDate === todayKey();
+        el.daily.textContent = "📅 오늘의 퍼즐" + (done ? " ✅" : "");
+        el.daily.classList.toggle("is-on", Q.mode === "daily");
+        el.daily.setAttribute("aria-pressed", Q.mode === "daily" ? "true" : "false");
+      }
+      if (el.practice) {
+        el.practice.classList.toggle("is-on", Q.mode === "practice");
+        el.practice.setAttribute("aria-pressed", Q.mode === "practice" ? "true" : "false");
+      }
+      if (el.autox) { el.autox.checked = !!st.autoX; }
+    }
+
+    function refresh() {
+      var N = Q.size * Q.size, i, stars = 0;
+      computeBad();
+      for (i = 0; i < N; i += 1) { if (Q.marks[i] === 2) { stars += 1; } }
+      Q.stars = stars;
+      syncAll();
+      setTextPz(el.left, stars + "/" + Q.size);
+      if (Q.undo) { Q.undo.disabled = !Q.hist.length; }
+      if (!Q.solved && stars === Q.size && !hasBad()) { win(); return; }
+      if (!Q.solved && hasBad()) { setMood("shock", "어? 같은 줄에 도비가 둘이에요."); }
+    }
+
+    /* ----- 되돌리기 스택 ----- */
+    function remember(i) {
+      if (!Q.pend) { Q.pend = []; }
+      for (var k = 0; k < Q.pend.length; k += 1) { if (Q.pend[k].i === i) { return; } }
+      Q.pend.push({ i: i, m: Q.marks[i], a: Q.autoFlag[i] });
+    }
+
+    function setMark(i, v, auto) {
+      if (Q.solved) { return; }
+      if (Q.marks[i] === v && !!Q.autoFlag[i] === !!auto) { return; }
+      remember(i);
+      Q.marks[i] = v;
+      Q.autoFlag[i] = auto ? 1 : 0;
+    }
+
+    function commit() {
+      if (Q.pend && Q.pend.length) {
+        Q.hist.push(Q.pend);
+        if (Q.hist.length > 400) { Q.hist.shift(); }
+      }
+      Q.pend = null;
+      refresh();
+    }
+
+    function touch() {
+      if (!Q.started) {
+        Q.started = Date.now();
+        playCount("puzzle");
+        startTick();
+      }
+    }
+
+    function startTick() {
+      stopTick();
+      Q.tick = window.setInterval(function () {
+        if (!Q.started || Q.ended) { return; }
+        setTextPz(el.time, secText(Date.now() - Q.started));
+      }, 250);
+    }
+
+    function stopTick() {
+      if (Q.tick) { window.clearInterval(Q.tick); Q.tick = 0; }
+    }
+
+    /* ----- 자동 X ----- */
+    function autoCross(i) {
+      if (!store().autoX) { return; }
+      var n = Q.size, r = (i / n) | 0, c = i - r * n, g = Q.puz.regions[i], k, dr, dc, rr, cc;
+      var touched = [];
+      function cross(j) {
+        if (j === i) { return; }
+        if (Q.marks[j] === 0) { setMark(j, 1, true); touched.push(j); }
+      }
+      for (k = 0; k < n; k += 1) { cross(r * n + k); cross(k * n + c); }
+      for (k = 0; k < n * n; k += 1) { if (Q.puz.regions[k] === g) { cross(k); } }
+      for (dr = -1; dr <= 1; dr += 1) {
+        for (dc = -1; dc <= 1; dc += 1) {
+          if (!dr && !dc) { continue; }
+          rr = r + dr; cc = c + dc;
+          if (rr >= 0 && rr < n && cc >= 0 && cc < n) { cross(rr * n + cc); }
+        }
+      }
+      Q.autoSrc[i] = touched;
+    }
+
+    function clearAutoFrom(i) {
+      var list = Q.autoSrc[i];
+      if (!list) { return; }
+      for (var k = 0; k < list.length; k += 1) {
+        var j = list[k];
+        if (Q.marks[j] === 1 && Q.autoFlag[j]) { setMark(j, 0, false); }
+      }
+      delete Q.autoSrc[i];
+    }
+
+    /* ----- 조작 ----- */
+    function cycle(i) {
+      if (Q.solved) { return; }
+      touch();
+      Q.hintCells = [];
+      var cur = Q.marks[i];
+      if (cur === 0) {
+        setMark(i, 1, false);
+        AudioFX.mark();
+      } else if (cur === 1) {
+        setMark(i, 2, false);
+        autoCross(i);
+        AudioFX.place();
+      } else {
+        setMark(i, 0, false);
+        clearAutoFrom(i);
+        AudioFX.erase();
+      }
+      commit();
+      if (hasBad()) { AudioFX.clash(); shake(board); }
+    }
+
+    function paintX(i) {
+      if (Q.solved || Q.marks[i] !== 0) { return; }
+      touch();
+      setMark(i, 1, false);
+      Q.pend = Q.pend || [];
+      AudioFX.mark();
+    }
+
+    function undo() {
+      if (!Q.hist.length) { return; }
+      var frame = Q.hist.pop(), k, f;
+      Q.solved = false;
+      board.classList.remove("is-solved");
+      if (el.banner) { el.banner.hidden = true; }
+      for (k = frame.length - 1; k >= 0; k -= 1) {
+        f = frame[k];
+        Q.marks[f.i] = f.m;
+        Q.autoFlag[f.i] = f.a;
+      }
+      Q.hintCells = [];
+      Q.ended = 0;
+      if (!Q.tick && Q.started) { startTick(); }
+      refresh();
+      AudioFX.erase();
+    }
+
+    function clearAll() {
+      var N = Q.size * Q.size, i, frame = [];
+      for (i = 0; i < N; i += 1) { if (Q.marks[i]) { frame.push({ i: i, m: Q.marks[i], a: Q.autoFlag[i] }); } }
+      if (!frame.length) { return; }
+      Q.hist.push(frame);
+      for (i = 0; i < N; i += 1) { Q.marks[i] = 0; Q.autoFlag[i] = 0; }
+      Q.autoSrc = {};
+      Q.solved = false;
+      board.classList.remove("is-solved");
+      if (el.banner) { el.banner.hidden = true; }
+      Q.hintCells = [];
+      refresh();
+      AudioFX.erase();
+    }
+
+    function hint() {
+      if (!Q.puz || Q.solved) { return; }
+      var n = Q.size, N = n * n, i, stars = [], xs = [], wrongStar = false;
+      for (i = 0; i < N; i += 1) {
+        if (Q.marks[i] === 2) {
+          stars.push(i);
+          if (Q.puz.solution[(i / n) | 0] !== i % n) { wrongStar = true; }
+        } else if (Q.marks[i] === 1) { xs.push(i); }
+      }
+      if (wrongStar) {
+        msg("지금 놓은 도비 중에 <b>답이 아닌 자리</b>가 있어요. 그 도비를 지우고 다시 해보세요. (힌트는 지금 표시를 사실로 보고 계산해요)");
+        AudioFX.clash();
+        shake(board);
+        return;
+      }
+      var res = PZ.hint(Q.puz, stars, xs);
+      if (res.type === "dead") {
+        msg("지금 표시대로면 답이 없는 상태예요. <b>X 표시</b>를 지우거나 <b>되돌리기</b>를 눌러 보세요.");
+        AudioFX.clash();
+        shake(board);
+        return;
+      }
+      if (res.type === "none") {
+        msg("지금 상태에서 짚어줄 논리 수를 못 찾았어요. 표시를 조금 지우고 다시 불러 주세요.");
+        return;
+      }
+      Q.hints += 1;
+      Q.hintCells = res.cells.slice();
+      syncAll();
+      msg("<b>💡 힌트:</b> " + res.reason + (res.type === "star" ? " <span class='ok'>→ 노란 칸을 두 번 눌러 도비를 놓아요.</span>" : " <span class='ok'>→ 노란 칸을 X로 지워요.</span>"));
+      AudioFX.hint();
+    }
+
+    /* ----- 클리어 ----- */
+    function win() {
+      Q.solved = true;
+      Q.ended = Date.now();
+      Q.hintCells = [];
+      stopTick();
+      var elapsed = Q.started ? Q.ended - Q.started : 0;
+      setTextPz(el.time, secText(elapsed));
+      var st = store(), key = String(Q.size);
+      var isBest = typeof st.best[key] !== "number" || elapsed < st.best[key];
+      if (isBest) { st.best[key] = elapsed; }
+      st.clears = (st.clears || 0) + 1;
+      var today = todayKey();
+      if (Q.mode === "daily" && st.dailyDate !== today) {
+        st.dailyStreak = (st.dailyDate === todayKey(-1)) ? (st.dailyStreak || 0) + 1 : 1;
+        st.dailyDate = today;
+        if (st.dailyStreak > (st.bestStreak || 0)) { st.bestStreak = st.dailyStreak; }
+      }
+      var coins = Q.size <= 6 ? 2 : Q.size === 7 ? 3 : Q.size === 8 ? 4 : 5;
+      if (Q.mode === "daily") { coins += 1; }
+      S.coins += coins;
+      save();
+      refresh();
+      syncAll();
+      board.classList.add("is-solved");
+      if (el.banner) {
+        el.bannerLine.textContent = Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · NEW BEST" : "") + " · 코인 +" + coins;
+        el.banner.hidden = false;
+      }
+      msg("<b>클리어!</b> " + secText(elapsed) + " · 코인 +" + coins + (isBest ? " · <span class='ok'>내 최고 기록!</span>" : "") + " — <b>새 게임</b>으로 한 판 더?");
+      toast("🧩", "CLEAR", Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · 최고 기록" : ""));
+      AudioFX.win();
+      addXP(Q.size * Q.size, board);
+      unlock("queens");
+      if (Q.hints === 0) { unlock("perfect"); }
+      if (Q.size >= 8) { unlock("hard8"); }
+      if ((st.dailyStreak || 0) >= 7) { unlock("daily7"); }
+      setMood("happy", "클리어! 논리로만 풀었네요. 그게 제일 멋있습니다.");
+      render();
+    }
+
+    /* ----- 불러오기 ----- */
+    function load(mode) {
+      Q.mode = mode;
+      var puz, size;
+      if (mode === "daily") {
+        size = 7;
+        puz = PZ.generate(7, "dobbynote-queens-daily-" + todayKey());
+      } else {
+        size = POOL[Math.floor(Math.random() * POOL.length)];
+        puz = PZ.generate(size, "dobbynote-queens-practice-" + Date.now() + "-" + Math.floor(Math.random() * 1e9));
+      }
+      if (!puz) {
+        msg("퍼즐을 만드는 데 실패했어요. <b>새 게임</b>을 다시 눌러 주세요.");
+        return;
+      }
+      Q.puz = puz;
+      Q.size = puz.size;
+      Q.marks = new Uint8Array(puz.size * puz.size);
+      Q.autoFlag = new Uint8Array(puz.size * puz.size);
+      Q.bad = new Uint8Array(puz.size * puz.size);
+      Q.hintCells = [];
+      Q.hist = [];
+      Q.pend = null;
+      Q.autoSrc = {};
+      Q.solved = false;
+      Q.started = 0;
+      Q.ended = 0;
+      Q.hints = 0;
+      Q.stars = 0;
+      stopTick();
+      setTextPz(el.time, "00:00");
+      if (el.banner) { el.banner.hidden = true; }
+      buildBoard();
+      refresh();
+      hud();
+      if (mode === "daily") {
+        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. 한 번 누르면 X, 두 번 누르면 도비! 처음이라면 <b>❓ 게임 방법</b>부터.");
+      } else {
+        msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 추측 없이 논리만으로 풀 수 있어요.");
+      }
+    }
+
+    /* ----- 모달 ----- */
+    var lastFocus = null;
+    function openRules() {
+      if (!el.modal) { return; }
+      lastFocus = document.activeElement;
+      el.modal.hidden = false;
+      document.body.classList.add("pz-lock");
+      if (el.modalOk) { el.modalOk.focus(); }
+      if (!store().seenRules) { store().seenRules = true; save(); }
+    }
+    function closeRules() {
+      if (!el.modal || el.modal.hidden) { return; }
+      el.modal.hidden = true;
+      document.body.classList.remove("pz-lock");
+      if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* 무시 */ } }
+    }
+
+    /* ----- 이벤트 ----- */
+    board.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    board.addEventListener("pointerdown", function (e) {
+      var cell = e.target && e.target.closest ? e.target.closest(".pz-cell") : null;
+      if (!cell) { return; }
+      Q.drag = { x: e.clientX, y: e.clientY, start: +cell.getAttribute("data-i"), moved: false, painted: false };
+      cell.classList.add("is-pressed");
+      try { board.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    });
+
+    board.addEventListener("pointermove", function (e) {
+      if (!Q.drag) { return; }
+      var dx = Math.abs(e.clientX - Q.drag.x), dy = Math.abs(e.clientY - Q.drag.y);
+      if (!Q.drag.moved && dx + dy < 9) { return; }
+      Q.drag.moved = true;
+      if (!Q.drag.painted) {
+        Q.drag.painted = true;
+        paintX(Q.drag.start);
+        var st0 = board.children[Q.drag.start];
+        if (st0) { st0.classList.remove("is-pressed"); }
+      }
+      var el2 = (document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : null);
+      var cell = el2 && el2.closest ? el2.closest(".pz-cell") : null;
+      if (cell) { paintX(+cell.getAttribute("data-i")); }
+    });
+
+    function endDrag() {
+      if (!Q.drag) { return; }
+      var d = Q.drag;
+      Q.drag = null;
+      var pressed = board.querySelectorAll(".pz-cell.is-pressed");
+      for (var k = 0; k < pressed.length; k += 1) { pressed[k].classList.remove("is-pressed"); }
+      if (!d.moved) { cycle(d.start); return; }
+      commit();
+      if (hasBad()) { AudioFX.clash(); } else { AudioFX.mark(); }
+    }
+
+    board.addEventListener("pointerup", function (e) { bondPointerReset(e); endDrag(); });
+    board.addEventListener("pointercancel", function (e) { bondPointerReset(e); Q.drag = null; });
+
+    function bondPointerReset(e) {
+      try { board.releasePointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    }
+
+    board.addEventListener("keydown", function (e) {
+      var cell = e.target && e.target.closest ? e.target.closest(".pz-cell") : null;
+      if (!cell) { return; }
+      var i = +cell.getAttribute("data-i"), n = Q.size, j = i;
+      if (e.key === "ArrowRight") { j = (i % n === n - 1) ? i : i + 1; }
+      else if (e.key === "ArrowLeft") { j = (i % n === 0) ? i : i - 1; }
+      else if (e.key === "ArrowDown") { j = Math.min(n * n - 1, i + n); }
+      else if (e.key === "ArrowUp") { j = Math.max(0, i - n); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); cycle(i); return; }
+      else if (e.key === "x" || e.key === "X") {
+        e.preventDefault();
+        touch();
+        Q.hintCells = [];
+        setMark(i, Q.marks[i] === 1 ? 0 : (Q.marks[i] === 2 ? 2 : 1), false);
+        commit();
+        AudioFX.mark();
+        return;
+      } else { return; }
+      e.preventDefault();
+      var next = board.children[j];
+      if (next) { next.focus(); }
+    });
+
+    if (el.daily) { el.daily.addEventListener("click", function () { AudioFX.tap(); load("daily"); }); }
+    if (el.practice) { el.practice.addEventListener("click", function () { AudioFX.tap(); load("practice"); }); }
+    if (el.newBtn) {
+      el.newBtn.addEventListener("click", function () {
+        AudioFX.go();
+        if (Q.mode === "daily") { load("daily"); } else { load("practice"); }
+      });
+    }
+    if (el.hint) { el.hint.addEventListener("click", hint); }
+    if (el.undo) { el.undo.addEventListener("click", undo); }
+    if (el.reset) { el.reset.addEventListener("click", clearAll); }
+    if (el.autox) {
+      el.autox.addEventListener("change", function () {
+        store().autoX = !!el.autox.checked;
+        save();
+        toast(el.autox.checked ? "✏️" : "✋", "자동 X", el.autox.checked ? "도비를 놓으면 주변이 자동으로 지워집니다." : "이제 X를 직접 그어요.");
+        AudioFX.tap();
+      });
+    }
+    if (el.rules) { el.rules.addEventListener("click", function () { AudioFX.tap(); openRules(); }); }
+    if (el.modalX) { el.modalX.addEventListener("click", closeRules); }
+    if (el.modalOk) { el.modalOk.addEventListener("click", closeRules); }
+    if (el.modal) {
+      el.modal.addEventListener("click", function (e) { if (e.target === el.modal) { closeRules(); } });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && el.modal && !el.modal.hidden) { closeRules(); }
+    });
+
+    buildSprite();
+    load("daily");
+
+    return {
+      hud: hud,
+      reset: function () {
+        Q.hints = 0;
+        load(Q.mode === "practice" ? "practice" : "daily");
+      }
+    };
+  })();
 
   /* ---------------------------------------------------------------- 겨울: 눈 */
   (function snow() {
