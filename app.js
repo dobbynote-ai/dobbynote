@@ -900,6 +900,7 @@
       board.style.setProperty("--n", n);
       board.setAttribute("data-n", n);
       board.innerHTML = "";
+      pressIdx = -1;   /* 새 판: 칸을 모두 새로 그리므로 눌림 표시 추적도 초기화 */
       board.classList.remove("is-solved");
       frag = document.createDocumentFragment();
       for (i = 0; i < N; i += 1) {
@@ -1401,6 +1402,7 @@
       Q.ended = 0;
       Q.hints = 0;
       Q.stars = 0;
+      Q.drag = null;   /* 판을 새로 깔면 진행 중이던 드래그 추적도 끊습니다 */
       stopTick();
       setTextPz(el.time, "00:00");
       if (el.banner) { el.banner.hidden = true; }
@@ -1440,6 +1442,32 @@
        (dblclick까지 따로 토글하면 "도비가 놓였다가 바로 지워지는" 중복 처리가 생깁니다) */
     board.addEventListener("dblclick", function (e) { e.preventDefault(); });
 
+    /* ----- 드래그 중 "지금 손가락(마우스)이 닿아 있는 칸" 눌림 표시
+       · 누르는 순간 시작 칸에 .is-pressing, 움직이면 그 표시가 포인터 아래 칸으로 실시간 이동합니다.
+       · 포인터가 보드 밖(여백·다른 요소)으로 나가면 표시를 지웁니다.
+       · pointerup·pointercancel·캡처 해제·보드 새로 그리기에서 남은 표시를 모두 지웁니다. */
+    var pressIdx = -1;
+    function setPress(i) {
+      if (pressIdx === i) { return; }
+      var prev = pressIdx >= 0 ? board.children[pressIdx] : null;
+      if (prev && prev.classList) { prev.classList.remove("is-pressing"); }
+      pressIdx = i;
+      var cur = i >= 0 ? board.children[i] : null;
+      if (cur && cur.classList) { cur.classList.add("is-pressing"); }
+    }
+    function clearPress() { setPress(-1); }
+
+    /* setPointerCapture 중에도 elementFromPoint는 포인터 아래 실제 요소를 돌려주므로
+       캡처 때문에 이벤트 대상이 보드로 바뀌어도 정확한 칸을 잡을 수 있습니다. */
+    function cellAtPoint(x, y) {
+      if (!document.elementFromPoint) { return -1; }
+      var node = document.elementFromPoint(x, y);
+      var cell = node && node.closest ? node.closest(".pz-cell") : null;
+      if (!cell || cell.parentNode !== board) { return -1; }
+      var i = +cell.getAttribute("data-i");
+      return isNaN(i) ? -1 : i;
+    }
+
     board.addEventListener("pointerdown", function (e) {
       var cell = e.target && e.target.closest ? e.target.closest(".pz-cell") : null;
       if (!cell || Q.solved || Q.over) { return; }
@@ -1449,12 +1477,15 @@
         x: e.clientX, y: e.clientY, start: st, moved: false, painted: false,
         mode: (Q.marks[st] === 1) ? "erase" : "x"
       };
-      cell.classList.add("is-pressed");
+      setPress(st);
       try { board.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     });
 
     board.addEventListener("pointermove", function (e) {
       if (!Q.drag) { return; }
+      /* 눌림 표시는 움직임 임계값과 상관없이 포인터를 따라갑니다(작은 흔들림에도 손가락 위치가 보이게) */
+      var cur = cellAtPoint(e.clientX, e.clientY);
+      setPress(cur);
       var dx = Math.abs(e.clientX - Q.drag.x), dy = Math.abs(e.clientY - Q.drag.y);
       if (!Q.drag.moved && dx + dy < 9) {
         /* 손가락이 살짝 흔들린 것과 구분: 아직 탭 후보 상태 */
@@ -1465,27 +1496,25 @@
       if (!Q.drag.painted) {
         Q.drag.painted = true;
         paintCell(Q.drag.start, Q.drag.mode);
-        var st0 = board.children[Q.drag.start];
-        if (st0) { st0.classList.remove("is-pressed"); }
       }
-      var el2 = (document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : null);
-      var cell = el2 && el2.closest ? el2.closest(".pz-cell") : null;
-      if (cell) { paintCell(+cell.getAttribute("data-i"), Q.drag.mode); }
+      if (cur >= 0) { paintCell(cur, Q.drag.mode); }
     });
 
     function endDrag() {
+      clearPress();
       if (!Q.drag) { return; }
       var d = Q.drag;
       Q.drag = null;
-      var pressed = board.querySelectorAll(".pz-cell.is-pressed");
-      for (var k = 0; k < pressed.length; k += 1) { pressed[k].classList.remove("is-pressed"); }
       if (!d.moved) { tapAt(d.start); return; }
       commit();
       if (d.mode === "erase") { AudioFX.erase(); } else { AudioFX.mark(); }
     }
 
     board.addEventListener("pointerup", function (e) { bondPointerReset(e); endDrag(); });
-    board.addEventListener("pointercancel", function (e) { bondPointerReset(e); Q.drag = null; });
+    board.addEventListener("pointercancel", function (e) { bondPointerReset(e); Q.drag = null; clearPress(); });
+    board.addEventListener("pointerleave", function () { if (Q.drag) { clearPress(); } });
+    board.addEventListener("lostpointercapture", clearPress);
+    window.addEventListener("blur", function () { if (Q.drag) { Q.drag = null; } clearPress(); });
 
     function bondPointerReset(e) {
       try { board.releasePointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
