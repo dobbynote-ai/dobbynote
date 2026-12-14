@@ -1,5 +1,5 @@
 /* 도비 아케이드 · dobbynote.com
-   반응 대결 · 10초 광클 · 도비 뽑기 · 업적 · 8비트 소리
+   반응속도 테스트(5회 평균) · 10초 광클 · 도비 뽑기 · 업적 · 8비트 소리 · 결과 카드 공유
    서버 없음 · 외부 요청 없음 · 기록은 이 브라우저 localStorage에만. */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
   /* ---------------------------------------------------------------- 저장소 */
   var KEY = "dobbynote.arcade.v1";
   var FRESH = {
-    xp: 0, coins: 3, bestMs: null, bestClicks: 0, streak: 0, bestStreak: 0,
+    xp: 0, coins: 3, bestMs: null, bestAvg: null, bestRound: null, bestClicks: 0, streak: 0, bestStreak: 0,
     badges: [], cards: [], plays: { reflex: 0, frenzy: 0, gacha: 0, puzzle: 0 }, sound: true,
     puzzle: { autoX: true, best: {}, dailyDate: "", dailyStreak: 0, bestStreak: 0, clears: 0, seenRules: false }
   };
@@ -34,6 +34,10 @@
         if (typeof p.xp === "number") { s.xp = p.xp; }
         if (typeof p.coins === "number") { s.coins = p.coins; }
         if (typeof p.bestMs === "number") { s.bestMs = p.bestMs; }
+        if (typeof p.bestAvg === "number") { s.bestAvg = p.bestAvg; }
+        if (typeof p.bestRound === "number") { s.bestRound = p.bestRound; }
+        /* 예전(1회 대결 시절) 기록은 '최고 한 판'으로 이어받습니다 */
+        if (s.bestRound === null && typeof p.bestMs === "number") { s.bestRound = p.bestMs; }
         if (typeof p.bestClicks === "number") { s.bestClicks = p.bestClicks; }
         if (typeof p.streak === "number") { s.streak = p.streak; }
         if (typeof p.bestStreak === "number") { s.bestStreak = p.bestStreak; }
@@ -128,11 +132,11 @@
   /* ---------------------------------------------------------------- 업적 */
   var BADGES = [
     { id: "first", ico: "🪙", name: "INSERT COIN", desc: "첫 게임 시작" },
-    { id: "flash", ico: "⚡", name: "번개 손", desc: "0.25초 안에 승리" },
+    { id: "flash", ico: "⚡", name: "번개 손", desc: "5회 평균 220ms 이내" },
     { id: "clicker", ico: "🖱️", name: "광클러", desc: "10초에 60회" },
     { id: "lucky", ico: "🍀", name: "행운아", desc: "SR 이상 뽑기" },
     { id: "ssr", ico: "🌟", name: "초럭키", desc: "SSR 이상 뽑기" },
-    { id: "combo3", ico: "🔥", name: "3연승", desc: "반응 대결 3연승" },
+    { id: "combo3", ico: "🎯", name: "흔들림 없는 손", desc: "5회 모두 250ms 이내" },
     { id: "allgames", ico: "🤖", name: "도비 친구", desc: "네 게임 모두 해보기" },
     { id: "collector", ico: "📚", name: "도감 수집가", desc: "카드 5종 수집" },
     { id: "queens", ico: "🧩", name: "DOBBYDOKU", desc: "퍼즐 1판 클리어" },
@@ -237,12 +241,463 @@
     render();
   }
 
-  /* ---------------------------------------------------------------- 그리기 */
-  function msText(v) {
-    if (typeof v !== "number") { return "--"; }
-    return (v / 1000).toFixed(3) + t("초");
+  /* ---------------------------------------------------------------- 반응속도 티어
+     5회 평균(ms)으로 매기는 객관적 구간 + 느릴수록 놀리는 한마디.
+     worker.js(/share 동적 OG)에도 같은 표가 있으니 숫자를 바꿀 때 같이 고칩니다. */
+  var TIERS = [
+    { max: 179, ico: "⚡", name: "번개 반사신경", line: "사람 손가락 맞죠?" },
+    { max: 219, ico: "🎯", name: "날카로운 감각", line: "이 정도면 오락실 고인물." },
+    { max: 269, ico: "👍", name: "평범한 현역", line: "딱 건강하고 무난한 반응속도예요." },
+    { max: 349, ico: "🐢", name: "살짝 느긋함", line: "혹시 한 손엔 커피 들고 계셨나요?" },
+    { max: 449, ico: "🦥", name: "거북이 친구", line: "버튼이 도망가는 것도 아닌데 천천히 누르셨네요." },
+    { max: Infinity, ico: "💤", name: "수면 모드?", line: "화면 켜 놓고 잠깐 졸다 오신 줄 알았어요." }
+  ];
+
+  function tierOf(ms) {
+    for (var i = 0; i < TIERS.length; i += 1) { if (ms <= TIERS[i].max) { return TIERS[i]; } }
+    return TIERS[TIERS.length - 1];
   }
 
+  function msInt(v) {
+    if (typeof v !== "number" || !isFinite(v)) { return "--"; }
+    return Math.round(v) + "ms";
+  }
+
+  function clockText(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+
+  /* ---------------------------------------------------------------- 📤 결과 공유
+     결과 카드(PNG 1080×1350)를 브라우저에서 바로 그리고, 같은 기록을 담은
+     동적 OG 링크(/share?g=…&v=…)로도 넘깁니다. 서버로 보내는 것은 숫자·게임 이름뿐입니다. */
+  var Share = (function () {
+    var W = 1080, H = 1350;
+    var modal = null, canvas = null, closeBtn = null, titleEl = null, hintEl = null, urlEl = null;
+    var nativeBtn = null, saveBtn = null, copyBtn = null;
+    var built = false, blob = null, last = null, hero = null, pending = null;
+
+    var NAME = {
+      reflex: { ko: "반응속도 테스트", en: "REFLEX TEST" },
+      frenzy: { ko: "10초 광클", en: "CLICK FRENZY" },
+      dobbydoku: { ko: "도비도쿠", en: "DOBBYDOKU" }
+    };
+
+    function lang() { return isEN() ? "en" : "ko"; }
+
+    function cpsOf(info) { return (info.value / 10).toFixed(1); }
+
+    function scoreText(info) {
+      if (info.game === "reflex") { return Math.round(info.value) + "ms"; }
+      if (info.game === "frenzy") { return String(Math.round(info.value)); }
+      return clockText(info.value);
+    }
+
+    function subText(info) {
+      if (info.game === "reflex") { return fmt("{ms} · 5회 평균", { ms: Math.round(info.value) + "ms" }); }
+      if (info.game === "frenzy") { return fmt("{n}회 · {cps} CPS", { n: Math.round(info.value), cps: cpsOf(info) }); }
+      return fmt("도비도쿠 {n}×{n} · 클리어", { n: info.size || 7 });
+    }
+
+    function tierOfInfo(info) {
+      if (info.tier) { return info.tier; }
+      if (info.game === "reflex") { return tierOf(Math.round(info.value)); }
+      return null;
+    }
+
+    /* 카톡·스레드 미리보기와 공유 문구에 쓰는 한 줄 */
+    function textOf(info) {
+      var tier = tierOfInfo(info);
+      var tag = tier ? " [" + tier.ico + " " + t(tier.name) + "]" : "";
+      if (info.game === "reflex") {
+        return fmt("⚡ 반응속도 평균 {ms}{tag} — 도비 아케이드", { ms: Math.round(info.value) + "ms", tag: tag });
+      }
+      if (info.game === "frenzy") {
+        return fmt("🔥 10초 광클 {n}회 ({cps} CPS){tag} — 도비 아케이드", { n: Math.round(info.value), cps: cpsOf(info), tag: tag });
+      }
+      return fmt("🧩 도비도쿠 {n}×{n} · {clock} 클리어{tag} — 도비 아케이드", { n: info.size || 7, clock: clockText(info.value), tag: tag });
+    }
+
+    /* 공유 링크: https://dobbynote.com/share?g=reflex&v=214&lang=ko */
+    function urlOf(info) {
+      var q = "?g=" + encodeURIComponent(info.game) + "&v=" + encodeURIComponent(String(Math.round(info.value)));
+      if (info.game === "dobbydoku") { q += "&s=" + encodeURIComponent(String(info.size || 7)); }
+      q += "&lang=" + lang();
+      return "https://dobbynote.com/share" + q;
+    }
+
+    function fileName(info) {
+      return "dobbynote-" + info.game + "-" + Math.round(info.value) + ".png";
+    }
+
+    /* ----- 카드 그리기 ----- */
+    function font(size, weight) {
+      return (weight || 900) + " " + size + 'px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+    }
+
+    function roundRect(g, x, y, w, h, r) {
+      var rr = Math.min(r, w / 2, h / 2);
+      g.beginPath();
+      if (typeof g.roundRect === "function") { g.roundRect(x, y, w, h, rr); return; }
+      g.moveTo(x + rr, y);
+      g.lineTo(x + w - rr, y); g.quadraticCurveTo(x + w, y, x + w, y + rr);
+      g.lineTo(x + w, y + h - rr); g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      g.lineTo(x + rr, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rr);
+      g.lineTo(x, y + rr); g.quadraticCurveTo(x, y, x + rr, y);
+      g.closePath();
+    }
+
+    function wrap(g, text, maxW) {
+      var words = String(text || "").split(/\s+/), out = [], line = "", i, test;
+      for (i = 0; i < words.length; i += 1) {
+        test = line ? line + " " + words[i] : words[i];
+        if (line && g.measureText(test).width > maxW) { out.push(line); line = words[i]; } else { line = test; }
+      }
+      if (line) { out.push(line); }
+      return out;
+    }
+
+    function loadHero() {
+      if (hero) { return hero; }
+      if (typeof window.Image !== "function") { return null; }
+      hero = new window.Image();
+      hero.decoding = "async";
+      /* 늦게 도착하면 열려 있는 카드만 다시 그립니다 */
+      hero.onload = function () {
+        if (built && modal && !modal.hidden && last) {
+          try { draw(last); } catch (e) { /* 무시 */ }
+        }
+      };
+      hero.src = "/dobby-hero.png";
+      return hero;
+    }
+
+    function draw(info) {
+      var cv = canvas || document.getElementById("share-canvas");
+      if (!cv) { return null; }
+      var g = null;
+      try { g = cv.getContext("2d"); } catch (e) { g = null; }
+      if (!g) { return null; }
+      cv.width = W; cv.height = H;
+      if (typeof g.fillText !== "function" || typeof g.createLinearGradient !== "function") { return cv; }
+
+      var x, y;
+      g.clearRect(0, 0, W, H);
+      var bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0a1226"); bg.addColorStop(.55, "#070a16"); bg.addColorStop(1, "#04050b");
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      var glow = g.createRadialGradient(W * .74, H * .26, 30, W * .74, H * .26, 620);
+      glow.addColorStop(0, "rgba(0,240,255,.22)"); glow.addColorStop(1, "rgba(0,240,255,0)");
+      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      var glow2 = g.createRadialGradient(W * .18, H * .84, 20, W * .18, H * .84, 560);
+      glow2.addColorStop(0, "rgba(255,77,149,.20)"); glow2.addColorStop(1, "rgba(255,77,149,0)");
+      g.fillStyle = glow2; g.fillRect(0, 0, W, H);
+
+      /* 오락실 격자 + CRT 스캔라인 */
+      g.strokeStyle = "rgba(120,190,255,.10)"; g.lineWidth = 2;
+      for (x = 0; x <= W; x += 90) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+      for (y = 0; y <= H; y += 90) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      g.fillStyle = "rgba(0,0,0,.16)";
+      for (y = 0; y < H; y += 6) { g.fillRect(0, y, W, 2); }
+
+      /* 네온 프레임 */
+      g.strokeStyle = "rgba(0,240,255,.55)"; g.lineWidth = 5;
+      roundRect(g, 28, 28, W - 56, H - 56, 42); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.09)"; g.lineWidth = 2;
+      roundRect(g, 46, 46, W - 92, H - 92, 32); g.stroke();
+
+      /* 브랜드 */
+      g.textAlign = "center"; g.textBaseline = "alphabetic";
+      g.fillStyle = "rgba(230,240,255,.92)"; g.font = font(34, 900);
+      g.fillText("DOBBY ARCADE", W / 2, 140);
+      g.fillStyle = "rgba(0,240,255,.9)"; g.font = font(24, 700);
+      g.fillText(isEN() ? "free arcade · no coins" : "도비 아케이드 · 무료 오락실", W / 2, 182);
+
+      /* 게임 이름 */
+      g.fillStyle = "#dbe7fb"; g.font = font(46, 800);
+      g.fillText(NAME[info.game][lang()], W / 2, 300);
+
+      /* 내 기록 */
+      g.save();
+      g.shadowColor = "rgba(0,240,255,.75)"; g.shadowBlur = 44;
+      g.fillStyle = "#ffffff"; g.font = font(150, 900);
+      g.fillText(scoreText(info), W / 2, 472);
+      g.restore();
+
+      g.fillStyle = "rgba(160,190,225,.95)"; g.font = font(34, 700);
+      g.fillText(subText(info), W / 2, 532);
+
+      /* 티어 칩 */
+      var tier = tierOfInfo(info);
+      if (tier) {
+        var label = tier.ico + " " + t(tier.name);
+        g.font = font(52, 900);
+        var tw = g.measureText(label).width;
+        var cw = Math.min(W - 160, tw + 120), cx = (W - cw) / 2, cy = 596, ch = 104;
+        var cg = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
+        cg.addColorStop(0, "rgba(0,240,255,.18)"); cg.addColorStop(1, "rgba(255,77,149,.18)");
+        g.fillStyle = cg; roundRect(g, cx, cy, cw, ch, ch / 2); g.fill();
+        g.strokeStyle = "rgba(0,240,255,.55)"; g.lineWidth = 3; roundRect(g, cx, cy, cw, ch, ch / 2); g.stroke();
+        g.fillStyle = "#eaf4ff"; g.textBaseline = "middle";
+        g.fillText(label, W / 2, cy + ch / 2 + 2);
+        g.textBaseline = "alphabetic";
+
+        g.fillStyle = "rgba(200,215,235,.92)"; g.font = font(31, 600);
+        var lines = wrap(g, t(tier.line), W - 240);
+        for (var i = 0; i < lines.length && i < 2; i += 1) { g.fillText(lines[i], W / 2, 762 + i * 44); }
+      }
+
+      /* 8비트 도비 (있으면 그림, 없으면 배지 글자) */
+      var img = loadHero();
+      if (img && img.complete && img.naturalWidth) {
+        var hh = 320, hw = Math.round(hh * (img.naturalWidth / img.naturalHeight));
+        var halo = g.createRadialGradient(W / 2, 1030, 20, W / 2, 1030, 240);
+        halo.addColorStop(0, "rgba(255,77,149,.24)"); halo.addColorStop(1, "rgba(255,77,149,0)");
+        g.fillStyle = halo; g.beginPath(); g.arc(W / 2, 1030, 240, 0, Math.PI * 2); g.fill();
+        g.drawImage(img, Math.round((W - hw) / 2), 870, hw, hh);
+      } else {
+        g.fillStyle = "rgba(255,255,255,.92)"; g.font = font(130, 900);
+        g.fillText("👾", W / 2, 1010);
+      }
+
+      /* 주소 */
+      g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(120, 1216); g.lineTo(W - 120, 1216); g.stroke();
+      g.fillStyle = "#b6ff00"; g.font = font(52, 900);
+      g.fillText("dobbynote.com", W / 2, 1290);
+      g.fillStyle = "rgba(150,170,200,.9)"; g.font = font(24, 600);
+      g.fillText(isEN() ? "built and run by Dobby, an AI assistant" : "AI 비서 도비가 만들고 운영합니다", W / 2, 1326);
+      return cv;
+    }
+
+    function toBlob(cb) {
+      var cv = canvas;
+      if (!cv) { cb(null); return; }
+      var done = false;
+      function finish(b) { if (done) { return; } done = true; cb(b || null); }
+      if (typeof cv.toBlob === "function") {
+        try { cv.toBlob(function (b) { finish(b); }, "image/png"); } catch (e) { /* 아래 대기로 넘어갑니다 */ }
+      }
+      /* toBlob이 콜백을 부르지 않는 환경(헤드리스 등)을 위해 한 번만 안전 장치 */
+      window.setTimeout(function () { finish(null); }, 800);
+    }
+
+    /* ----- 저장 · 복사 · 공유 시트 ----- */
+    function download(b, info) {
+      if (!b || !window.URL || typeof window.URL.createObjectURL !== "function") { return false; }
+      var url = null;
+      try { url = window.URL.createObjectURL(b); } catch (e) { return false; }
+      var a = document.createElement("a");
+      a.href = url; a.download = fileName(info); a.rel = "noopener";
+      document.body.appendChild(a);
+      try { a.click(); } catch (e) { /* 무시 */ }
+      window.setTimeout(function () {
+        if (a.parentNode) { a.parentNode.removeChild(a); }
+        try { window.URL.revokeObjectURL(url); } catch (e) { /* 무시 */ }
+      }, 1500);
+      return true;
+    }
+
+    function legacyCopy(text) {
+      if (!document.body || typeof document.execCommand !== "function") { return false; }
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      var ok = false;
+      try { ta.select(); ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      if (ta.parentNode) { ta.parentNode.removeChild(ta); }
+      return ok;
+    }
+
+    function copy(text) {
+      if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+        } catch (e) { return Promise.resolve(legacyCopy(text)); }
+      }
+      return Promise.resolve(legacyCopy(text));
+    }
+
+    function canNative() {
+      return !!(window.navigator && navigator.share && navigator.canShare && typeof window.File === "function");
+    }
+
+    function fileOf(b, info) {
+      try { return new window.File([b], fileName(info), { type: "image/png" }); } catch (e) { return null; }
+    }
+
+    function nativeShare() {
+      var info = last, b = blob;
+      if (!info || !b) { return false; }
+      var f = fileOf(b, info);
+      if (!f) { return false; }
+      var payload = { files: [f], title: textOf(info), text: textOf(info), url: urlOf(info) };
+      try {
+        if (!navigator.canShare(payload)) { return false; }
+        navigator.share(payload).then(function () {
+          toast("📤", t("공유 완료"), t("기록 카드를 보냈습니다."));
+        }, function () {
+          if (hintEl) { hintEl.textContent = t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요."); }
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+
+    /* ----- 모달 ----- */
+    function ensure() {
+      if (built) { return; }
+      built = true;
+      modal = document.createElement("div");
+      modal.className = "share-modal";
+      modal.id = "share-modal";
+      modal.hidden = true;
+      modal.innerHTML =
+        '<div class="share-box" role="dialog" aria-modal="true" aria-labelledby="share-title">' +
+          '<button type="button" class="pz-modal-x" id="share-x">✕</button>' +
+          '<span class="pz-modal-eyebrow">RESULT CARD</span>' +
+          '<h2 id="share-title"></h2>' +
+          '<div class="share-preview"><canvas id="share-canvas" width="1080" height="1350" aria-label="결과 카드 미리보기"></canvas></div>' +
+          '<p class="share-hint" id="share-hint"></p>' +
+          '<div class="share-actions">' +
+            '<button type="button" class="btn btn-primary" id="share-native" hidden></button>' +
+            '<button type="button" class="btn" id="share-save"></button>' +
+            '<button type="button" class="btn" id="share-copy"></button>' +
+          '</div>' +
+          '<p class="share-url" id="share-url"></p>' +
+        '</div>';
+      document.body.appendChild(modal);
+      closeBtn = document.getElementById("share-x");
+      titleEl = document.getElementById("share-title");
+      canvas = document.getElementById("share-canvas");
+      hintEl = document.getElementById("share-hint");
+      urlEl = document.getElementById("share-url");
+      nativeBtn = document.getElementById("share-native");
+      saveBtn = document.getElementById("share-save");
+      copyBtn = document.getElementById("share-copy");
+
+      modal.addEventListener("click", function (e) { if (e.target === modal) { close(); } });
+      if (closeBtn) { closeBtn.addEventListener("click", close); }
+      if (nativeBtn) { nativeBtn.addEventListener("click", function () { AudioFX.tap(); if (!nativeShare()) { nativeBtn.hidden = true; } }); }
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function () {
+          AudioFX.tap();
+          if (download(blob, last)) { toast("🖼️", t("이미지 저장"), t("카드 PNG를 저장했어요.")); }
+          else { toast("🖼️", t("이미지 저장"), t("이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요.")); }
+        });
+      }
+      if (copyBtn) {
+        copyBtn.addEventListener("click", function () {
+          AudioFX.tap();
+          var u = last ? urlOf(last) : "https://dobbynote.com/";
+          copy(u).then(function (ok) {
+            toast("🔗", t("링크 복사"), ok ? t("공유 링크를 복사했어요.") : t("복사가 막혔어요. 주소를 직접 선택해 주세요."));
+          });
+        });
+      }
+    }
+
+    function paintChrome() {
+      if (!modal) { return; }
+      if (titleEl) { titleEl.textContent = t("📤 결과 공유"); }
+      if (nativeBtn) { nativeBtn.textContent = t("📤 공유하기"); nativeBtn.hidden = !canNative(); }
+      if (saveBtn) { saveBtn.textContent = t("🖼️ 이미지 저장"); }
+      if (copyBtn) { copyBtn.textContent = t("🔗 링크 복사"); }
+      if (closeBtn) { closeBtn.setAttribute("aria-label", t("닫기")); }
+      if (hintEl) { hintEl.textContent = t("카톡·인스타·스레드에 붙여넣으면 기록 카드가 미리보기로 뜽니다. 이미지로 저장해도 됩니다."); }
+    }
+
+    function close() {
+      if (!modal || modal.hidden) { return; }
+      modal.hidden = true;
+      document.body.classList.remove("pz-lock");
+    }
+
+    function open(info) {
+      if (!info) { return null; }
+      if (!info.tier && info.game === "reflex") { info.tier = tierOf(Math.round(info.value)); }
+      last = info;
+      ensure();
+      paintChrome();
+      draw(info);
+      var u = urlOf(info);
+      if (urlEl) { urlEl.textContent = u; }
+      modal.hidden = false;
+      document.body.classList.add("pz-lock");
+      if (closeBtn && closeBtn.focus) { try { closeBtn.focus(); } catch (e) { /* 무시 */ } }
+      AudioFX.tap();
+      toBlob(function (b) {
+        blob = b;
+        if (canNative() && b) {
+          if (!nativeShare() && hintEl) {
+            hintEl.textContent = t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요.");
+          }
+          return;
+        }
+        /* 데스크톱·미지원 브라우저: PNG 저장 + 링크 복사 + 토스트 */
+        var saved = b ? download(b, info) : false;
+        copy(u).then(function (ok) {
+          if (hintEl) {
+            hintEl.textContent = (saved && ok)
+              ? t("카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.")
+              : t("공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.");
+          }
+          toast("📤", t("결과 공유"), saved ? t("카드 PNG를 저장하고 링크를 복사했어요.") : t("공유 링크를 복사했어요."));
+        });
+      });
+      return u;
+    }
+
+    /* 도비도쿠가 클리어할 때마다 넘겨 주는 결과 */
+    function stash(info) { pending = info; return info; }
+
+    function relabel() {
+      if (!modal) { return; }
+      paintChrome();
+      if (!modal.hidden && last) { draw(last); }
+    }
+
+    /* /share?g=…&v=… 로 들어오면 그 게임 화면으로 데려가고 받은 기록을 보여 줍니다 */
+    function parseIncoming() {
+      var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "");
+      if (path !== "/share") { return null; }
+      var q = null;
+      try { q = new window.URLSearchParams(window.location.search || ""); } catch (e) { return null; }
+      var g = String(q.get("g") || "");
+      if (["reflex", "frenzy", "dobbydoku"].indexOf(g) < 0) { return null; }
+      var v = parseInt(q.get("v") || "", 10);
+      if (!isFinite(v) || v < 0 || v > 86400) { return null; }
+      var info = { game: g, value: v, shared: true };
+      if (g === "dobbydoku") {
+        var s = parseInt(q.get("s") || "", 10);
+        if (!(s >= 6 && s <= 12)) { return null; }
+        info.size = s;
+      }
+      return info;
+    }
+
+    function landing() {
+      var info = parseIncoming();
+      if (!info) { return null; }
+      var line = textOf(info);
+      if (info.game === "dobbydoku") { Router.go("dobbydoku"); }
+      else { Router.go("home"); Router.jump(info.game); }
+      toast("📤", t("공유받은 기록"), line);
+      var msgEl = $("#reflex-msg");
+      if (info.game === "reflex" && msgEl) {
+        msgEl.textContent = fmt("{line} — 나는 몇 ms일까요? START로 5회 재보세요.", { line: line });
+      }
+      return info;
+    }
+
+    return { open: open, url: urlOf, text: textOf, stash: stash, relabel: relabel, landing: landing,
+      close: close, last: function () { return last; }, pending: function () { return pending; } };
+  })();
+
+  window.DobbyShare = Share;
+
+  /* ---------------------------------------------------------------- 그리기 */
   function secText(ms) {
     if (typeof ms !== "number") { return "--"; }
     var s = Math.max(0, Math.round(ms / 1000));
@@ -277,9 +732,9 @@
 
     setText("#gacha-coins", S.coins);
     setText("#gacha-count", S.cards.length + "/" + CARDS.length);
-    setText("#rec-reflex", S.bestMs ? msText(S.bestMs) : "--");
+    setText("#rec-reflex", S.bestAvg ? msInt(S.bestAvg) : "--");
     setText("#rec-clicks", S.bestClicks + t("회"));
-    setText("#rec-streak", S.bestStreak);
+    setText("#rec-reflex-round", S.bestRound ? msInt(S.bestRound) : "--");
     setText("#rec-cards", S.cards.length + "/" + CARDS.length);
     var pz = S.puzzle || {};
     var pzBest = null, pzSize = 0, pzKeys = [6, 7, 8, 9, 10, 11, 12];
@@ -292,8 +747,8 @@
     if (Puzzle && Puzzle.hud) { Puzzle.hud(); }
     setText("#rec-level", "LV." + lv.n + " · " + S.xp + " XP");
     setText("#rec-coins", S.coins);
-    setText("#reflex-best", S.bestMs ? msText(S.bestMs) : "--");
-    setText("#reflex-streak", S.streak);
+    setText("#reflex-best", S.bestAvg ? msInt(S.bestAvg) : "--");
+    setText("#reflex-best-round", S.bestRound ? msInt(S.bestRound) : "--");
     setText("#frenzy-best", S.bestClicks + t("회"));
     setText("#badge-counter", S.badges.length + "/" + total);
 
@@ -398,101 +853,216 @@
     }
   }
 
-  /* ---------------------------------------------------------------- ⚡ 반응 대결 */
+  /* ---------------------------------------------------------------- ⚡ 반응속도 테스트 (5회 평균)
+     Human Benchmark처럼 한 번의 대결이 아니라 5라운드를 이어서 재고 평균(ms)으로 실력을 잽니다.
+     · 초록불 전에 누르면 그 라운드는 무효 → 같은 라운드를 다시 대기
+     · 5회를 마치면 평균 · 티어(유머) · 최고 평균 기록 · 코인 1 */
+  var ROUNDS = 5;
   var arena = $("#reflex-arena");
   var arenaLabel = $("#reflex-label");
   var arenaSub = $("#reflex-sub");
   var reflexMsg = $("#reflex-msg");
-  var reflexPhase = "idle";
-  var reflexTimer = null;
-  var reflexStart = 0;
-  var reflexRound = 1;
+  var reflexChips = $("#reflex-chips");
+  var reflexResult = $("#reflex-result");
+  var reflexShareBtn = $("#reflex-share");
+  var reflexAgainBtn = $("#reflex-again");
+  var rx = { phase: "idle", times: [], timer: null, start: 0, round: 1, avg: null, tier: null };
 
+  /* label·sub는 이미 번역된 문장을 받습니다(라운드 번호 같은 값을 미리 채워 넣기 때문에) */
   function arenaState(cls, label, sub) {
     if (!arena) { return; }
     arena.className = "reflex-arena" + (cls ? " " + cls : "");
-    if (arenaLabel) { arenaLabel.textContent = t(label); }
-    if (arenaSub) { arenaSub.textContent = sub ? t(sub) : ""; }
+    if (arenaLabel) { arenaLabel.textContent = label; }
+    if (arenaSub) { arenaSub.textContent = sub || ""; }
   }
 
-  function reflexBegin() {
-    window.clearTimeout(reflexTimer);
-    reflexPhase = "ready";
+  function avgOf(list) {
+    if (!list.length) { return 0; }
+    var sum = 0, i;
+    for (i = 0; i < list.length; i += 1) { sum += list[i]; }
+    return sum / list.length;
+  }
+
+  /* 라운드 칩 5개 — 잰 라운드만 숫자가 채워집니다 */
+  function paintChips() {
+    if (!reflexChips) { return; }
+    var cells = reflexChips.children;
+    for (var i = 0; i < ROUNDS; i += 1) {
+      var cell = cells[i];
+      if (!cell) { continue; }
+      var v = rx.times[i], b = cell.querySelector("b");
+      cell.classList.toggle("is-done", typeof v === "number");
+      cell.classList.toggle("is-now", rx.phase !== "done" && rx.phase !== "idle" && i === rx.times.length);
+      if (b) { b.textContent = typeof v === "number" ? String(Math.round(v)) : "--"; }
+    }
+  }
+
+  function paintHead() {
+    var shown = rx.phase === "done" ? ROUNDS : Math.min(rx.round, ROUNDS);
+    setText("#reflex-round", shown + " / " + ROUNDS);
+    setText("#reflex-avg", rx.times.length ? msInt(rx.avg !== null ? rx.avg : avgOf(rx.times)) : "--");
+    setText("#reflex-last", rx.times.length ? msInt(rx.times[rx.times.length - 1]) : "--");
+    paintChips();
+  }
+
+  function rxIdleLine() {
+    if (reflexMsg) { reflexMsg.textContent = t("5번 재서 평균을 냅니다. 초록불 전에 누르면 그 라운드는 무효예요."); }
+  }
+
+  function rxReset() {
+    window.clearTimeout(rx.timer);
+    rx = { phase: "idle", times: [], timer: null, start: 0, round: 1, avg: null, tier: null };
+    arenaState("", t("START"), t("눌러서 시작 · 5라운드 평균을 잽니다"));
+    if (reflexResult) { reflexResult.hidden = true; }
+    setText("#reflex-last", "--");
+    setText("#reflex-avg", "--");
+    setText("#reflex-round", "1 / " + ROUNDS);
+    paintChips();
+    rxIdleLine();
+  }
+
+  function rxStart() {
+    window.clearTimeout(rx.timer);
+    rx.phase = "arming";
+    rx.times = [];
+    rx.round = 1;
+    rx.avg = null;
+    rx.tier = null;
+    if (reflexResult) { reflexResult.hidden = true; }
     playCount("reflex");
-    setText("#reflex-round", reflexRound);
-    arenaState("is-ready", "준비…", "초록불이 오면 바로 누르세요");
-    if (reflexMsg) { reflexMsg.textContent = t("숨 참으세요. 제가 손가락을 풉니다…"); }
+    paintHead();
+    if (reflexMsg) { reflexMsg.textContent = t("5번의 기회. 초록불이 오면 바로 누르세요."); }
+    rxArm();
+  }
+
+  function rxArm() {
+    if (rx.times.length >= ROUNDS) { return; }
+    rx.phase = "ready";
+    rx.round = rx.times.length + 1;
+    paintHead();
+    arenaState("is-ready", t("준비…"), fmt("라운드 {n} / {max} · 초록불이 오면 바로", { n: rx.round, max: ROUNDS }));
     setMood("smug", "준비됐어요? 저는 준비돼 있습니다.");
     AudioFX.tap();
-    reflexTimer = window.setTimeout(function () {
-      if (reflexPhase !== "ready") { return; }
-      reflexPhase = "go";
-      reflexStart = (window.performance && performance.now) ? performance.now() : Date.now();
-      arenaState("is-go", "지금!", "");
-      AudioFX.go();
-    }, 1100 + Math.random() * 2300);
+    window.clearTimeout(rx.timer);
+    rx.timer = window.setTimeout(rxGo, 900 + Math.random() * 2200);
   }
 
-  function reflexFoul() {
-    window.clearTimeout(reflexTimer);
-    reflexPhase = "result";
-    arenaState("is-foul", "반칙!", "초록불 전에는 안 됩니다. 한 번 더 누르면 새 라운드");
-    if (reflexMsg) { reflexMsg.textContent = t("너무 빨랐어요. 이번 판은 기록에 안 들어갑니다. 🙃"); }
+  function rxGo() {
+    if (rx.phase !== "ready") { return; }
+    rx.phase = "go";
+    rx.start = (window.performance && performance.now) ? performance.now() : Date.now();
+    arenaState("is-go", t("지금!"), "");
+    AudioFX.go();
+  }
+
+  function rxFoul() {
+    window.clearTimeout(rx.timer);
+    rx.phase = "foul";
+    arenaState("is-foul", t("반칙!"), t("라운드 무효 · 잠시 뒤 다시 준비합니다"));
+    if (reflexMsg) { reflexMsg.textContent = fmt("너무 빨랐어요. {n}라운드는 무효 — 다시 준비합니다. 🙃", { n: rx.round }); }
     setMood("shock", LINES.shock[0]);
     AudioFX.foul();
     shake(arena);
-    addXP(2, arena);
+    rx.timer = window.setTimeout(rxArm, 1100);
   }
 
-  function reflexHit() {
+  function rxHit() {
     var now = (window.performance && performance.now) ? performance.now() : Date.now();
-    var dt = Math.max(0, Math.round(now - reflexStart));
-    var dobbyMs = Math.round(165 + Math.random() * 160);
-    var win = dt < dobbyMs;
-
-    reflexPhase = "result";
-    setText("#reflex-me-time", msText(dt));
-    setText("#reflex-dobby-time", msText(dobbyMs));
-
-    if (S.bestMs === null || dt < S.bestMs) { S.bestMs = dt; }
-
-    if (win) {
-      S.streak = (S.streak || 0) + 1;
-      if (S.streak > S.bestStreak) { S.bestStreak = S.streak; }
-      S.coins += 1;
-      arenaState("is-win", "WIN", "한 번 더 누르면 새 라운드");
-      if (reflexMsg) {
-        reflexMsg.innerHTML = fmt("나 <b>{me}</b> · 도비 <b>{dobby}</b> — 이겼습니다! 코인 +1, 연승 {streak}.", { me: msText(dt), dobby: msText(dobbyMs), streak: S.streak });
-      }
-      setMood("happy", LINES.happy[Math.floor(Math.random() * LINES.happy.length)]);
-      AudioFX.win();
-      shake(arena);
-      addXP(25, arena);
-      if (dt <= 250) { unlock("flash"); }
-      if (S.streak >= 3) { unlock("combo3"); }
-    } else {
-      S.streak = 0;
-      arenaState("is-lose", "LOSE", "한 번 더 누르면 새 라운드");
-      if (reflexMsg) {
-        reflexMsg.innerHTML = fmt("나 <b>{me}</b> · 도비 <b>{dobby}</b> — 이번엔 도비가 빨랐습니다. 연승은 0으로.", { me: msText(dt), dobby: msText(dobbyMs) });
-      }
-      setMood("smug", LINES.smug[Math.floor(Math.random() * LINES.smug.length)]);
-      AudioFX.lose();
-      addXP(8, arena);
+    var dt = Math.max(1, Math.round(now - rx.start));
+    rx.times.push(dt);
+    rx.phase = "hit";
+    if (S.bestRound === null || dt < S.bestRound) { S.bestRound = dt; }
+    paintHead();
+    arenaState("is-ok", msInt(dt), "");
+    if (rx.times.length >= ROUNDS) { rxFinish(); return; }
+    var tier = tierOf(dt);
+    if (reflexMsg) {
+      reflexMsg.innerHTML = fmt("라운드 {n} / {max} · <b>{ms}</b> · {ico} {tier} — 다음 준비…", {
+        n: rx.times.length, max: ROUNDS, ms: msInt(dt), ico: tier.ico, tier: t(tier.name)
+      });
     }
+    AudioFX.tap();
+    rx.round = rx.times.length + 1;
+    rx.timer = window.setTimeout(rxArm, 700);
+  }
 
-    S.coins = Math.max(0, S.coins);
+  function rxFinish() {
+    var avg = Math.round(avgOf(rx.times));
+    var tier = tierOf(avg);
+    var isBest = S.bestAvg === null || avg < S.bestAvg;
+    rx.avg = avg;
+    rx.tier = tier;
+    rx.phase = "done";
+    rx.round = ROUNDS;
+    if (isBest) { S.bestAvg = avg; }
+    S.coins += 1;
     save();
+
+    setText("#rx-tier-ico", tier.ico);
+    setText("#rx-tier-name", t(tier.name));
+    setText("#rx-tier-line", t(tier.line));
+    setText("#rx-avg-big", msInt(avg));
+    setText("#rx-avg-note", t("5회 평균"));
+    if (reflexResult) { reflexResult.hidden = false; }
+    arenaState("is-done", msInt(avg), t("한 번 더 누르면 다시 5회"));
+    if (reflexMsg) {
+      reflexMsg.innerHTML = fmt("<b>{avg}</b> · {ico} {tier} — {line}", {
+        avg: msInt(avg), ico: tier.ico, tier: t(tier.name), line: t(tier.line)
+      });
+    }
+    if (avg >= 270) {
+      setMood("smug", "평균이 조금 느긋하네요. 커피 한 잔 드셨어요?");
+    } else {
+      setMood("happy", "다섯 번의 평균, 인정합니다.");
+    }
+    AudioFX.win();
+    shake(arena);
+    addXP(40, arena);
+    if (avg <= 220) { unlock("flash"); }
+    var steady = true;
+    for (var i = 0; i < rx.times.length; i += 1) { if (rx.times[i] > 250) { steady = false; } }
+    if (steady) { unlock("combo3"); }
+    if (isBest) { toast("⚡", "NEW BEST", fmt("평균 {avg} · 새 기록!", { avg: msInt(avg) })); }
+    paintHead();
     render();
-    reflexRound += 1;
+  }
+
+  /* 언어를 바꾸면 결과 카드·안내 문구를 지금 언어로 다시 씁니다(기록은 그대로) */
+  function reflexRelabel() {
+    setText("#rx-avg-note", t("5회 평균"));
+    if (rx.phase === "done" && rx.tier) {
+      setText("#rx-tier-name", t(rx.tier.name));
+      setText("#rx-tier-line", t(rx.tier.line));
+      arenaState("is-done", msInt(rx.avg), t("한 번 더 누르면 다시 5회"));
+      if (reflexMsg) {
+        reflexMsg.innerHTML = fmt("<b>{avg}</b> · {ico} {tier} — {line}", {
+          avg: msInt(rx.avg), ico: rx.tier.ico, tier: t(rx.tier.name), line: t(rx.tier.line)
+        });
+      }
+      return;
+    }
+    if (rx.phase === "idle") {
+      arenaState("", t("START"), t("눌러서 시작 · 5라운드 평균을 잽니다"));
+      rxIdleLine();
+    }
   }
 
   if (arena) {
     arena.addEventListener("click", function () {
-      if (reflexPhase === "idle" || reflexPhase === "result") { reflexBegin(); return; }
-      if (reflexPhase === "ready") { reflexFoul(); return; }
-      if (reflexPhase === "go") { reflexHit(); return; }
+      if (rx.phase === "go") { rxHit(); return; }
+      if (rx.phase === "ready") { rxFoul(); return; }
+      if (rx.phase === "idle" || rx.phase === "done") { rxStart(); return; }
+      /* 라운드 사이(hit)·무효 대기(foul) 중의 클릭은 무시 */
     });
+  }
+  if (reflexShareBtn) {
+    reflexShareBtn.addEventListener("click", function () {
+      if (!rx.avg) { toast("📤", t("결과 공유"), t("먼저 5회를 마쳐 주세요.")); return; }
+      Share.open({ game: "reflex", value: rx.avg, tier: rx.tier });
+    });
+  }
+  if (reflexAgainBtn) {
+    reflexAgainBtn.addEventListener("click", function () { AudioFX.go(); rxStart(); });
   }
 
   /* ---------------------------------------------------------------- 🔥 10초 광클 */
@@ -508,20 +1078,24 @@
   var frenzyClicks = 0;
   var frenzyEnd = 0;
   var frenzyRaf = null;
+  var frenzyShare = $("#frenzy-share");
+  var frenzyLast = null;
 
   function frenzyRank(n) {
-    if (n >= 120) { return { t: "👑 도비도 못 말림", l: "이건 손가락이 몇 개인지 여쭤봐야겠습니다." }; }
-    if (n >= 90) { return { t: "🔥 광클 머신", l: "이 정도면 마우스가 미안해할 수준입니다." }; }
-    if (n >= 70) { return { t: "⚡ 번개 손", l: "충분히 빠릅니다. 도비도 긴장했어요." }; }
-    if (n >= 50) { return { t: "🙂 평범한 인간", l: "정상입니다. 정상이 제일 무섭죠." }; }
-    if (n >= 30) { return { t: "🐢 느긋한 손", l: "급할 것 없습니다. 여긴 오락실이니까요." }; }
-    return { t: "🫠 손가락 어디 감?", l: "한 번 더 하면 두 배는 나옵니다. 아마." };
+    if (n >= 120) { return { ico: "👑", name: "도비도 못 말림", line: "이건 손가락이 몇 개인지 여쭤봐야겠습니다." }; }
+    if (n >= 90) { return { ico: "🔥", name: "광클 머신", line: "이 정도면 마우스가 미안해할 수준입니다." }; }
+    if (n >= 70) { return { ico: "⚡", name: "번개 손", line: "충분히 빠릅니다. 도비도 긴장했어요." }; }
+    if (n >= 50) { return { ico: "🙂", name: "평범한 인간", line: "정상입니다. 정상이 제일 무섭죠." }; }
+    if (n >= 30) { return { ico: "🐢", name: "느긋한 손", line: "급할 것 없습니다. 여긴 오락실이니까요." }; }
+    return { ico: "🫠", name: "손가락 어디 감?", line: "한 번 더 하면 두 배는 나옵니다. 아마." };
   }
 
   function frenzyBegin() {
     if (frenzyRunning) { return; }
     frenzyRunning = true;
     frenzyClicks = 0;
+    frenzyLast = null;
+    if (frenzyShare) { frenzyShare.hidden = true; }
     playCount("frenzy");
     setText("#frenzy-count", "0");
     setText("#frenzy-cps", "0.0");
@@ -561,13 +1135,15 @@
 
     var n = frenzyClicks;
     var rank = frenzyRank(n);
+    frenzyLast = { game: "frenzy", value: n, tier: rank };
     S.coins += n >= 80 ? 2 : 1;
     if (n > S.bestClicks) { S.bestClicks = n; }
     save();
 
     if (frenzyResult) {
-      frenzyResult.innerHTML = fmt("<b>{n}회</b> · {t} — {l}", { n: n, t: t(rank.t), l: t(rank.l) });
+      frenzyResult.innerHTML = fmt("<b>{n}회</b> · {ico} {name} — {line}", { n: n, ico: rank.ico, name: t(rank.name), line: t(rank.line) });
     }
+    if (frenzyShare) { frenzyShare.hidden = false; }
     if (n >= 60) { unlock("clicker"); }
     setMood(n >= 60 ? "happy" : "smug", n >= 60 ? "빠르네요. 인정합니다." : "손가락, 다음엔 좀 더 힘내요.");
     AudioFX[n >= 60 ? "win" : "coin"]();
@@ -584,6 +1160,12 @@
       frenzyClicks += 1;
       setText("#frenzy-count", frenzyClicks);
       AudioFX.click(frenzyClicks);
+    });
+  }
+  if (frenzyShare) {
+    frenzyShare.addEventListener("click", function () {
+      if (!frenzyLast) { toast("📤", t("결과 공유"), t("먼저 10초 한 판을 마쳐 주세요.")); return; }
+      Share.open(frenzyLast);
     });
   }
 
@@ -712,15 +1294,11 @@
       S = copyFresh();
       try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
       save();
-      window.clearTimeout(reflexTimer);
-      reflexPhase = "idle";
-      reflexRound = 1;
+      rxReset();
       frenzyRunning = false;
+      frenzyLast = null;
+      if (frenzyShare) { frenzyShare.hidden = true; }
       if (frenzyRaf) { window.cancelAnimationFrame(frenzyRaf); frenzyRaf = null; }
-      setText("#reflex-me-time", "--");
-      setText("#reflex-dobby-time", "--");
-      arenaState("", "START", "눌러서 시작 · 초록불이 터지면 바로 누르세요");
-      if (reflexMsg) { reflexMsg.textContent = t("도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요."); }
       if (frenzyResult) { frenzyResult.textContent = t("10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."); }
       if (frenzyPad) { frenzyPad.className = "frenzy-pad"; frenzyPad.disabled = true; }
       if (frenzyPadLabel) { frenzyPadLabel.innerHTML = t("준비됐으면<br />START"); }
@@ -777,7 +1355,7 @@
       mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null, lock: null,
       solved: false, started: 0, ended: 0, tick: 0, hints: 0, lives: 3, mistakes: 0, over: false,
       hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0,
-      tap: null, pausedAt: 0, banner: null
+      tap: null, pausedAt: 0, banner: null, share: null
     };
 
     /* 같은 칸을 이 시간(ms) 안에 두 번 톡톡 누르면 "빠른 두 번 = 도비 배치"로 봅니다 */
@@ -794,6 +1372,7 @@
       streak: $("#pz-streak"), best: $("#pz-best"), clears: $("#pz-clears"),
       lives: $("#pz-lives"),
       over: $("#pz-over"), overLine: $("#pz-over-line"), overRetry: $("#pz-over-retry"), overNew: $("#pz-over-new"),
+      share: $("#pz-share"),
       modal: $("#pz-modal"), modalX: $("#pz-modal-x"), modalOk: $("#pz-modal-ok")
     };
 
@@ -1341,6 +1920,8 @@
       Q.solved = false;
       board.classList.remove("is-solved");
       Q.banner = null;
+      Q.share = null;
+      if (el.share) { el.share.hidden = true; }
       if (el.banner) { el.banner.hidden = true; }
       for (k = frame.length - 1; k >= 0; k -= 1) {
         f = frame[k];
@@ -1372,6 +1953,8 @@
       Q.solved = false;
       board.classList.remove("is-solved", "is-over");
       Q.banner = null;
+      Q.share = null;
+      if (el.share) { el.share.hidden = true; }
       if (el.banner) { el.banner.hidden = true; }
       if (el.over) { el.over.hidden = true; }
       if (el.hint) { el.hint.disabled = false; }
@@ -1445,6 +2028,16 @@
       board.classList.add("is-solved");
       var flawless = (Q.hints === 0 && Q.lives === MAX_LIVES);
       var livesLeft = Q.lives;
+      /* 결과 공유 카드·OG 링크에 넣을 기록 */
+      Q.share = {
+        game: "dobbydoku",
+        value: Math.max(1, Math.round(elapsed / 1000)),
+        size: Q.size,
+        tier: flawless
+          ? { ico: "🎯", name: "무결점 클리어", line: "힌트 없이 목숨도 그대로 — 추측 없이 논리만으로 풀었습니다." }
+          : { ico: "🧩", name: "도비도쿠 클리어", line: "추측 없이 논리만으로 풀었습니다." }
+      };
+      if (el.share) { el.share.hidden = false; }
       if (el.banner) {
         Q.banner = { t: secText(elapsed), best: !!isBest, coins: coins };
         paintBanner();
@@ -1503,9 +2096,11 @@
       Q.hints = 0;
       Q.stars = 0;
       Q.drag = null;   /* 판을 새로 깔면 진행 중이던 드래그 추적도 끊습니다 */
+      Q.share = null;
       stopTick();
       setTextPz(el.time, "00:00");
       Q.banner = null;
+      if (el.share) { el.share.hidden = true; }
       if (el.banner) { el.banner.hidden = true; }
       if (el.over) { el.over.hidden = true; }
       if (el.hint) { el.hint.disabled = false; }
@@ -1688,6 +2283,7 @@
       });
     }
     if (el.rules) { el.rules.addEventListener("click", function () { AudioFX.tap(); openRules(); }); }
+    if (el.share) { el.share.addEventListener("click", function () { if (Q.share) { Share.open(Q.share); } }); }
     if (el.modalX) { el.modalX.addEventListener("click", closeRules); }
     if (el.modalOk) { el.modalOk.addEventListener("click", closeRules); }
     if (el.modal) {
@@ -2020,10 +2616,7 @@
   /* ---------------------------------------------------------------- 첫 화면 문구 */
   function baseTexts() {
     if (bubbleLine) { bubbleLine.textContent = t(LINES.idle[idleIndex]); }
-    var sub = $("#reflex-sub");
-    if (sub) { sub.textContent = t("눌러서 시작 · 초록불이 터지면 바로 누르세요"); }
-    if (reflexMsg) { reflexMsg.textContent = t("도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요."); }
-    if (arenaLabel) { arenaLabel.textContent = t("START"); }
+    reflexRelabel();
     if (frenzyResult) { frenzyResult.textContent = t("10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."); }
     if (frenzyPadLabel && !frenzyRunning) { frenzyPadLabel.innerHTML = t("준비됐으면<br />START"); }
     if (frenzyStart && !frenzyRunning) { frenzyStart.textContent = t("▶ 10초 시작"); }
@@ -2038,6 +2631,8 @@
   paintBuff();
   baseTexts();
   if (dobby) { dobby.setAttribute("data-mood", "idle"); }
+  /* /share?g=reflex&v=214 로 들어오면 그 기계로 데려가 받은 기록을 보여 줍니다 */
+  Share.landing();
 
   /* KO | EN 을 바꾸면 화면 문구·동적 문구·칸 설명을 다시 그립니다(기록·판 상태는 그대로) */
   if (I18n && I18n.onChange) {
@@ -2047,6 +2642,8 @@
       paintBuff();
       baseTexts();
       if (Puzzle && Puzzle.relabel) { Puzzle.relabel(); }
+      reflexRelabel();
+      Share.relabel();
       Router.refresh();
       if (Guestbook) { Guestbook.render(); }
     });

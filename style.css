@@ -1058,3 +1058,83 @@ body.pz-lock{overflow:hidden}
   .gb-time{margin-left:0;width:100%}
   .gb-links{grid-template-columns:1fr}
 }
+
+/* ---------- ⚡ 반응속도 5회 평균 · 결과 카드 · 📤 공유 ---------- */
+.reflex-chips{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 10px;padding:0}
+.reflex-chips li{
+  display:grid;justify-items:center;gap:1px;padding:6px 2px 5px;border-radius:8px;
+  background:#080c16;border:1px solid var(--line);font-family:var(--mono);line-height:1.1;
+}
+.reflex-chips li span{font-size:.56rem;letter-spacing:.1em;color:var(--dim)}
+.reflex-chips li b{font-size:.86rem;color:#6b7590;font-weight:900}
+.reflex-chips li.is-done{border-color:rgba(0,240,255,.5);background:rgba(0,240,255,.08)}
+.reflex-chips li.is-done b{color:var(--cyan);text-shadow:0 0 12px rgba(0,240,255,.6)}
+.reflex-chips li.is-now{border-color:rgba(255,230,0,.55);box-shadow:0 0 0 2px rgba(255,230,0,.12)}
+.reflex-chips li.is-now span{color:var(--yellow)}
+
+.reflex-arena.is-ok{border-color:var(--cyan)}
+.reflex-arena.is-done{border-color:var(--lime);box-shadow:inset 0 0 50px -16px var(--lime)}
+
+/* 결과창 — 티어 + 평균 + 공유 */
+.reflex-result{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px 12px;
+  margin-top:10px;padding:12px 14px;border-radius:10px;
+  background:linear-gradient(180deg, rgba(0,240,255,.10), rgba(255,77,149,.08));
+  border:1px solid rgba(0,240,255,.45);
+  box-shadow:inset 0 0 34px -14px var(--cyan);
+  animation:rxResultIn .26s cubic-bezier(.2,1.4,.4,1);
+}
+.reflex-result[hidden]{display:none}
+@keyframes rxResultIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.reflex-result .rx-ico{font-size:1.9rem;line-height:1}
+.reflex-result .rx-copy{min-width:0}
+.reflex-result .rx-copy b{display:block;font-size:.98rem;color:var(--ink);letter-spacing:-.01em}
+.reflex-result .rx-copy p{margin:2px 0 0;font-size:.78rem;color:#c1cce0;line-height:1.45}
+.reflex-result .rx-score{text-align:right;font-family:var(--mono)}
+.reflex-result .rx-score b{display:block;font-size:1.25rem;color:var(--yellow);text-shadow:0 0 16px rgba(255,230,0,.5)}
+.reflex-result .rx-score span{font-size:.62rem;letter-spacing:.08em;color:var(--dim)}
+.reflex-result .rx-actions{grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap}
+.reflex-result .rx-actions .btn{flex:1 1 140px;min-height:40px;font-size:.84rem}
+
+.btn-share{border-color:rgba(182,255,0,.45);color:var(--lime)}
+.btn-share:hover{border-color:var(--lime);color:var(--lime)}
+.btn-share[hidden]{display:none}
+.pz-banner .btn-share{pointer-events:auto;margin-top:6px;min-height:34px;padding:6px 14px;font-size:.76rem}
+
+/* 공유 모달 */
+.share-modal{
+  position:fixed;inset:0;z-index:9997;display:grid;place-items:center;padding:14px;
+  background:rgba(3,4,10,.86);backdrop-filter:blur(6px);
+  animation:pzFade .16s ease;
+}
+.share-modal[hidden]{display:none}
+.share-box{
+  position:relative;width:min(420px,100%);max-height:92vh;overflow:auto;
+  padding:18px clamp(12px,3vw,20px) 16px;border-radius:16px;
+  background:linear-gradient(180deg,#141a2e,#080a12);
+  border:1px solid rgba(182,255,0,.35);
+  box-shadow:0 0 64px -22px var(--lime), 0 30px 70px -30px #000, inset 0 1px 0 rgba(255,255,255,.06);
+  animation:pzCardIn .22s cubic-bezier(.2,1.4,.4,1);
+}
+.share-box h2{margin:0 0 10px;font-size:clamp(1.05rem,3.6vw,1.3rem);letter-spacing:-.02em}
+.share-preview{
+  display:grid;place-items:center;margin:0 0 10px;padding:6px;border-radius:12px;
+  background:#05070e;border:1px solid var(--line);
+}
+.share-preview canvas{display:block;width:100%;height:auto;max-height:46vh;border-radius:8px;object-fit:contain}
+.share-hint{margin:0 0 10px;min-height:2.4em;font-size:.76rem;color:#b9c6dc;line-height:1.5}
+.share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-actions .btn{min-height:42px;font-size:.84rem;padding:9px 10px}
+.share-actions .btn-primary{grid-column:1 / -1}
+.share-actions .btn-primary[hidden]{display:none}
+.share-url{
+  margin:10px 0 0;padding:7px 10px;border-radius:8px;background:#070a13;border:1px dashed var(--line);
+  font-family:var(--mono);font-size:.64rem;color:var(--dim);word-break:break-all;line-height:1.4;
+}
+@media(max-width:560px){
+  .reflex-chips{gap:4px}
+  .reflex-chips li b{font-size:.78rem}
+  .reflex-result{grid-template-columns:auto 1fr;padding:10px 12px}
+  .reflex-result .rx-score{grid-column:2;text-align:left}
+  .share-preview canvas{max-height:38vh}
+}

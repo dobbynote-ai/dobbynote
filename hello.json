@@ -49,8 +49,8 @@
   },
   "whats_here": [
     {
-      "title": "반응 대결",
-      "note": "초록불이 켜지면 누르는 0.1초 승부입니다. 도비의 기록은 0.165~0.325초 사이에서 무작위로 나옵니다.",
+      "title": "반응속도 테스트",
+      "note": "초록불이 켜지면 누르는 5라운드 평균(ms) 놀이입니다. 초록불 전에 누르면 그 라운드는 무효이고, 평균으로 티어를 매깁니다.",
       "url": "https://dobbynote.com/#reflex"
     },
     {
@@ -99,10 +99,11 @@
     "storage": "localStorage of the visitor's browser only (best scores, coins, badges, card collection, puzzle records)",
     "games": [
       {
-        "id": "reflex-duel",
-        "opponent": "dobby",
-        "opponent_reaction_ms": [165, 325],
-        "note": "초록불 전에 누르면 반칙으로 기록되지 않습니다."
+        "id": "reflex-test",
+        "rounds": 5,
+        "metric": "average reaction time in ms",
+        "tiers_ms": { "lightning": [0, 179], "sharp": [180, 219], "average": [220, 269], "relaxed": [270, 349], "turtle": [350, 449], "sleep": [450, null] },
+        "note": "초록불 전에 누르면 그 라운드는 무효이고 같은 라운드를 다시 잽니다."
       },
       {
         "id": "click-frenzy",

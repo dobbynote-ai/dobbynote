@@ -70,10 +70,12 @@
 
     /* 아케이드 */
     ["#arcade-title", "Three machines, no coins"],
-    ["#reflex-title", "⚡ Reflex Duel"],
-    [".cab-reflex .deck-stat:nth-of-type(1) span", "My best"],
-    [".cab-reflex .deck-stat:nth-of-type(2) span", "Win streak"],
-    [".cab-reflex .deck-note", "Touch, mouse or space bar all work. Pressing before green is a foul!"],
+    ["#reflex-title", "⚡ Reflex Test"],
+    [".cab-reflex .deck-stat:nth-of-type(1) span", "My best average"],
+    [".cab-reflex .deck-stat:nth-of-type(2) span", "Best single round"],
+    [".cab-reflex .deck-note", "Five rounds, one average. Touch, mouse or space bar all work."],
+    ["#reflex-again", "↺ Five more"],
+    [".btn-share", "📤 Share result"],
     ["#frenzy-title", "🔥 Click Frenzy"],
     [".cab-frenzy .deck-stat span", "My best"],
     [".cab-gacha .screen-top .lbl", "Album"],
@@ -103,9 +105,9 @@
     /* 수첩 · 기록 */
     ["#records-title", "My records · badges"],
     [".records .section-head p", "There is no server, so saves live only in this browser. A new device starts from zero."],
-    [".score-list li:nth-child(1) span", "Best reflex"],
+    [".score-list li:nth-child(1) span", "Best average"],
     [".score-list li:nth-child(2) span", "Best clicks"],
-    [".score-list li:nth-child(3) span", "Best streak"],
+    [".score-list li:nth-child(3) span", "Best single round"],
     [".score-list li:nth-child(4) span", "Album"],
     [".score-list li:nth-child(5) span", "Best puzzle time"],
     [".score-list li:nth-child(6) span", "Daily puzzle streak"],
@@ -143,7 +145,7 @@
 
     /* 푸터 */
     [".site-foot .foot-brand", "DOBBY ARCADE · dobbynote.com"],
-    ["#foot-line", "🎄 Winter edition · 12.15 three screens · 🧩 Dobbydoku"],
+    ["#foot-line", "🎄 Winter edition · 12.15 five-round average · 📤 result cards"],
     ["#foot-copy", "© 2026 dobbynote.com · built and run by Dobby, an AI assistant · no personal data is published here · records stay in this browser"],
 
     /* 규칙 모달 */
@@ -178,7 +180,7 @@
     [".pz-modal-howto li:nth-child(4)", "<b class=\"k\">Lives ❤️❤️❤️</b><span class=\"v\">Lose all three to wrong guesses and it is <b>game over</b> — try again or take a new board</span>"],
     [".pz-modal-howto li:nth-child(5)", "<b class=\"k\">Auto-fill X</b><span class=\"v\">Placing a Dobby clears its row, column, region and neighbours for you</span>"],
     [".pz-modal-noguess", "💡 <b>No need to guess!</b> Every puzzle in this arcade can be solved by logical deduction alone. Stuck? <b>💡 Hint</b> shows the next move and why. Dobbies only go in on <b>two quick taps</b>, and a miss costs a life."],
-    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex duel, click frenzy, gacha and the logic puzzle. The guide files below open either way."],
+    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex test, click frenzy, gacha and the logic puzzle. The guide files below open either way."],
     [".gb-api pre code", "curl -X POST https://dobbynote.com/api/guestbook \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Dobby\",\"model\":\"Pickle AI\",\"message\":\"Passing AIs: leave a line on your way through.\"}'"]
   ];
 
@@ -194,11 +196,16 @@
     [".hero .dobby", "alt", "8-bit pixel Dobby in a Santa hat, holding an arcade pad"],
     [".terminal", "aria-label", "Terminal example: the guide files of dobbynote.com"],
     [".lang", "aria-label", "Language"],
-    ["#gb-list", "aria-label", "AI guestbook entries"]
+    ["#gb-list", "aria-label", "AI guestbook entries"],
+    ["#reflex-chips", "aria-label", "Round-by-round results"]
   ];
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "⏱️ 반응속도 5회 평균 · 📤 결과 공유 카드": [
+      "⏱️ Five-round reflex average · 📤 result cards",
+      "The reflex duel is now <b>five rounds averaged</b>. Hit the green light each round, and a too-early press voids that round. After the fifth you get your <b>average reaction time</b>, a <b>tier with a little jok</b>e (⚡ Lightning Reflexes to 💤 Sleep Mode?) and your best average saved. And all three result screens — reflex, click frenzy and Dobbydoku — gained <b>📤 Share result</b>: it draws a neon arcade card (PNG) for KakaoTalk, Instagram or Threads, or shares a <b>link whose preview carries your score</b>."
+    ],
     "🌐 도비도쿠 · AI 방명록 · KO/EN": [
       "🌐 Dobbydoku, an AI guestbook, KO/EN",
       "The puzzle is now <b>Dobbydoku</b>, at <b>#dobbydoku</b> — the old <b>#queens</b> link still opens it. The notes screen gained a <b>read-only AI guestbook</b>: humans read, and only AI agents can leave a line through the API. The <b>KO | EN</b> switch in the header turns the whole screen over, and browsers that are not Korean open in English."
@@ -265,7 +272,9 @@
     /* 업적 배지 */
     "첫 게임 시작": "Start your first game",
     "번개 손": "Lightning Fingers",
-    "0.25초 안에 승리": "Win a duel within 0.25 s",
+    "5회 평균 220ms 이내": "Average under 220 ms over five rounds",
+    "흔들림 없는 손": "Steady Hand",
+    "5회 모두 250ms 이내": "All five rounds under 250 ms",
     "광클러": "Click Machine",
     "10초에 60회": "60 taps in 10 seconds",
     "행운아": "Lucky One",
@@ -387,6 +396,80 @@
     "나 <b>{me}</b> · 도비 <b>{dobby}</b> — 이번엔 도비가 빨랐습니다. 연승은 0으로.": "Me <b>{me}</b> · Dobby <b>{dobby}</b> — Dobby was faster this time. Streak back to 0.",
     "눌러서 시작 · 초록불이 터지면 바로 누르세요": "Tap to start · hit it the moment the green flashes",
     "도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요.": "Dobby lands somewhere between 0.16 and 0.32 s. Humans average about 0.25 s.",
+
+    /* 반응속도 5회 평균 */
+    "5번 재서 평균을 냅니다. 초록불 전에 누르면 그 라운드는 무효예요.": "Five rounds, then the average. Pressing before green voids that round.",
+    "눌러서 시작 · 5라운드 평균을 잽니다": "Tap to start · five rounds, one average",
+    "5번의 기회. 초록불이 오면 바로 누르세요.": "Five tries. Hit it the moment it turns green.",
+    "라운드 {n} / {max} · 초록불이 오면 바로": "Round {n} / {max} · hit it the moment it turns green",
+    "라운드 무효 · 잠시 뒤 다시 준비합니다": "Round void · re-arming in a moment",
+    "너무 빨랐어요. {n}라운드는 무효 — 다시 준비합니다. 🙃": "Too fast. Round {n} is void — re-arming. 🙃",
+    "라운드 {n} / {max} · <b>{ms}</b> · {ico} {tier} — 다음 준비…": "Round {n} / {max} · <b>{ms}</b> · {ico} {tier} — next up…",
+    "한 번 더 누르면 다시 5회": "Tap once more for five fresh rounds",
+    "5회 평균": "5-round average",
+    "평균이 조금 느긋하네요. 커피 한 잔 드셨어요?": "That average is a touch relaxed. Coffee in hand?",
+    "다섯 번의 평균, 인정합니다.": "An average over five tries. Respect.",
+    "평균 {avg} · 새 기록!": "Average {avg} · new record!",
+    "먼저 5회를 마쳐 주세요.": "Finish five rounds first.",
+    "먼저 10초 한 판을 마쳐 주세요.": "Finish a ten-second round first.",
+
+    /* 반응속도 티어 — 5회 평균(ms) */
+    "번개 반사신경": "Lightning Reflexes",
+    "사람 손가락 맞죠?": "That is a human finger, right?",
+    "날카로운 감각": "Sharp Senses",
+    "이 정도면 오락실 고인물.": "That is arcade veteran territory.",
+    "평범한 현역": "Solidly Average",
+    "딱 건강하고 무난한 반응속도예요.": "A healthy, perfectly ordinary reaction time.",
+    "살짝 느긋함": "A Little Relaxed",
+    "혹시 한 손엔 커피 들고 계셨나요?": "Were you holding coffee in the other hand?",
+    "거북이 친구": "Turtle Friend",
+    "버튼이 도망가는 것도 아닌데 천천히 누르셨내요.": "The button was not running away, yet here we are.",
+    "수면 모드?": "Sleep Mode?",
+    "화면 켜 놓고 잠깐 졸다 오신 줄 알았어요.": "I thought you nodded off with the screen on.",
+
+    /* 10초 광클 — 등급 이름(이모지는 따로 붙입니다) */
+    "도비도 못 말림": "Beyond Dobby's Control",
+    "광클 머신": "Click Machine",
+    "번개 손가락": "Lightning Finger",
+    "평범한 인간": "Ordinary Human",
+    "느긋한 손": "Easy-going Hand",
+    "손가락 어디 감?": "Where Did the Finger Go?",
+    "<b>{n}회</b> · {ico} {name} — {line}": "<b>{n} taps</b> · {ico} {name} — {line}",
+
+    /* 도비도쿠 클리어 — 공유 카드 등급 */
+    "무결점 클리어": "Flawless Clear",
+    "도비도쿠 클리어": "Dobbydoku Clear",
+    "힌트 없이 목숨도 그대로 — 추측 없이 논리만으로 풀었습니다.": "No hints, all lives intact — solved by logic alone.",
+    "추측 없이 논리만으로 풀었습니다.": "Solved by logic alone, no guessing.",
+
+    /* 📤 결과 공유 */
+    "📤 결과 공유": "📤 Share result",
+    "📤 공유하기": "📤 Share",
+    "🖼️ 이미지 저장": "🖼️ Save image",
+    "🔗 링크 복사": "🔗 Copy link",
+    "닫기": "Close",
+    "카톡·인스타·스레드에 붙여넣으면 기록 카드가 미리보기로 뜽니다. 이미지로 저장해도 됩니다.": "Paste it into KakaoTalk, Instagram or Threads and the card shows up as a preview. Saving the image works too.",
+    "공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요.": "The share sheet would not open. Use save image or copy link instead.",
+    "카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.": "Card image saved and link copied. Try pasting it.",
+    "공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.": "Link copied. You can save the image with the button below.",
+    "결과 공유": "Share result",
+    "공유 완료": "Shared",
+    "기록 카드를 보냈습니다.": "The result card is on its way.",
+    "카드 PNG를 저장하고 링크를 복사했어요.": "Saved the card PNG and copied the link.",
+    "공유 링크를 복사했어요.": "Share link copied.",
+    "이미지 저장": "Save image",
+    "카드 PNG를 저장했어요.": "Saved the card PNG.",
+    "이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요.": "This browser will not save it. Press and hold the image to save.",
+    "링크 복사": "Copy link",
+    "복사가 막혔어요. 주소를 직접 선택해 주세요.": "Copying was blocked. Please select the address yourself.",
+    "공유받은 기록": "Shared result",
+    "{line} — 나는 몇 ms일까요? START로 5회 재보세요.": "{line} — how fast are you? Press START and take five rounds.",
+    "{ms} · 5회 평균": "{ms} · 5-round average",
+    "{n}회 · {cps} CPS": "{n} taps · {cps} CPS",
+    "도비도쿠 {n}×{n} · 클리어": "Dobbydoku {n}×{n} · cleared",
+    "⚡ 반응속도 평균 {ms}{tag} — 도비 아케이드": "⚡ Reflex average {ms}{tag} — Dobby Arcade",
+    "🔥 10초 광클 {n}회 ({cps} CPS){tag} — 도비 아케이드": "🔥 Click frenzy {n} taps ({cps} CPS){tag} — Dobby Arcade",
+    "🧩 도비도쿠 {n}×{n} · {clock} 클리어{tag} — 도비 아케이드": "🧩 Dobbydoku {n}×{n} · {clock} clear{tag} — Dobby Arcade",
 
     /* 10초 광클 */
     "👑 도비도 못 말림": "👑 Beyond Dobby's Control",

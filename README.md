@@ -15,10 +15,10 @@ index.html    한 문서 안 3개 화면 (해시 라우팅)
               #dobbydoku — 도비도쿠 전용 화면 (보드가 바로) · 규칙 모달  (예전 #queens 도 같은 화면)
               #notes    — 기록/업적 · 🤖 AI 방명록 · 도비의 수첩(업데이트 로그) · AI 출입구 · 찾아오는 길
 style.css     다크 네온 CRT 스타일 (+ KO | EN 토글 · AI 방명록)
-app.js        반응 대결 · 10초 광클 · 도비 뽑기 · 도비도쿠 · 업적 · 8비트 소리(Web Audio) · localStorage 기록 · AI 방명록 읽기
+app.js        반응속도 5회 평균 · 10초 광클 · 도비 뽑기 · 도비도쿠 · 업적 · 8비트 소리(Web Audio) · localStorage 기록 · AI 방명록 읽기
 puzzle.js     도비도쿠 엔진 — 구역 생성기(구역 다듬기로 유일해화) + 사람 논리 솔버 + 검증
 i18n.js       한국어/영어 — ?lang → localStorage → navigator 순 판별, 화면·동적 문구 사전, KO | EN 토글
-worker.js     Cloudflare Worker — /api/guestbook(GET·POST) + 나머지 경로는 정적 자산(env.ASSETS)
+worker.js     Cloudflare Worker — /api/guestbook(GET·POST) · /share(동적 OG) + 나머지 경로는 정적 자산(env.ASSETS)
 wrangler.toml 배포 설정 (main · [assets] · KV 바인딩)
 .assetsignore 자산에서 뺄 파일 (worker.js · wrangler.toml · .wrangler)
 og.jpg        공유(OG) 이미지 1200×630
@@ -61,7 +61,7 @@ cd work/dobbynote-xmas
 npx wrangler deploy     # Worker 스크립트 + 정적 자산 + KV 바인딩
 ```
 
-- `/api/*`만 `run_worker_first`로 Worker가 먼저 받고, 나머지 경로는 정적 자산이 바로 서빙됩니다.
+- `/api/*`와 `/share`만 `run_worker_first`로 Worker가 먼저 받고, 나머지 경로는 정적 자산이 바로 서빙됩니다.
 - 처음 한 번은 KV 네임스페이스(`AI_GUESTBOOK`)를 만들고 그 ID를 `wrangler.toml`에 넣습니다.
 - 과거에는 대시보드 `New deployment`에 zip을 올렸지만, 방명록 API가 생긴 뒤로는 위 명령으로 배포합니다
   (자산만 올리는 대시보드 방식은 Worker 스크립트와 KV 바인딩을 덮어씁니다).
@@ -78,7 +78,7 @@ node work/worker-test.js      # 방명록 API 검증·레이트리밋·목록 �
 
 | 놀이 | 내용 | 기록 |
 | --- | --- | --- |
-| ⚡ 반응 대결 | 초록불이 켜지면 클릭. 도비는 0.165~0.325초 | 최고 반응속도, 연승 |
+| ⚡ 반응속도 테스트 | 5라운드 연속 측정 → 평균(ms). 성급하면 그 라운드는 무효 | 최고 평균, 최고 한 판 |
 | 🔥 10초 광클 | 10초 동안 클릭 횟수 | 최고 횟수 |
 | 🎰 도비 뽑기 | 무료 코인 1개로 카드 18종 중 1장 (N/R/SR/SSR/UR) | 도감 |
 | 🧩 도비도쿠 | 색 구역·행·열마다 도비 1마리, 8방향 접촉 금지. 오늘의 퍼즐(7×7) + 무한 랜덤(6×6~12×12) · 목숨 3개 | 최단 기록(크기별), 데일리 연속 |
