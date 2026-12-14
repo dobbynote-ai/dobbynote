@@ -766,8 +766,12 @@
     var Q = {
       mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null,
       solved: false, started: 0, ended: 0, tick: 0, hints: 0,
-      hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0
+      hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0,
+      tap: null
     };
+
+    /* 같은 칸을 이 시간(ms) 안에 두 번 톡톡 누르면 "빠른 두 번 = 도비 배치"로 봅니다 */
+    var TAP_GAP = 350;
 
     var el = {
       board: board,
@@ -1097,14 +1101,72 @@
     function paintX(i) {
       if (Q.solved || Q.marks[i] !== 0) { return; }
       touch();
+      Q.hintCells = [];
       setMark(i, 1, false);
       Q.pend = Q.pend || [];
       AudioFX.mark();
     }
 
+    /* ----- 빠른 두 번(더블탭·더블클릭) = 바로 도비
+       첫 탭의 결과를 스냅샷에 담아 두었다가, 350ms 안에 같은 칸을 또 누르면 첫 탭을 되돌리고
+       "도비 배치(도비였던 칸이면 빈칸)"만 한 번 적용합니다. 그래서
+         · 빈칸 → 도비, X → 도비, 도비 → 빈칸  (결과가 항상 예측대로)
+         · X가 됐다가 다시 도비로 바뀌며 지워지는 중복 토글이 생기지 않습니다.
+       천천히 한 번씩 누르면 예전처럼 빈칸 → X → 도비 → 빈칸 순환입니다. */
+    function snapTap() {
+      var src = {}, k;
+      for (k in Q.autoSrc) {
+        if (Object.prototype.hasOwnProperty.call(Q.autoSrc, k)) { src[k] = Q.autoSrc[k].slice(0); }
+      }
+      return {
+        marks: Q.marks.slice(0), autoFlag: Q.autoFlag.slice(0), autoSrc: src,
+        histLen: Q.hist.length, hints: Q.hints, hintCells: Q.hintCells.slice(0)
+      };
+    }
+
+    function revertTap(g) {
+      Q.marks = g.snap.marks;
+      Q.autoFlag = g.snap.autoFlag;
+      Q.autoSrc = g.snap.autoSrc;
+      Q.hist.length = g.snap.histLen;
+      Q.pend = null;
+      Q.hints = g.snap.hints;
+      Q.hintCells = g.snap.hintCells;
+    }
+
+    function placeDobby(i) {
+      touch();
+      Q.hintCells = [];
+      if (Q.marks[i] === 2) {
+        setMark(i, 0, false);
+        clearAutoFrom(i);
+        AudioFX.erase();
+      } else {
+        setMark(i, 2, false);
+        autoCross(i);
+        AudioFX.place();
+      }
+      commit();
+      if (hasBad()) { AudioFX.clash(); shake(board); }
+    }
+
+    function tapAt(i) {
+      if (Q.solved) { return; }
+      var now = Date.now(), g = Q.tap;
+      if (g && g.i === i && now - g.t <= TAP_GAP) {
+        Q.tap = null;
+        revertTap(g);
+        placeDobby(i);
+        return;
+      }
+      Q.tap = { i: i, t: now, snap: snapTap() };
+      cycle(i);
+    }
+
     function undo() {
       if (!Q.hist.length) { return; }
       var frame = Q.hist.pop(), k, f;
+      Q.tap = null;
       Q.solved = false;
       board.classList.remove("is-solved");
       if (el.banner) { el.banner.hidden = true; }
@@ -1125,6 +1187,7 @@
       for (i = 0; i < N; i += 1) { if (Q.marks[i]) { frame.push({ i: i, m: Q.marks[i], a: Q.autoFlag[i] }); } }
       if (!frame.length) { return; }
       Q.hist.push(frame);
+      Q.tap = null;
       for (i = 0; i < N; i += 1) { Q.marks[i] = 0; Q.autoFlag[i] = 0; }
       Q.autoSrc = {};
       Q.solved = false;
@@ -1164,13 +1227,14 @@
       Q.hints += 1;
       Q.hintCells = res.cells.slice();
       syncAll();
-      msg("<b>💡 힌트:</b> " + res.reason + (res.type === "star" ? " <span class='ok'>→ 노란 칸을 두 번 눌러 도비를 놓아요.</span>" : " <span class='ok'>→ 노란 칸을 X로 지워요.</span>"));
+      msg("<b>💡 힌트:</b> " + res.reason + (res.type === "star" ? " <span class='ok'>→ <b>반짝이는 칸</b>을 톡톡 두 번 누르면 도비가 와요.</span>" : " <span class='ok'>→ <b>반짝이는 칸</b>을 한 번 눌러 X로 지워요.</span>"));
       AudioFX.hint();
     }
 
     /* ----- 클리어 ----- */
     function win() {
       Q.solved = true;
+      Q.tap = null;
       Q.ended = Date.now();
       Q.hintCells = [];
       stopTick();
@@ -1232,6 +1296,7 @@
       Q.hintCells = [];
       Q.hist = [];
       Q.pend = null;
+      Q.tap = null;
       Q.autoSrc = {};
       Q.solved = false;
       Q.started = 0;
@@ -1245,7 +1310,7 @@
       refresh();
       hud();
       if (mode === "daily") {
-        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. 한 번 누르면 X, 두 번 누르면 도비! 처음이라면 <b>❓ 게임 방법</b>부터.");
+        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. 톡톡 두 번 누르면 바로 도비! 처음이라면 <b>❓ 게임 방법</b>부터.");
       } else {
         msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 추측 없이 논리만으로 풀 수 있어요.");
       }    }
@@ -1269,6 +1334,9 @@
 
     /* ----- 이벤트 ----- */
     board.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    /* 더블클릭(dblclick)은 여기서만 기본 동작을 막고, 칸 상태는 pointerdown/pointerup에서만 바꿉니다.
+       (dblclick까지 따로 토글하면 "도비가 놓였다가 바로 지워지는" 중복 처리가 생깁니다) */
+    board.addEventListener("dblclick", function (e) { e.preventDefault(); });
 
     board.addEventListener("pointerdown", function (e) {
       var cell = e.target && e.target.closest ? e.target.closest(".pz-cell") : null;
@@ -1281,8 +1349,12 @@
     board.addEventListener("pointermove", function (e) {
       if (!Q.drag) { return; }
       var dx = Math.abs(e.clientX - Q.drag.x), dy = Math.abs(e.clientY - Q.drag.y);
-      if (!Q.drag.moved && dx + dy < 9) { return; }
+      if (!Q.drag.moved && dx + dy < 9) {
+        /* 손가락이 살짝 흔들린 것과 구분: 아직 탭 후보 상태 */
+        return;
+      }
       Q.drag.moved = true;
+      Q.tap = null;   /* 드래그로 넘어가면 두 번 누르기 판정은 취소 */
       if (!Q.drag.painted) {
         Q.drag.painted = true;
         paintX(Q.drag.start);
@@ -1300,7 +1372,7 @@
       Q.drag = null;
       var pressed = board.querySelectorAll(".pz-cell.is-pressed");
       for (var k = 0; k < pressed.length; k += 1) { pressed[k].classList.remove("is-pressed"); }
-      if (!d.moved) { cycle(d.start); return; }
+      if (!d.moved) { tapAt(d.start); return; }
       commit();
       if (hasBad()) { AudioFX.clash(); } else { AudioFX.mark(); }
     }

@@ -498,6 +498,8 @@ main{position:relative;z-index:1}
     inset 0 -2px 0 rgba(0,0,0,.13),
     0 1px 2px rgba(72,30,52,.16);
   -webkit-appearance:none;appearance:none;
+  /* 모바일 더블탭 줌·롱프레스 선택을 막아 "톡톡 두 번"이 그대로 두 번의 탭으로 들어오게 */
+  touch-action:manipulation;
   transition:transform .09s ease, box-shadow .12s ease, filter .12s ease;
 }
 .pz-cell:focus{outline:none}
@@ -551,11 +553,41 @@ main{position:relative;z-index:1}
   to{box-shadow:0 0 0 3px #ff2d55, 0 0 22px rgba(255,45,85,.85)}
 }
 
-/* 힌트 — 타일 색을 덮지 않고 노란 테두리만 맥동 */
-.pz-cell.is-hint{box-shadow:0 0 0 3px #ffdb2e, 0 0 18px rgba(255,219,46,.9);animation:pzHint .8s ease-in-out infinite alternate;z-index:2}
-@keyframes pzHint{
-  from{box-shadow:0 0 0 2px rgba(255,219,46,.6), 0 0 6px rgba(255,219,46,.35)}
-  to{box-shadow:0 0 0 4px #ffe066, 0 0 24px rgba(255,219,46,.95)}
+/* 힌트 — 어떤 타일 색(노랑·오렌지·핑크·민트·블루…) 위에서도 단번에 눈에 띄도록
+   "검정 외곽 링 + 마젠타 링 + 바깥 검정 테 + 흰색 안쪽 링" 샌드위치 대비 + 글로우 + 통통 튀는 확대.
+   흰 보드 배경과 섞이지 않도록 링 색은 항상 진한 마젠타/검정을 유지하고
+   대신 링 폭과 글로우·확대가 맥동합니다. 타일 색은 덮지 않아 구역 색은 그대로 읽힙니다. */
+.pz-cell.is-hint{
+  position:relative;
+  z-index:6;
+  filter:saturate(1.06) brightness(1.05);
+  box-shadow:
+    0 0 0 4px #12041d,
+    0 0 0 9px #ff2bd0,
+    0 0 0 11px #12041d,
+    0 0 22px 6px rgba(255,43,200,.8),
+    inset 0 0 0 4px #ffffff;
+  animation:pzHintPulse .58s ease-in-out infinite alternate;
+}
+@keyframes pzHintPulse{
+  0%{
+    transform:scale(1);
+    box-shadow:
+      0 0 0 4px #12041d,
+      0 0 0 7px #ff2bd0,
+      0 0 0 9px #12041d,
+      0 0 14px 3px rgba(255,43,200,.65),
+      inset 0 0 0 4px #ffffff;
+  }
+  100%{
+    transform:scale(1.08);
+    box-shadow:
+      0 0 0 4px #12041d,
+      0 0 0 12px #ff2bd0,
+      0 0 0 14px #12041d,
+      0 0 34px 12px rgba(255,43,200,.95),
+      inset 0 0 0 4px #ffffff;
+  }
 }
 
 .pz-banner[hidden]{display:none}
