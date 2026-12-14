@@ -167,34 +167,121 @@
     return cnt === cells.length;
   }
 
-  /* 구역 다듬기: 정답이 아닌 다른 해를 하나씩 깨서 유일해로 만듭니다.
-     - 다른 해의 별 칸을 이웃 구역으로 옮기면 그 해는 성립하지 않게 됩니다.
+  /* 구역 다듬기: 여러 해를 뽑아 "일부 해에서만 별인 칸"을 이웃 구역으로 옮겨, 살아남는 해를 줄여 갑니다.
+     - 모든 해에 공통인 칸(= 강제 칸)은 옮기지 않으므로 판이 깨지지 않습니다.
+     - 해가 하나로 줄면 그 해가 정답이 됩니다(처음 정답이 바뀌어도 됨).
      - 옮긴 뒤에도 구역이 한 덩어리인지, 최소 크기(minSize) 이상인지 확인합니다. */
   function refineRegions(n, sol, reg, rnd, maxIter, minSize) {
-    var target = sol.join(","), iters, key = function (a) { return a.join(","); };
+    var iters, i, k;
     for (iters = 0; iters < maxIter; iters += 1) {
-      var sols = enumerateSolutions(n, reg, 5), others = [], i;
-      for (i = 0; i < sols.length; i += 1) { if (key(sols[i]) !== target) { others.push(sols[i]); } }
-      if (!others.length) { return { solved: true, iters: iters }; }
-      var B = others[Math.floor(rnd() * others.length)];
-      var cands = [], r;
-      for (r = 0; r < n; r += 1) { if (B[r] !== sol[r]) { cands.push(r * n + B[r]); } }
-      shuffleArr(cands, rnd);
+      var sols = enumerateSolutions(n, reg, 8);
+      if (sols.length === 1) { return { solved: true, solution: sols[0], iters: iters }; }
+      var freq = {}, r;
+      for (i = 0; i < sols.length; i += 1) {
+        for (r = 0; r < n; r += 1) {
+          var cellA = r * n + sols[i][r];
+          freq[cellA] = (freq[cellA] || 0) + 1;
+        }
+      }
+      var cands = [];
+      for (var key in freq) {
+        if (freq[key] > 0 && freq[key] < sols.length) { cands.push(+key); }
+      }
+      cands.sort(function (a, b) { return freq[b] - freq[a]; });
       var moved = false;
       for (i = 0; i < cands.length && !moved; i += 1) {
         var x = cands[i], g = reg[x];
-        var hs = shuffleArr(cellNeighbors(n, x).filter(function (nb) { return reg[nb] !== g; }), rnd);
-        for (var j = 0; j < hs.length; j += 1) {
-          if (regionCellsOf(reg, n, g).length - 1 < (minSize || 1)) { break; }
-          if (!connectedWithout(reg, n, g, x)) { continue; }
-          reg[x] = reg[hs[j]];
-          moved = true;
-          break;
-        }
+        if (regionCellsOf(reg, n, g).length - 1 < (minSize || 1)) { continue; }
+        if (!connectedWithout(reg, n, g, x)) { continue; }
+        var hs = [], nb = cellNeighbors(n, x);
+        for (k = 0; k < nb.length; k += 1) { if (reg[nb[k]] !== g) { hs.push(nb[k]); } }
+        if (!hs.length) { continue; }
+        reg[x] = reg[hs[Math.floor(rnd() * hs.length)]];
+        moved = true;
       }
       if (!moved) { return { solved: false, iters: iters }; }
     }
-    return { solved: enumerateSolutions(n, reg, 2).length === 1, iters: iters };
+    var left = enumerateSolutions(n, reg, 2);
+    return { solved: left.length === 1, solution: left.length === 1 ? left[0] : null, iters: iters };
+  }
+
+  /* ------------------------------------------------------------ 10·11·12 프리베이크 풀
+     빌드 타임(Node)에서 유일해 + 사람 논리 풀이를 통과한 판만 담았습니다.
+     실행 시 회전·반사(8가지)와 색 섞기로 변형해 즉시 내보내므로 큰 판도 화면이 멈추지 않습니다. */
+  var POOL_PUZZLES = {
+  "10": [
+    "1111100002111112220211111222226663525242666355544267775544226667755444667777554468899755449999775544|8496371520|3",
+    "0002223111020023315102222311512224333351666444335566677488856666888885666699989966699999996999999999|8602539714|3",
+    "0000000000000000002133000002213333303211777733331466755554446775758488667575888896777558889677788888|3974286150|3",
+    "0001111555220001115520044111152444335555222444555572446555657244665665774486668897488886889788888888|9475283160|3",
+    "1111110000111100000011111020003344422222344222266534476626553447666655377766665597777685559997778855|4861925307|3",
+    "0000000000000000003300020433331002243333115544333311556437778888667777898866677789889997998999999999|6830251479|3",
+    "0000011111005551144420555114442555533334555555644477585566697778886889777778888977878888897788889999|3507926148|3",
+    "0000111111000033122205000333420555055544055555554485555554448955554464895555446489977766648899999999|5964271830|3"
+  ],
+  "11": [
+    "1111aaaaaaa111aaaa9aa9111aaaa9999111777a999311177889333117777663301576677633015566666630115522660305555222403055552224000|038a6241579|3",
+    "2222555554422255555554222255554542222a5554446111aaa4444666117744449911177744493331778448999317784889993137888099933377880|7284031695a|3",
+    "0000000002200000022022000004422220aa44477222aaa44477555aaa43447555aaaa3747755a9999777766aa991117888aa991111118a9911888888|075168492a3|3",
+    "444411111104499199181049999998800446999888885569699888866666699788666aaaaa778366aaaaa7883366aaa7772333aaaa7772aaaaaaaaa77|249716803a5|3",
+    "89990333333889000335558890000335588990607775888806772224448666222244466662a22444aaa6aaaa444aaaaaaaa444a11aaaaa44111aaaaaa|158a7396402|3",
+    "222222999772222299277722222222777222282227770020888877700008881777000558a11116555a8a44116633aaaa41166633aaa411333333a4441|8a641730259|3",
+    "88444499999444224999937772449999377722993393777222233337222222333377726033a3366666000aa3666660505a3666600505a366661155555|02716a59384|3",
+    "0333333333104443331111000443331110222333311100023aa111182222aa199982666aaa9a96666aaaaaa966665a5559966665a5559766665555597|5318640297a|3"
+  ],
+  "12": [
+    "3333800004443333880a0a449393800aaa44999bb0aaaa44999bbbbaa4449bbb2baaa454911b2aaaa455911b11aa55559911176a55551117776a55551111776a5555777777665555|85196b4203a7|3",
+    "b660000000aab66066200aaab666662000aab6b622222aaabbb665522444bbbb69228848333399929888399999999998777779999988777771119991777777711111777777111111|39425a70b816|3",
+    "aabbbbbbb886aaabb288b886aabbb2888886aaa222228686777221188666474422386666444323330000433333333330443333399999533355599999555559999999555555999999|8279614b03a5|3",
+    "333333372222a33333777722a33777722222aa3aa7722222a33a77220022aaaa55000116baaaa5550066bbbbb5998886b44555996686bb4455996666b44999996666444444999666|30758a69b142|3",
+    "888888aaaaaa88888aaaaaaa8bbb888aaaaa44bbbbbaaaaa4bbbbbbbbbb6444b2bbb6666494422b37777999220033777111222223737115552333337111552335337115555555337|5a30b4169728|3",
+    "0005555a4477000055aaa44700005aa44447000055a444470000baa11147000bba111111888b99993321888896633322888666633222888633332222888633333222883333332222|a79513b46802|3",
+    "99111111110095114411110055514771110055554777730065666673330066666633a00066bb668aa000bbbb668aa000bbb2222aa000bbbb22aaaa22bbbb22222222bbbb22222222|05381746b92a|3",
+    "bbbb555555558bbbbbb555558bbbbaa5555588811aaa5555000111aa33330011aaaa34336111aa4a3433622274444433222274477433222777774433222777444993222777799933|a462519037b8|3"
+  ],
+  };
+
+  /* ------------------------------------------------------------ 풀에서 꺼내 변형하기 */
+  function decodePool(n, item) {
+    var parts = item.split("|"), N = n * n, i;
+    var regions = new Int8Array(N), solution = new Array(n);
+    for (i = 0; i < N; i += 1) { regions[i] = parseInt(parts[0].charAt(i), 36); }
+    for (i = 0; i < n; i += 1) { solution[i] = parseInt(parts[1].charAt(i), 36); }
+    return { size: n, regions: regions, solution: solution, level: parseInt(parts[2], 10) || 3 };
+  }
+
+  function transformPuzzle(puz, variant) {
+    var n = puz.size, N = n * n, regions = new Int8Array(N), solution = new Array(n), r, c, r2, c2;
+    for (r = 0; r < n; r += 1) {
+      for (c = 0; c < n; c += 1) {
+        switch (variant) {
+          case 1: r2 = r; c2 = n - 1 - c; break;          /* 좌우 반사 */
+          case 2: r2 = n - 1 - r; c2 = c; break;          /* 상하 반사 */
+          case 3: r2 = n - 1 - r; c2 = n - 1 - c; break;  /* 180도 */
+          case 4: r2 = c; c2 = r; break;                  /* 대각 전치 */
+          case 5: r2 = c; c2 = n - 1 - r; break;          /* 90도 */
+          case 6: r2 = n - 1 - c; c2 = r; break;          /* 270도 */
+          case 7: r2 = n - 1 - c; c2 = n - 1 - r; break;  /* 반대각 전치 */
+          default: r2 = r; c2 = c;
+        }
+        regions[r2 * n + c2] = puz.regions[r * n + c];
+        if (puz.solution[r] === c) { solution[r2] = c2; }
+      }
+    }
+    return { size: n, regions: regions, solution: solution, level: puz.level };
+  }
+
+  function fromPool(n, seedStr) {
+    var list = POOL_PUZZLES[String(n)];
+    if (!list || !list.length) { return null; }
+    var rnd = mulberry32(hashSeed(seedStr));
+    var base = decodePool(n, list[Math.floor(rnd() * list.length)]);
+    var puz = transformPuzzle(base, Math.floor(rnd() * 8));
+    var perm = [], i, j, t;
+    for (i = 0; i < n; i += 1) { perm.push(i); }
+    for (i = n - 1; i > 0; i -= 1) { j = Math.floor(rnd() * (i + 1)); t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+    for (i = 0; i < n * n; i += 1) { puz.regions[i] = perm[puz.regions[i]]; }
+    return puz;
   }
 
   /* ------------------------------------------------------------ 상태(후보/도비) */
@@ -295,64 +382,64 @@
   /* ------------------------------------------------------------ 논리 스텝 하나
      level 1: 단독 칸 확정 (+ 확정 시 행·열·구역·8방향 소거)
      level 2: 구역↔줄 교집합 소거(포인팅/클레이밍)
-     level 3: 1수 모순 소거 + N구역↔N줄 묶음 소거 */
+     level 3: N구역↔N줄 묶음 소거 + 1수 모순 소거
+     성능을 위해 스텝마다 후보 목록(rowL/colL/regL)을 한 번만 만들어 씁니다. */
   function nextStep(s, level) {
-    var n = s.n, r, c, g, i, k, cells, dirs, seenRow, seenCol, mask, cnt, out;
+    var n = s.n, N = s.N, r, c, g, i, k, cells, out, combo, combos, j;
 
     if (level === undefined || level === null) { level = 3; }
     if (isDead(s)) { return { type: "dead" }; }
 
+    var rowL = [], colL = [], regL = [];
+    for (r = 0; r < n; r += 1) { rowL.push([]); colL.push([]); regL.push([]); }
+    for (i = 0; i < N; i += 1) {
+      if (!s.cand[i]) { continue; }
+      r = (i / n) | 0; c = i - r * n;
+      rowL[r].push(i); colL[c].push(i); regL[s.reg[i]].push(i);
+    }
+
     /* (a) 단독 칸 확정 */
     for (r = 0; r < n; r += 1) {
-      if (!s.rowStar[r] && s.rowCnt[r] === 1) {
-        i = rowCells(s, r)[0];
-        if (place(s, i)) { return { type: "star", action: "place", cells: [i], tech: "row-single", level: 1, reason: "이 가로줄엔 빈칸이 하나뿐이에요 — 여기에 도비!" }; }
+      if (!s.rowStar[r] && rowL[r].length === 1) {
+        if (place(s, rowL[r][0])) { return { type: "star", action: "place", cells: [rowL[r][0]], tech: "row-single", level: 1, reason: "이 가로줄엔 빈칸이 하나뿐이에요 — 여기에 도비!" }; }
         return { type: "dead" };
       }
     }
     for (c = 0; c < n; c += 1) {
-      if (!s.colStar[c] && s.colCnt[c] === 1) {
-        i = colCells(s, c)[0];
-        if (place(s, i)) { return { type: "star", action: "place", cells: [i], tech: "col-single", level: 1, reason: "이 세로줄엔 빈칸이 하나뿐이에요 — 여기에 도비!" }; }
+      if (!s.colStar[c] && colL[c].length === 1) {
+        if (place(s, colL[c][0])) { return { type: "star", action: "place", cells: [colL[c][0]], tech: "col-single", level: 1, reason: "이 세로줄엔 빈칸이 하나뿐이에요 — 여기에 도비!" }; }
         return { type: "dead" };
       }
     }
     for (g = 0; g < n; g += 1) {
-      if (!s.regStar[g] && s.regCnt[g] === 1) {
-        i = regCells(s, g)[0];
-        if (place(s, i)) { return { type: "star", action: "place", cells: [i], tech: "reg-single", level: 1, reason: "이 색 구역엔 빈칸이 하나 남았어요 — 여기에 도비!" }; }
+      if (!s.regStar[g] && regL[g].length === 1) {
+        if (place(s, regL[g][0])) { return { type: "star", action: "place", cells: [regL[g][0]], tech: "reg-single", level: 1, reason: "이 색 구역엔 빈칸이 하나 남았어요 — 여기에 도비!" }; }
         return { type: "dead" };
       }
     }
 
     if (level >= 2) {
-      /* (c) 구역의 후보가 한 줄에만 → 그 줄의 다른 구역 칸 소거 */
+      /* (c) 구역의 후보가 한 줄에만 */
       for (g = 0; g < n; g += 1) {
         if (s.regStar[g]) { continue; }
-        cells = regCells(s, g);
+        cells = regL[g];
         if (cells.length < 2) { continue; }
-        var rowsAre = true, row0 = (cells[0] / n) | 0;
-        for (k = 1; k < cells.length; k += 1) { if (((cells[k] / n) | 0) !== row0) { rowsAre = false; break; } }
-        if (rowsAre) {
+        var row0 = (cells[0] / n) | 0, sameRow = true;
+        for (k = 1; k < cells.length; k += 1) { if (((cells[k] / n) | 0) !== row0) { sameRow = false; break; } }
+        if (sameRow) {
           out = [];
-          for (c = 0; c < n; c += 1) {
-            i = row0 * n + c;
-            if (s.cand[i] && s.reg[i] !== g) { out.push(i); }
-          }
+          for (k = 0; k < rowL[row0].length; k += 1) { if (s.reg[rowL[row0][k]] !== g) { out.push(rowL[row0][k]); } }
           if (out.length) {
             for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
             if (isDead(s)) { return { type: "dead" }; }
             return { type: "x", action: "x", cells: out, tech: "region-pointing-row", level: 2, reason: "이 색 구역의 후보가 모두 한 가로줄에 모여 있어요. 그 줄의 다른 칸은 도비가 올 수 없어요." };
           }
         }
-        var colsAre = true, col0 = cells[0] % n;
-        for (k = 1; k < cells.length; k += 1) { if ((cells[k] % n) !== col0) { colsAre = false; break; } }
-        if (colsAre) {
+        var col0 = cells[0] % n, sameCol = true;
+        for (k = 1; k < cells.length; k += 1) { if ((cells[k] % n) !== col0) { sameCol = false; break; } }
+        if (sameCol) {
           out = [];
-          for (r = 0; r < n; r += 1) {
-            i = r * n + col0;
-            if (s.cand[i] && s.reg[i] !== g) { out.push(i); }
-          }
+          for (k = 0; k < colL[col0].length; k += 1) { if (s.reg[colL[col0][k]] !== g) { out.push(colL[col0][k]); } }
           if (out.length) {
             for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
             if (isDead(s)) { return { type: "dead" }; }
@@ -361,17 +448,16 @@
         }
       }
 
-      /* (d) 한 줄의 후보가 한 구역에만 → 그 구역의 다른 줄 칸 소거 */
+      /* (d) 한 줄의 후보가 한 구역에만 */
       for (r = 0; r < n; r += 1) {
         if (s.rowStar[r]) { continue; }
-        cells = rowCells(s, r);
+        cells = rowL[r];
         if (cells.length < 2) { continue; }
         var g0 = s.reg[cells[0]], sameG = true;
         for (k = 1; k < cells.length; k += 1) { if (s.reg[cells[k]] !== g0) { sameG = false; break; } }
         if (sameG) {
           out = [];
-          cells = regCells(s, g0);
-          for (k = 0; k < cells.length; k += 1) { if (((cells[k] / n) | 0) !== r) { out.push(cells[k]); } }
+          for (k = 0; k < regL[g0].length; k += 1) { if (((regL[g0][k] / n) | 0) !== r) { out.push(regL[g0][k]); } }
           if (out.length) {
             for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
             if (isDead(s)) { return { type: "dead" }; }
@@ -381,14 +467,13 @@
       }
       for (c = 0; c < n; c += 1) {
         if (s.colStar[c]) { continue; }
-        cells = colCells(s, c);
+        cells = colL[c];
         if (cells.length < 2) { continue; }
         var g1 = s.reg[cells[0]], sameG2 = true;
         for (k = 1; k < cells.length; k += 1) { if (s.reg[cells[k]] !== g1) { sameG2 = false; break; } }
         if (sameG2) {
           out = [];
-          cells = regCells(s, g1);
-          for (k = 0; k < cells.length; k += 1) { if ((cells[k] % n) !== c) { out.push(cells[k]); } }
+          for (k = 0; k < regL[g1].length; k += 1) { if ((regL[g1][k] % n) !== c) { out.push(regL[g1][k]); } }
           if (out.length) {
             for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
             if (isDead(s)) { return { type: "dead" }; }
@@ -400,18 +485,18 @@
 
     if (level >= 3) {
       /* (f) N구역 ↔ N줄 묶음 소거 (k = 2, 3) */
-      var kk, combo, combos = [], j;
+      var kk, rmask, cmask, hasEmpty, okAll, t;
       for (kk = 2; kk <= 3 && kk <= n; kk += 1) {
         combos = kCombos(n, kk);
         for (j = 0; j < combos.length; j += 1) {
           combo = combos[j];
-          var rmask = 0, cmask = 0, okAll = true, hasEmpty = false;
+          rmask = 0; cmask = 0; okAll = true; hasEmpty = false;
           for (k = 0; k < combo.length; k += 1) {
             g = combo[k];
             if (s.regStar[g]) { okAll = false; break; }
-            cells = regCells(s, g);
+            cells = regL[g];
             if (!cells.length) { hasEmpty = true; break; }
-            for (var t = 0; t < cells.length; t += 1) {
+            for (t = 0; t < cells.length; t += 1) {
               rmask |= (1 << ((cells[t] / n) | 0));
               cmask |= (1 << (cells[t] % n));
             }
@@ -421,9 +506,9 @@
             out = [];
             for (r = 0; r < n; r += 1) {
               if (!(rmask & (1 << r))) { continue; }
-              for (c = 0; c < n; c += 1) {
-                i = r * n + c;
-                if (s.cand[i] && combo.indexOf(s.reg[i]) === -1) { out.push(i); }
+              for (k = 0; k < rowL[r].length; k += 1) {
+                i = rowL[r][k];
+                if (combo.indexOf(s.reg[i]) === -1) { out.push(i); }
               }
             }
             if (out.length) {
@@ -436,9 +521,9 @@
             out = [];
             for (c = 0; c < n; c += 1) {
               if (!(cmask & (1 << c))) { continue; }
-              for (r = 0; r < n; r += 1) {
-                i = r * n + c;
-                if (s.cand[i] && combo.indexOf(s.reg[i]) === -1) { out.push(i); }
+              for (k = 0; k < colL[c].length; k += 1) {
+                i = colL[c][k];
+                if (combo.indexOf(s.reg[i]) === -1) { out.push(i); }
               }
             }
             if (out.length) {
@@ -450,23 +535,28 @@
         }
       }
       /* (f') N줄 ↔ N구역 묶음 소거 */
+      var regMask;
       for (kk = 2; kk <= 3 && kk <= n; kk += 1) {
         combos = kCombos(n, kk);
         for (j = 0; j < combos.length; j += 1) {
           combo = combos[j];
-          var regMask = 0, okAll2 = true, empty2 = false;
+          regMask = 0; okAll = true; hasEmpty = false;
           for (k = 0; k < combo.length; k += 1) {
             r = combo[k];
-            if (s.rowStar[r]) { okAll2 = false; break; }
-            cells = rowCells(s, r);
-            if (!cells.length) { empty2 = true; break; }
-            for (var t2 = 0; t2 < cells.length; t2 += 1) { regMask |= (1 << s.reg[cells[t2]]); }
+            if (s.rowStar[r]) { okAll = false; break; }
+            cells = rowL[r];
+            if (!cells.length) { hasEmpty = true; break; }
+            for (t = 0; t < cells.length; t += 1) { regMask |= (1 << s.reg[cells[t]]); }
           }
-          if (!okAll2 || empty2) { continue; }
+          if (!okAll || hasEmpty) { continue; }
           if (popcount(regMask) === combo.length) {
             out = [];
-            for (i = 0; i < s.N; i += 1) {
-              if (s.cand[i] && (regMask & (1 << s.reg[i])) && combo.indexOf((i / n) | 0) === -1) { out.push(i); }
+            for (g = 0; g < n; g += 1) {
+              if (!(regMask & (1 << g))) { continue; }
+              for (k = 0; k < regL[g].length; k += 1) {
+                i = regL[g][k];
+                if (combo.indexOf((i / n) | 0) === -1) { out.push(i); }
+              }
             }
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
@@ -480,19 +570,23 @@
         combos = kCombos(n, kk);
         for (j = 0; j < combos.length; j += 1) {
           combo = combos[j];
-          var regMask2 = 0, okAll3 = true, empty3 = false;
+          regMask = 0; okAll = true; hasEmpty = false;
           for (k = 0; k < combo.length; k += 1) {
             c = combo[k];
-            if (s.colStar[c]) { okAll3 = false; break; }
-            cells = colCells(s, c);
-            if (!cells.length) { empty3 = true; break; }
-            for (var t3 = 0; t3 < cells.length; t3 += 1) { regMask2 |= (1 << s.reg[cells[t3]]); }
+            if (s.colStar[c]) { okAll = false; break; }
+            cells = colL[c];
+            if (!cells.length) { hasEmpty = true; break; }
+            for (t = 0; t < cells.length; t += 1) { regMask |= (1 << s.reg[cells[t]]); }
           }
-          if (!okAll3 || empty3) { continue; }
-          if (popcount(regMask2) === combo.length) {
+          if (!okAll || hasEmpty) { continue; }
+          if (popcount(regMask) === combo.length) {
             out = [];
-            for (i = 0; i < s.N; i += 1) {
-              if (s.cand[i] && (regMask2 & (1 << s.reg[i])) && combo.indexOf(i % n) === -1) { out.push(i); }
+            for (g = 0; g < n; g += 1) {
+              if (!(regMask & (1 << g))) { continue; }
+              for (k = 0; k < regL[g].length; k += 1) {
+                i = regL[g][k];
+                if (combo.indexOf(i % n) === -1) { out.push(i); }
+              }
             }
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
@@ -503,23 +597,29 @@
         }
       }
 
-      /* (e) 1수 모순: 여기에 놓으면 바로 막히는 칸 소거 */
+      /* (e) 1수 모순: 빡빡한 칸부터 보고, 여기에 놓으면 바로 막히는 칸을 지웁니다 */
       var order = [];
-      for (i = 0; i < s.N; i += 1) { if (s.cand[i]) { order.push(i); } }
-      for (k = 0; k < order.length; k += 1) {
-        i = order[k];
+      for (i = 0; i < N; i += 1) {
         if (!s.cand[i]) { continue; }
-        var trial = cloneState(s);
+        r = (i / n) | 0; c = i - r * n;
+        order.push([rowL[r].length + colL[c].length + regL[s.reg[i]].length, i]);
+      }
+      order.sort(function (a, b) { return a[0] - b[0]; });
+      var tried = 0, trial, guard, bad, done, rr, cc, jj;
+      for (k = 0; k < order.length && tried < 48; k += 1) {
+        i = order[k][1];
+        if (!s.cand[i]) { continue; }
+        tried += 1;
+        trial = cloneState(s);
         if (!place(trial, i)) {
           removeCand(s, i);
           if (isDead(s)) { return { type: "dead" }; }
           return { type: "x", action: "x", cells: [i], tech: "contradiction", level: 3, reason: "여기에 도비를 놓으면 바로 규칙이 깨져요. 그래서 이 칸은 아니에요." };
         }
-        // 가벼운 전파만 (단독 칸 확정)
-        var guard = 0, bad = false;
+        guard = 0; bad = false;
         while (guard < 40) {
           guard += 1;
-          var done = false, rr, cc, jj;
+          done = false;
           for (rr = 0; rr < n && !done; rr += 1) {
             if (!trial.rowStar[rr] && trial.rowCnt[rr] === 1) { if (!place(trial, rowCells(trial, rr)[0])) { bad = true; done = true; } }
           }
@@ -643,11 +743,18 @@
   function generate(size, seedStr, opts) {
     opts = opts || {};
     var n = size;
+    if (n >= 10 && POOL_PUZZLES[String(n)]) {
+      var pooled = fromPool(n, seedStr);
+      if (pooled) {
+        return { size: n, regions: pooled.regions, solution: pooled.solution, level: pooled.level, attempts: 0, seed: String(seedStr), pooled: true };
+      }
+    }
     var rnd = mulberry32(hashSeed(seedStr));
-    var cap = opts.maxAttempts || (n >= 9 ? 220 : 140);
+    var cap = opts.maxAttempts || (n >= 11 ? 24 : n >= 10 ? 40 : 140);
+    var refineCap = n >= 11 ? 160 : n >= 10 ? 120 : 40;
     var preferLo = n <= 6 ? 1 : 2;
-    var preferHi = n <= 6 ? 2 : 3;
-    var fallback = null, attempts = 0, t;
+    var preferHi = 3;
+    var fallback = null, attempts = 0;
 
     while (attempts < cap) {
       attempts += 1;
@@ -655,9 +762,10 @@
       if (!sol) { continue; }
       var reg = growRegions(n, sol, rnd);
       if (!reg) { continue; }
-      var rr = refineRegions(n, sol, reg, rnd, 40, 2);
-      if (!rr.solved) { continue; }
-      var puz = { size: n, regions: reg, solution: sol };
+      var rr = refineRegions(n, sol, reg, rnd, refineCap, 2);
+      if (!rr.solved || !rr.solution) { continue; }
+      if (!checkSolution({ size: n, regions: reg }, rr.solution)) { continue; }
+      var puz = { size: n, regions: reg, solution: rr.solution };
       if (countSolutions(puz, 2) !== 1) { continue; }
       var g = gradePuzzle(puz);
       if (!g.level) { continue; }
@@ -667,10 +775,11 @@
     }
 
     if (!fallback) { return null; }
+    var out = fallback.puz;
     return {
       size: n,
-      regions: fallback.puz.regions,
-      solution: fallback.puz.solution,
+      regions: out.regions,
+      solution: out.solution,
       level: fallback.level,
       attempts: attempts,
       seed: String(seedStr)

@@ -491,6 +491,8 @@ main{position:relative;z-index:1}
   position:relative;z-index:1;width:72%;height:72%;
   display:grid;place-items:center;pointer-events:none;
 }
+.pz-board[data-n="11"] .pz-mark,
+.pz-board[data-n="12"] .pz-mark{width:86%;height:86%}
 .pz-cell .pz-mark svg{width:100%;height:100%;display:block;opacity:0;transform:scale(.55);transition:opacity .12s ease, transform .16s cubic-bezier(.2,1.4,.5,1)}
 
 /* X 표시 */
@@ -838,9 +840,13 @@ body.pz-lock{overflow:hidden}
 @media(max-width:560px){
   .hero{padding-top:18px}
   .arcade{padding:0 8px}
+  .arcade .cab-queens{margin:0 -8px}
   .cab-queens{padding:7px}
-  .cab-queens .cab-screen{padding:6px}
+  .cab-queens .cab-screen{padding:5px}
   .pz-cell .pz-mark{width:80%;height:80%}
+  .pz-board[data-n="10"] .pz-mark,
+  .pz-board[data-n="11"] .pz-mark,
+  .pz-board[data-n="12"] .pz-mark{width:92%;height:92%}
   .pz-msg{font-size:.78rem}
   .pz-modal-card{padding:20px 14px 16px}
   .garland span:nth-child(even){display:none}

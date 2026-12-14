@@ -47,7 +47,7 @@
           if (typeof pp.bestStreak === "number") { s.puzzle.bestStreak = pp.bestStreak; }
           if (typeof pp.clears === "number") { s.puzzle.clears = pp.clears; }
           if (pp.best && typeof pp.best === "object") {
-            [6, 7, 8, 9].forEach(function (k) {
+            [6, 7, 8, 9, 10, 11, 12].forEach(function (k) {
               if (typeof pp.best[k] === "number") { s.puzzle.best[k] = pp.best[k]; }
             });
           }
@@ -276,7 +276,7 @@
     setText("#rec-streak", S.bestStreak);
     setText("#rec-cards", S.cards.length + "/" + CARDS.length);
     var pz = S.puzzle || {};
-    var pzBest = null, pzSize = 0, pzKeys = [6, 7, 8, 9];
+    var pzBest = null, pzSize = 0, pzKeys = [6, 7, 8, 9, 10, 11, 12];
     pzKeys.forEach(function (k) {
       var v = pz.best ? pz.best[k] : null;
       if (typeof v === "number" && (pzBest === null || v < pzBest)) { pzBest = v; pzSize = k; }
@@ -735,8 +735,8 @@
     var board = $("#pz-board");
     if (!PZ || !board) { return null; }
 
-    var COLORS = ["#ff2e88", "#00f0ff", "#b6ff00", "#ffe600", "#a855f7", "#ff8a3d", "#2ee6a8", "#4d9dff", "#ff5a5a"];
-    var POOL = [6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 9];
+    var COLORS = ["#ff2e88", "#ff7b3d", "#ffd60a", "#b6ff2e", "#2ee6a1", "#00e0ff", "#3d7bff", "#8b5cf6", "#ff9ecb", "#c9a227", "#7fe0b0", "#6a5acd"];
+    var POOL = [6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 10, 11, 12];
     var SPRITE = [".D.....D.", ".DPPPPPD.", ".PPPPPPP.", "DPPPPPPPD", "DPDDPDDPD", "DPPPPPPPD", ".PPPPPPP.", ".PPPPPPP.", "..DDDDD.."];
 
     var Q = {
@@ -825,6 +825,7 @@
     function buildBoard() {
       var n = Q.size, N = n * n, i, r, c, g, col, cell, frag;
       board.style.setProperty("--n", n);
+      board.setAttribute("data-n", n);
       board.innerHTML = "";
       board.classList.remove("is-solved");
       frag = document.createDocumentFragment();
@@ -1183,8 +1184,7 @@
         msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. 한 번 누르면 X, 두 번 누르면 도비! 처음이라면 <b>❓ 게임 방법</b>부터.");
       } else {
         msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 추측 없이 논리만으로 풀 수 있어요.");
-      }
-    }
+      }    }
 
     /* ----- 모달 ----- */
     var lastFocus = null;
