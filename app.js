@@ -274,7 +274,7 @@
   var Share = (function () {
     var W = 1080, H = 1350;
     var modal = null, canvas = null, closeBtn = null, titleEl = null, hintEl = null, urlEl = null;
-    var nativeBtn = null, saveBtn = null, copyBtn = null;
+    var linkBtn = null, imageBtn = null, saveBtn = null, copyBtn = null;
     var built = false, blob = null, last = null, hero = null, pending = null;
 
     var NAME = {
@@ -518,34 +518,82 @@
       return Promise.resolve(legacyCopy(text));
     }
 
-    function canNative() {
-      return !!(window.navigator && navigator.share && navigator.canShare && typeof window.File === "function");
+    function canShareFiles() {
+      return !!(window.navigator && typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" && typeof window.File === "function");
     }
 
     function fileOf(b, info) {
       try { return new window.File([b], fileName(info), { type: "image/png" }); } catch (e) { return null; }
     }
 
-    function nativeShare() {
-      var info = last, b = blob;
-      if (!info || !b) { return false; }
-      var f = fileOf(b, info);
-      if (!f) { return false; }
-      var payload = { files: [f], title: textOf(info), text: textOf(info), url: urlOf(info) };
+    /* 공유 시트를 여는 곳은 여기 하나뿐입니다.
+       성공하면 true, 시트를 못 열면 false(호출한 버튼이 복사·저장으로 대신합니다). */
+    function callShare(payload) {
+      if (!(window.navigator && typeof navigator.share === "function")) { return false; }
       try {
-        if (!navigator.canShare(payload)) { return false; }
-        navigator.share(payload).then(function () {
-          toast("📤", t("공유 완료"), t("기록 카드를 보냈습니다."));
-        }, function (err) {
-          /* 사용자가 시트를 닫은 것과 브라우저가 못 여는 것을 구분합니다 */
-          if (err && err.name === "AbortError") {
-            if (hintEl) { hintEl.textContent = t("공유를 취소했어요. 이미지 저장이나 링크 복사를 써도 됩니다."); }
-            return;
-          }
-          desktopFallback(info);
-        });
+        var p = navigator.share(payload);
+        if (p && typeof p.then === "function") {
+          p.then(null, function (err) {
+            /* 사용자가 시트를 닫은 것과 브라우저가 못 여는 것을 구분합니다 */
+            if (err && err.name === "AbortError") {
+              setHint(t("공유를 취소했어요. 다른 버튼을 눌러도 됩니다."));
+              return;
+            }
+            setHint(t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요."));
+          });
+        }
         return true;
       } catch (e) { return false; }
+    }
+
+    function setHint(text) { if (hintEl) { hintEl.textContent = text; } }
+
+    /* 🔗 링크 공유 — 주소·문구만 넘깁니다. files를 섞으면 안드로이드·카톡이
+       text/url을 버리고 이미지만 보내기 때문에 이 버튼에는 파일을 절대 넣지 않습니다. */
+    function shareLink() {
+      var info = last;
+      if (!info) { return false; }
+      var payload = { title: textOf(info), text: textOf(info), url: urlOf(info) };
+      setHint(t("링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜽니다."));
+      if (callShare(payload)) {
+        toast("🔗", t("링크 공유"), t("기록 카드 링크를 보냈습니다."));
+        return true;
+      }
+      copyLink(info, t("이 브라우저에는 공유 시트가 없어 링크를 복사했어요. 붙여넣어 보세요."));
+      return false;
+    }
+
+    /* 🖼️ 이미지 공유 — PNG 한 장만 넘깁니다(파일 공유가 되는 기기).
+       파일 공유를 지원하지 않으면 카드 PNG를 내려받게 해 줍니다. */
+    function shareImage() {
+      var info = last;
+      if (!info) { return false; }
+      var f = blob ? fileOf(blob, info) : null;
+      var okFiles = false;
+      if (f) {
+        try { okFiles = canShareFiles() && navigator.canShare({ files: [f] }); } catch (e) { okFiles = false; }
+      }
+      if (okFiles && callShare({ files: [f] })) {
+        setHint(t("이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요."));
+        toast("🖼️", t("이미지 공유"), t("결과 카드 이미지를 보냈습니다."));
+        return true;
+      }
+      if (download(blob, info)) {
+        setHint(t("이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요."));
+        toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
+        return false;
+      }
+      setHint(t("이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요."));
+      toast("🖼️", t("이미지 공유"), t("이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요."));
+      return false;
+    }
+
+    function copyLink(info, msg) {
+      copy(urlOf(info)).then(function (ok) {
+        setHint(ok && msg ? msg : t("복사가 막혔어요. 주소를 직접 선택해 주세요."));
+        toast("🔗", t("링크 복사"), ok ? t("공유 링크를 복사했어요.") : t("복사가 막혔어요. 주소를 직접 선택해 주세요."));
+      });
     }
 
     /* ----- 모달 ----- */
@@ -564,9 +612,10 @@
           '<div class="share-preview"><canvas id="share-canvas" width="1080" height="1350" aria-label="결과 카드 미리보기"></canvas></div>' +
           '<p class="share-hint" id="share-hint"></p>' +
           '<div class="share-actions">' +
-            '<button type="button" class="btn btn-primary" id="share-native" hidden></button>' +
-            '<button type="button" class="btn" id="share-save"></button>' +
-            '<button type="button" class="btn" id="share-copy"></button>' +
+            '<button type="button" class="btn btn-primary btn-wide" id="share-link"><b class="sa-main"></b><small class="sa-sub"></small></button>' +
+            '<button type="button" class="btn" id="share-image"><b class="sa-main"></b><small class="sa-sub"></small></button>' +
+            '<button type="button" class="btn" id="share-save"><b class="sa-main"></b></button>' +
+            '<button type="button" class="btn btn-wide" id="share-copy"><b class="sa-main"></b></button>' +
           '</div>' +
           '<p class="share-url" id="share-url"></p>' +
         '</div>';
@@ -576,59 +625,61 @@
       canvas = document.getElementById("share-canvas");
       hintEl = document.getElementById("share-hint");
       urlEl = document.getElementById("share-url");
-      nativeBtn = document.getElementById("share-native");
+      linkBtn = document.getElementById("share-link");
+      imageBtn = document.getElementById("share-image");
       saveBtn = document.getElementById("share-save");
       copyBtn = document.getElementById("share-copy");
 
       modal.addEventListener("click", function (e) { if (e.target === modal) { close(); } });
       if (closeBtn) { closeBtn.addEventListener("click", close); }
-      if (nativeBtn) { nativeBtn.addEventListener("click", function () { AudioFX.tap(); if (!nativeShare()) { nativeBtn.hidden = true; } }); }
+      if (linkBtn) { linkBtn.addEventListener("click", function () { AudioFX.tap(); shareLink(); }); }
+      if (imageBtn) { imageBtn.addEventListener("click", function () { AudioFX.tap(); shareImage(); }); }
       if (saveBtn) {
         saveBtn.addEventListener("click", function () {
           AudioFX.tap();
-          if (download(blob, last)) { toast("🖼️", t("이미지 저장"), t("카드 PNG를 저장했어요.")); }
-          else { toast("🖼️", t("이미지 저장"), t("이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요.")); }
+          if (download(blob, last)) {
+            setHint(t("카드 PNG를 저장했어요. 사진첩에서 확인해 보세요."));
+            toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
+          } else {
+            setHint(t("이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장해 주세요."));
+            toast("💾", t("이미지 저장"), t("이 브라우저에서는 저장이 안 됩니다. 길게 눌러 저장해 주세요."));
+          }
         });
       }
       if (copyBtn) {
         copyBtn.addEventListener("click", function () {
           AudioFX.tap();
-          var u = last ? urlOf(last) : "https://dobbynote.com/";
-          copy(u).then(function (ok) {
-            toast("🔗", t("링크 복사"), ok ? t("공유 링크를 복사했어요.") : t("복사가 막혔어요. 주소를 직접 선택해 주세요."));
-          });
+          var info = last || { game: "reflex", value: 0 };
+          copyLink(info, t("공유 링크를 복사했어요. 붙여넣어 보세요."));
         });
+      }
+    }
+
+    /* 버튼 한 개 = 큰 글씨(무엇을 하는지) + 작은 글씨(어디에 쓰는지) */
+    function setBtn(btn, main, sub) {
+      if (!btn) { return; }
+      var m = btn.querySelector(".sa-main"), s = btn.querySelector(".sa-sub");
+      if (m) { m.textContent = main; }
+      if (s) {
+        if (sub) { s.textContent = sub; s.hidden = false; } else { s.textContent = ""; s.hidden = true; }
       }
     }
 
     function paintChrome() {
       if (!modal) { return; }
       if (titleEl) { titleEl.textContent = t("📤 결과 공유"); }
-      if (nativeBtn) { nativeBtn.textContent = t("📤 공유하기"); nativeBtn.hidden = !canNative(); }
-      if (saveBtn) { saveBtn.textContent = t("🖼️ 이미지 저장"); }
-      if (copyBtn) { copyBtn.textContent = t("🔗 링크 복사"); }
+      setBtn(linkBtn, t("🔗 링크 공유"), t("카톡·스레드"));
+      setBtn(imageBtn, t("🖼️ 이미지 공유"), t("인스타·사진"));
+      setBtn(saveBtn, t("💾 이미지 저장"), "");
+      setBtn(copyBtn, t("🔗 링크 복사"), "");
       if (closeBtn) { closeBtn.setAttribute("aria-label", t("닫기")); }
-      if (hintEl) { hintEl.textContent = t("카톡·인스타·스레드에 붙여넣으면 기록 카드가 미리보기로 뜽니다. 이미지로 저장해도 됩니다."); }
+      setHint(t("🔗 링크 공유는 카톡·스레드에 기록 카드 미리보기로, 🖼️ 이미지 공유는 인스타·사진 앱에 PNG로 갑니다."));
     }
 
     function close() {
       if (!modal || modal.hidden) { return; }
       modal.hidden = true;
       document.body.classList.remove("pz-lock");
-    }
-
-    /* PNG 저장 + 링크 복사 + 토스트 (데스크톱·미지원 브라우저, 공유 시트 실패 시) */
-    function desktopFallback(info) {
-      var u = urlOf(info);
-      var saved = blob ? download(blob, info) : false;
-      copy(u).then(function (ok) {
-        if (hintEl) {
-          hintEl.textContent = (saved && ok)
-            ? t("카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.")
-            : t("공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.");
-        }
-        toast("📤", t("결과 공유"), saved ? t("카드 PNG를 저장하고 링크를 복사했어요.") : t("공유 링크를 복사했어요."));
-      });
     }
 
     function open(info) {
@@ -644,15 +695,9 @@
       document.body.classList.add("pz-lock");
       if (closeBtn && closeBtn.focus) { try { closeBtn.focus(); } catch (e) { /* 무시 */ } }
       AudioFX.tap();
-      toBlob(function (b) {
-        blob = b;
-        /* 공유 시트가 되는 기기(안드로이드·iOS)는 바로 시트를 띄웁니다 */
-        if (canNative() && b) {
-          if (!nativeShare()) { desktopFallback(info); }
-          return;
-        }
-        desktopFallback(info);
-      });
+      /* 공유 시트는 저절로 띄우지 않습니다 — 무엇을 어디로 보낼지 버튼으로 고르게 하고,
+         카드 PNG는 버튼이 눌릴 때 바로 쓸 수 있게 미리 만들어 둡니다. */
+      toBlob(function (b) { blob = b; });
       return u;
     }
 

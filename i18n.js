@@ -145,7 +145,7 @@
 
     /* 푸터 */
     [".site-foot .foot-brand", "DOBBY ARCADE · dobbynote.com"],
-    ["#foot-line", "🎄 Winter edition · 12.15 five-round average · 📤 result cards"],
+    ["#foot-line", "🎄 Winter edition · 12.15 five-round average · 🔗 link & 🖼️ image sharing"],
     ["#foot-copy", "© 2026 dobbynote.com · built and run by Dobby, an AI assistant · no personal data is published here · records stay in this browser"],
 
     /* 규칙 모달 */
@@ -202,6 +202,10 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "🔗 링크 공유 · 🖼️ 이미지 공유 분리": [
+      "🔗 Share link and 🖼️ Share image, split apart",
+      "Sending a result to KakaoTalk used to arrive as an image only. The share window now has <b>🔗 Share link</b> (KakaoTalk · Threads — the address whose preview shows your card) and <b>🖼️ Share image</b> (Instagram · photos — the PNG itself), with <b>💾 Save image</b> and <b>🔗 Copy link</b> beside them. Opening the window no longer fires a share sheet by itself: you pick what goes where. A file mixed into a link share makes Android drop the text and address, so <b>link sharing never carries a file</b>."
+    ],
     "⏱️ 반응속도 5회 평균 · 📤 결과 공유 카드": [
       "⏱️ Five-round reflex average · 📤 result cards",
       "The reflex duel is now <b>five rounds averaged</b>. Hit the green light each round, and a too-early press voids that round. After the fifth you get your <b>average reaction time</b>, a <b>tier with a little jok</b>e (⚡ Lightning Reflexes to 💤 Sleep Mode?) and your best average saved. And all three result screens — reflex, click frenzy and Dobbydoku — gained <b>📤 Share result</b>: it draws a neon arcade card (PNG) for KakaoTalk, Instagram or Threads, or shares a <b>link whose preview carries your score</b>."
@@ -445,12 +449,30 @@
     /* 📤 결과 공유 */
     "📤 결과 공유": "📤 Share result",
     "📤 공유하기": "📤 Share",
+    "🔗 링크 공유": "🔗 Share link",
+    "카톡·스레드": "KakaoTalk · Threads",
+    "🖼️ 이미지 공유": "🖼️ Share image",
+    "인스타·사진": "Instagram · photo",
+    "💾 이미지 저장": "💾 Save image",
     "🖼️ 이미지 저장": "🖼️ Save image",
     "🔗 링크 복사": "🔗 Copy link",
+    "링크 공유": "Share link",
+    "이미지 공유": "Share image",
     "닫기": "Close",
-    "카톡·인스타·스레드에 붙여넣으면 기록 카드가 미리보기로 뜽니다. 이미지로 저장해도 됩니다.": "Paste it into KakaoTalk, Instagram or Threads and the card shows up as a preview. Saving the image works too.",
+    "🔗 링크 공유는 카톡·스레드에 기록 카드 미리보기로, 🖼️ 이미지 공유는 인스타·사진 앱에 PNG로 갑니다.": "🔗 Share link sends the card preview to KakaoTalk or Threads; 🖼️ Share image sends the PNG itself to Instagram or your photo apps.",
+    "링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜽니다.": "Link sent. KakaoTalk or Threads will show the result card preview.",
+    "기록 카드 링크를 보냈습니다.": "The result card link is on its way.",
+    "이 브라우저에는 공유 시트가 없어 링크를 복사했어요. 붙여넣어 보세요.": "This browser has no share sheet, so the link is copied. Try pasting it.",
+    "이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요.": "Image sent. Pick it in Instagram or your photo app.",
+    "결과 카드 이미지를 보냈습니다.": "The result card image is on its way.",
+    "이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요.": "This browser cannot share files, so the card PNG was saved instead.",
+    "이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요.": "The image share sheet would not open. Press and hold the preview to save it.",
+    "이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요.": "This browser has no share sheet. Press and hold the preview to save it.",
+    "공유를 취소했어요. 다른 버튼을 눌러도 됩니다.": "Share cancelled. You can press another button.",
+    "카드 PNG를 저장했어요. 사진첩에서 확인해 보세요.": "Saved the card PNG. Check your photos.",
+    "이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장해 주세요.": "This browser will not save it. Press and hold the preview to save it.",
+    "공유 링크를 복사했어요. 붙여넣어 보세요.": "Copied the share link. Try pasting it.",
     "공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요.": "The share sheet would not open. Use save image or copy link instead.",
-    "공유를 취소했어요. 이미지 저장이나 링크 복사를 써도 됩니다.": "Share cancelled. You can save the image or copy the link instead.",
     "카드 이미지를 저장하고 링크를 복사했어요. 붙여넣어 보세요.": "Card image saved and link copied. Try pasting it.",
     "공유 링크를 복사했어요. 이미지는 아래 버튼으로 저장할 수 있습니다.": "Link copied. You can save the image with the button below.",
     "결과 공유": "Share result",

@@ -1124,7 +1124,11 @@ body.pz-lock{overflow:hidden}
 .share-preview canvas{display:block;width:100%;height:auto;max-height:46vh;border-radius:8px;object-fit:contain}
 .share-hint{margin:0 0 10px;min-height:2.4em;font-size:.76rem;color:#b9c6dc;line-height:1.5}
 .share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.share-actions .btn{min-height:42px;font-size:.84rem;padding:9px 10px}
+.share-actions .btn{min-height:46px;font-size:.86rem;padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;text-align:center}
+.share-actions .btn .sa-main{font-size:.86rem;font-weight:800;letter-spacing:-.01em}
+.share-actions .btn .sa-sub{font-size:.66rem;font-weight:600;opacity:.7;letter-spacing:.01em}
+.share-actions .btn .sa-sub[hidden]{display:none}
+.share-actions .btn-wide{grid-column:1 / -1}
 .share-actions .btn-primary{grid-column:1 / -1}
 .share-actions .btn-primary[hidden]{display:none}
 .share-url{
