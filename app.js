@@ -1528,7 +1528,8 @@
     if (el.overNew) {
       el.overNew.addEventListener("click", function () {
         AudioFX.go();
-        if (Q.mode === "daily") { load("daily"); } else { load("practice"); }
+        /* 게임 오버의 "새 게임"은 모드와 상관없이 새 판(무한 랜덤) — "다시 도전"은 같은 판 */
+        load("practice");
       });
     }
     if (el.autox) {
