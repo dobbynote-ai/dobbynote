@@ -562,6 +562,59 @@ main{position:relative;z-index:1}
   border:1px solid var(--yellow);background:#1a1503;color:#ffe98a;font-size:.85rem;
 }
 
+/* ---------- 겨울 시즌 (12.14 크리스마스 단장) ---------- */
+.snow{
+  position:fixed;inset:0;z-index:9997;pointer-events:none;
+  width:100%;height:100%;
+}
+
+.hud-tree{
+  font-size:1.12rem;line-height:1;margin-left:2px;
+  filter:drop-shadow(0 0 10px rgba(182,255,0,.55));
+  transform-origin:50% 85%;animation:treeSway 5.5s ease-in-out infinite;
+}
+@keyframes treeSway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+
+.garland{
+  position:relative;max-width:var(--max);margin:0 auto 20px;
+  padding:0 clamp(14px,3vw,26px);height:17px;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:2px;
+}
+.garland::before{
+  content:"";position:absolute;left:clamp(14px,3vw,26px);right:clamp(14px,3vw,26px);top:2px;height:1px;border-radius:2px;
+  background:linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,46,136,.32) 16%, rgba(255,230,0,.26) 38%, rgba(0,240,255,.3) 62%, rgba(182,255,0,.24) 84%, rgba(255,255,255,.04));
+  box-shadow:0 0 9px rgba(0,240,255,.16);
+}
+.garland span{
+  position:relative;width:8px;height:15px;border-radius:50% 50% 46% 46%;
+  background:currentColor;color:var(--pink);
+  box-shadow:0 0 9px currentColor, 0 0 20px currentColor;
+  animation:garlandTwinkle 2.8s ease-in-out infinite;
+}
+.garland span::after{
+  content:"";position:absolute;left:2px;right:2px;top:2px;height:4px;border-radius:50%;
+  background:rgba(255,255,255,.55);filter:blur(1px);
+}
+.garland span:nth-child(3n){color:var(--lime);animation-delay:.6s}
+.garland span:nth-child(3n+1){color:var(--yellow);animation-delay:1.2s}
+.garland span:nth-child(3n+2){color:var(--pink);animation-delay:1.8s}
+@keyframes garlandTwinkle{0%,100%{opacity:.3;filter:brightness(.75)}50%{opacity:1;filter:brightness(1.3)}}
+
+.eyebrow-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.eyebrow-row .eyebrow{margin:0}
+.eyebrow-xmas{
+  color:var(--lime);border-color:rgba(182,255,0,.5);
+  background:rgba(182,255,0,.08);box-shadow:0 0 18px -6px var(--lime);
+}
+
+.winter-line{margin-top:8px}
+
+.d-hat-cone{fill:#d81b47;stroke:#5c022e;stroke-width:2.5;stroke-linejoin:round}
+.d-hat-brim{fill:#f7fbff;stroke:#b9c6da;stroke-width:2}
+.d-hat-pom{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}
+
+.log-list li.is-fresh time{color:var(--lime);text-shadow:0 0 12px rgba(182,255,0,.55)}
+
 /* ---------- responsive ---------- */
 @media(max-width:900px){
   .hero-grid{grid-template-columns:1fr;gap:24px}
@@ -578,6 +631,7 @@ main{position:relative;z-index:1}
 
 @media(max-width:560px){
   .hero{padding-top:18px}
+  .garland span:nth-child(even){display:none}
   .hero h1{font-size:clamp(1.9rem,9vw,2.9rem)}
   .cab-sub{display:none}
   .cab-marquee h3{font-size:.98rem}

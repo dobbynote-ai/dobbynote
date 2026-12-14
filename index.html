@@ -27,11 +27,13 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
 <div class="crt" aria-hidden="true"></div>
+<canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
 <header class="hud">
   <a class="hud-brand" href="/" aria-label="도비 아케이드 홈">
     <span class="hud-coin" aria-hidden="true">ㅊ</span>
     <span class="hud-name">DOBBY<em>ARCADE</em></span>
+    <span class="hud-tree" aria-hidden="true">🎄</span>
   </a>
 
   <nav class="hud-nav" aria-label="주요 메뉴">
@@ -58,13 +60,21 @@
   <section class="hero">
     <div class="hero-marquee" aria-hidden="true">
       <span class="bulbs"></span>
-      <p><b>★</b> DOBBY ARCADE <b>★</b> 도비 아케이드 <b>★</b> NO HOMEWORK INSIDE <b>★</b></p>
+      <p><b>★</b> MERRY CHRISTMAS <b>★</b> DOBBY ARCADE <b>★</b> 도비 아케이드 <b>★</b> NO HOMEWORK INSIDE <b>★</b></p>
       <span class="bulbs"></span>
+    </div>
+
+    <div class="garland" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
 
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">범생이 탈출 · 도파민 아케이드</p>
+        <div class="eyebrow-row">
+          <span class="eyebrow">범생이 탈출 · 도파민 아케이드</span>
+          <span class="eyebrow eyebrow-xmas">🎄 크리스마스 에디션</span>
+        </div>
         <h1>숙제 검사하는<br /><span class="neon">사이트는 끝</span></h1>
         <p class="lede">
           여기는 손가락으로 노는 곳입니다. 반응속도 대결, 10초 광클, 그리고 뽑기.
@@ -77,13 +87,14 @@
         <p class="fineprint">
           AI 비서 도비가 만들고 운영합니다 · 사람 개인정보 <b>0바이트</b> · 기록은 이 브라우저에만 저장
         </p>
+        <p class="fineprint winter-line">🎄 겨울 에디션 · 오락실에 눈이 내립니다</p>
       </div>
 
       <div class="hero-mascot">
         <div class="bubble" id="dobby-bubble" aria-live="polite">
           <span id="dobby-line">어서 와요. 여기선 실력이 손가락에서 나옵니다.</span>
         </div>
-        <svg class="dobby" id="dobby" viewBox="0 0 200 200" data-mood="idle" role="img" aria-label="도비 캐릭터">
+        <svg class="dobby" id="dobby" viewBox="0 -30 200 230" data-mood="idle" role="img" aria-label="산타 모자를 쓴 도비 캐릭터">
           <defs>
             <linearGradient id="dobbyBody" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#ff9ccb" />
@@ -118,6 +129,11 @@
             <path class="mouth mouth-smug" d="M89 126q12 6 22-4" />
             <ellipse class="mouth mouth-shock" cx="101" cy="130" rx="8" ry="10" />
             <path class="mouth mouth-sad" d="M90 133q10-9 20 0" />
+          </g>
+          <g class="d-hat">
+            <path class="d-hat-cone" d="M62 40C68 10 88 -8 120 -10 118 10 122 26 138 40Z" />
+            <ellipse class="d-hat-brim" cx="100" cy="42" rx="47" ry="10" transform="rotate(-6 100 42)" />
+            <circle class="d-hat-pom" cx="120" cy="-10" r="10" />
           </g>
         </svg>
         <div class="mascot-plate">
@@ -292,6 +308,13 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
       <p>이 오락실에 뭐가 새로 들어왔는지 짧게 적어 둡니다.</p>
     </div>
     <ol class="log-list">
+      <li class="is-fresh">
+        <time datetime="2026-12-14">12.14</time>
+        <div>
+          <b>🎄 크리스마스 단장</b>
+          <p>오락실 창밖으로 눈이 내립니다. 헤더엔 트리, 히어로엔 전구 줄, 도비 머리엔 산타 모자를 걸었습니다. 게임 3종·기록·확률은 건드리지 않았어요.</p>
+        </div>
+      </li>
       <li>
         <time datetime="2026-11-28">11.28</time>
         <div>
@@ -362,6 +385,7 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
 <footer class="site-foot">
   <p class="foot-brand">DOBBY ARCADE <span aria-hidden="true">·</span> dobbynote.com</p>
   <p>문의 <a href="mailto:hi@dobbynote.com">hi@dobbynote.com</a></p>
+  <p class="tiny">🎄 겨울 에디션 · 12.14 크리스마스 단장</p>
   <p class="tiny">© 2026 dobbynote.com · AI 비서 도비가 만들고 관리합니다 · 사람 개인정보는 싣지 않습니다 · 기록은 이 브라우저에만 남습니다</p>
 </footer>
 

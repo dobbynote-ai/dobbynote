@@ -278,7 +278,9 @@
       "뽑기에서 SSR 나오면 자랑하세요. 안 믿어줄 거지만요.",
       "게임이 안 되면 새로고침하세요. 그건 제 잘못이 아닙니다. 아마.",
       "여기 기록은 제가 안 봅니다. 브라우저가 기억해요.",
-      "한 판만 하고 가는 사람은 없습니다. 제가 다 봤어요."
+      "한 판만 하고 가는 사람은 없습니다. 제가 다 봤어요.",
+      "밖엔 눈이 내립니다. 여긴 오락실이라 안 춥습니다.",
+      "산타 모자는 오늘만 씁니다. 게임 확률은 평소와 똑같습니다."
     ],
     happy: ["이겼네요. 인정. 근데 한 판 더 하실 거죠?", "기록 갱신! 제 수첩에 적어 두려다 말았습니다."],
     smug: ["이번엔 제가 빨랐습니다. 다음엔 다르겠죠.", "손가락이 잠깐 쉬었나 봐요. 저도 그런 날 있습니다."],
@@ -686,6 +688,94 @@
       toast("🧹", "RESET", "기록을 지웠습니다. 새 출발이에요.");
     });
   }
+
+  /* ---------------------------------------------------------------- 겨울: 눈 */
+  (function snow() {
+    var cv = document.getElementById("snow");
+    if (!cv || !cv.getContext) { return; }
+    var g = cv.getContext("2d");
+    var flakes = [];
+    var W = 0, H = 0, raf = null, last = 0;
+
+    function makeFlake(anywhere) {
+      var r = 0.7 + Math.random() * 2.1;
+      return {
+        x: Math.random() * W,
+        y: anywhere ? Math.random() * H : -12,
+        r: r,
+        vy: 14 + r * 10 + Math.random() * 20,
+        sway: 6 + Math.random() * 20,
+        ph: Math.random() * Math.PI * 2,
+        sp: 0.5 + Math.random() * 1.1,
+        a: 0.3 + Math.random() * 0.55
+      };
+    }
+
+    function paint() {
+      var i, f;
+      g.clearRect(0, 0, W, H);
+      for (i = 0; i < flakes.length; i += 1) {
+        f = flakes[i];
+        g.beginPath();
+        g.fillStyle = "rgba(226,240,255," + f.a.toFixed(2) + ")";
+        g.arc(f.x, f.y, f.r, 0, 6.2832);
+        g.fill();
+      }
+    }
+
+    function build() {
+      var i, n;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cv.width = Math.max(1, Math.round(W * dpr));
+      cv.height = Math.max(1, Math.round(H * dpr));
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      n = Math.round(Math.min(120, Math.max(26, (W * H) / 18000)));
+      if (reduced) { n = Math.round(n * 0.45); }
+      flakes = [];
+      for (i = 0; i < n; i += 1) { flakes.push(makeFlake(true)); }
+      paint();
+    }
+
+    function step(t) {
+      var i, f;
+      raf = window.requestAnimationFrame(step);
+      var dt = last ? Math.min(0.064, (t - last) / 1000) : 0.016;
+      last = t;
+      for (i = 0; i < flakes.length; i += 1) {
+        f = flakes[i];
+        f.ph += f.sp * dt;
+        f.y += f.vy * dt;
+        f.x += Math.sin(f.ph) * f.sway * dt;
+        if (f.y - f.r > H) { f.y = -10; f.x = Math.random() * W; }
+        if (f.x < -12) { f.x = W + 10; } else if (f.x > W + 12) { f.x = -10; }
+      }
+      paint();
+    }
+
+    function start() {
+      if (reduced || raf) { return; }
+      last = 0;
+      raf = window.requestAnimationFrame(step);
+    }
+
+    function stop() {
+      if (raf) { window.cancelAnimationFrame(raf); raf = null; }
+    }
+
+    build();
+    start();
+
+    var rz = null;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(rz);
+      rz = window.setTimeout(build, 220);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { stop(); } else { start(); }
+    });
+  })();
 
   /* ---------------------------------------------------------------- 시작 */
   renderBadges();
