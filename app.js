@@ -130,7 +130,7 @@
     { id: "allgames", ico: "🤖", name: "도비 친구", desc: "네 게임 모두 해보기" },
     { id: "collector", ico: "📚", name: "도감 수집가", desc: "카드 5종 수집" },
     { id: "queens", ico: "🧩", name: "QUEENS", desc: "퍼즐 1판 클리어" },
-    { id: "perfect", ico: "🎯", name: "무결점", desc: "힌트 없이 퍼즐 클리어" },
+    { id: "perfect", ico: "🎯", name: "무결점", desc: "힌트·실수 없이 퍼즐 클리어" },
     { id: "hard8", ico: "👑", name: "8×8 정복", desc: "8×8 이상 클리어" },
     { id: "daily7", ico: "📅", name: "7일 개근", desc: "데일리 7일 연속" }
   ];
@@ -764,14 +764,15 @@
       '</symbol>';
 
     var Q = {
-      mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null,
-      solved: false, started: 0, ended: 0, tick: 0, hints: 0,
+      mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null, lock: null,
+      solved: false, started: 0, ended: 0, tick: 0, hints: 0, lives: 3, mistakes: 0, over: false,
       hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0,
       tap: null
     };
 
     /* 같은 칸을 이 시간(ms) 안에 두 번 톡톡 누르면 "빠른 두 번 = 도비 배치"로 봅니다 */
     var TAP_GAP = 350;
+    var MAX_LIVES = 3;
 
     var el = {
       board: board,
@@ -781,6 +782,8 @@
       newBtn: $("#pz-new"), hint: $("#pz-hint"), undo: $("#pz-undo"), reset: $("#pz-reset"),
       autox: $("#pz-autox"), rules: $("#pz-rules"),
       streak: $("#pz-streak"), best: $("#pz-best"), clears: $("#pz-clears"),
+      lives: $("#pz-lives"),
+      over: $("#pz-over"), overLine: $("#pz-over-line"), overRetry: $("#pz-over-retry"), overNew: $("#pz-over-new"),
       modal: $("#pz-modal"), modalX: $("#pz-modal-x"), modalOk: $("#pz-modal-ok")
     };
 
@@ -886,7 +889,8 @@
     /* ----- 보드 그리기 ----- */
     function cellLabel(i) {
       var n = Q.size, r = (i / n) | 0, c = i - r * n, m = Q.marks ? Q.marks[i] : 0;
-      var state = m === 2 ? "도비" : m === 1 ? "X" : "빈칸";
+      var locked = !!(Q.lock && Q.lock[i]);
+      var state = m === 2 ? (locked ? "확정된 도비" : "도비") : m === 1 ? (locked ? "오답으로 잠긴 X" : "X") : "빈칸";
       return (r + 1) + "행 " + (c + 1) + "열 · 구역 " + (Q.puz.regions[i] + 1) + " · " + state;
     }
 
@@ -924,6 +928,7 @@
       var m = Q.marks[i];
       if (m) { cell.setAttribute("data-m", m); } else { cell.removeAttribute("data-m"); }
       cell.classList.toggle("auto", !!(m === 1 && Q.autoFlag[i]));
+      cell.classList.toggle("is-lockx", !!(Q.lock && Q.lock[i]));
       cell.classList.toggle("is-bad", !!(Q.bad && Q.bad[i]));
       cell.classList.toggle("is-hint", Q.hintCells.indexOf(i) !== -1);
       cell.setAttribute("aria-label", cellLabel(i));
@@ -965,6 +970,22 @@
 
     function setTextPz(elm, v) { if (elm) { elm.textContent = v; } }
 
+    /* ----- 목숨 3개 표시 ----- */
+    function paintLives(hit) {
+      if (!el.lives) { return; }
+      var i, html = "";
+      for (i = 0; i < MAX_LIVES; i += 1) {
+        html += '<i class="pz-life' + (i < Q.lives ? "" : " is-off") + '">' + (i < Q.lives ? "❤️" : "🤍") + "</i>";
+      }
+      el.lives.innerHTML = html;
+      el.lives.setAttribute("aria-label", "목숨 " + Q.lives + "/" + MAX_LIVES);
+      if (hit && el.lives.children[Q.lives]) {
+        var lost = el.lives.children[Q.lives];
+        lost.classList.add("is-hit");
+        window.setTimeout(function () { lost.classList.remove("is-hit"); }, 520);
+      }
+    }
+
     function hud() {
       var st = store(), best = st.best[String(Q.size)];
       setTextPz(el.size, Q.size + "×" + Q.size);
@@ -973,9 +994,10 @@
       setTextPz(el.streak, (st.dailyStreak || 0) + "일");
       setTextPz(el.best, typeof best === "number" ? secText(best) : "--");
       setTextPz(el.clears, (st.clears || 0) + "판");
+      paintLives();
       if (el.time && !Q.started) { el.time.textContent = "00:00"; }
-      if (el.undo) { el.undo.disabled = !Q.hist.length; }
-      if (el.hint) { el.hint.disabled = Q.solved; }
+      if (el.undo) { el.undo.disabled = Q.over || !Q.hist.length; }
+      if (el.hint) { el.hint.disabled = Q.solved || Q.over; }
       if (el.daily) {
         var done = st.dailyDate === todayKey();
         el.daily.textContent = "📅 오늘의 퍼즐" + (done ? " ✅" : "");
@@ -996,13 +1018,15 @@
       Q.stars = stars;
       syncAll();
       setTextPz(el.left, stars + "/" + Q.size);
-      if (Q.undo) { Q.undo.disabled = !Q.hist.length; }
+      if (el.undo) { el.undo.disabled = Q.over || !Q.hist.length; }
+      if (Q.over) { return; }
       if (!Q.solved && stars === Q.size && !hasBad()) { win(); return; }
       if (!Q.solved && hasBad()) { setMood("shock", "어? 같은 줄에 도비가 둘이에요."); }
     }
 
     /* ----- 되돌리기 스택 ----- */
     function remember(i) {
+      if (Q.lock && Q.lock[i]) { return; }
       if (!Q.pend) { Q.pend = []; }
       for (var k = 0; k < Q.pend.length; k += 1) { if (Q.pend[k].i === i) { return; } }
       Q.pend.push({ i: i, m: Q.marks[i], a: Q.autoFlag[i] });
@@ -1076,43 +1100,59 @@
       delete Q.autoSrc[i];
     }
 
-    /* ----- 조작 ----- */
-    function cycle(i) {
-      if (Q.solved) { return; }
+    /* ----- 조작
+       · 한 번 누르기 = X 토글만 (빈칸 → X, X → 빈칸). 도비로 넘어가지 않습니다.
+       · 톡톡 두 번 = 도비 놓기 판정 (정답 → 확정, 오답 → 목숨 -1 + 잠긴 X)
+       · 드래그 = 첫 칸 상태에 따라 일괄 X / 일괄 해제 */
+    function singleTap(i) {
+      if (Q.solved || Q.over) { return; }
+      if (Q.lock[i]) {
+        msg("여기는 <b>오답으로 잠긴 X</b>예요. 지울 수 없습니다.");
+        AudioFX.foul();
+        return;
+      }
+      if (Q.marks[i] === 2) {
+        msg("도비가 확정된 칸이에요. 지우려면 <b>되돌리기</b>를 눌러 주세요.");
+        AudioFX.foul();
+        return;
+      }
       touch();
       Q.hintCells = [];
-      var cur = Q.marks[i];
-      if (cur === 0) {
+      if (Q.marks[i] === 0) {
         setMark(i, 1, false);
         AudioFX.mark();
-      } else if (cur === 1) {
-        setMark(i, 2, false);
-        autoCross(i);
-        AudioFX.place();
       } else {
         setMark(i, 0, false);
         clearAutoFrom(i);
         AudioFX.erase();
       }
       commit();
-      if (hasBad()) { AudioFX.clash(); shake(board); }
     }
 
-    function paintX(i) {
-      if (Q.solved || Q.marks[i] !== 0) { return; }
+    /* 드래그가 지나간 칸 한 칸 — mode "x"면 X를 채우고, "erase"면 X를 지웁니다.
+       이미 같은 상태인 칸·확정 도비·잠긴 X는 그대로 둡니다. */
+    function paintCell(i, mode) {
+      if (Q.solved || Q.over) { return; }
+      if (Q.lock[i] || Q.marks[i] === 2) { return; }
       touch();
       Q.hintCells = [];
-      setMark(i, 1, false);
+      if (mode === "erase") {
+        if (Q.marks[i] !== 1) { return; }
+        setMark(i, 0, false);
+        clearAutoFrom(i);
+      } else {
+        if (Q.marks[i] === 1) { return; }
+        setMark(i, 1, false);
+      }
       Q.pend = Q.pend || [];
-      AudioFX.mark();
     }
 
-    /* ----- 빠른 두 번(더블탭·더블클릭) = 바로 도비
+    /* ----- 빠른 두 번(더블탭·더블클릭) = 도비 놓기
        첫 탭의 결과를 스냅샷에 담아 두었다가, 350ms 안에 같은 칸을 또 누르면 첫 탭을 되돌리고
-       "도비 배치(도비였던 칸이면 빈칸)"만 한 번 적용합니다. 그래서
-         · 빈칸 → 도비, X → 도비, 도비 → 빈칸  (결과가 항상 예측대로)
-         · X가 됐다가 다시 도비로 바뀌며 지워지는 중복 토글이 생기지 않습니다.
-       천천히 한 번씩 누르면 예전처럼 빈칸 → X → 도비 → 빈칸 순환입니다. */
+       그 칸에 도비를 놓는 판정만 합니다(빈칸에서든 X에서든 결과는 같습니다).
+         · 정답 칸 → 도비 확정 (이후 클릭·드래그로 지워지지 않음)
+         · 오답 칸 → 목숨 1개 차감 + 그 칸을 지울 수 없는 빨간 X로 잠금
+       이미 확정된 도비·잠긴 X를 더블탭하면 아무 일도 일어나지 않습니다. */
     function snapTap() {
       var src = {}, k;
       for (k in Q.autoSrc) {
@@ -1134,37 +1174,74 @@
       Q.hintCells = g.snap.hintCells;
     }
 
-    function placeDobby(i) {
+    function tryPlace(i) {
+      if (Q.solved || Q.over) { return; }
+      if (Q.lock[i]) {
+        msg("여기는 이미 <b>오답으로 잠긴 X</b>예요. 아무 일도 일어나지 않습니다.");
+        AudioFX.foul();
+        return;
+      }
+      if (Q.marks[i] === 2) {
+        msg("여기엔 이미 도비가 살고 있어요.");
+        AudioFX.foul();
+        return;
+      }
       touch();
       Q.hintCells = [];
-      if (Q.marks[i] === 2) {
-        setMark(i, 0, false);
-        clearAutoFrom(i);
-        AudioFX.erase();
-      } else {
+      var n = Q.size, r = (i / n) | 0, c = i - r * n;
+      if (Q.puz.solution[r] === c) {
         setMark(i, 2, false);
         autoCross(i);
         AudioFX.place();
+        commit();
+        return;
       }
+      /* 오답: 목숨 1개 차감 + 그 칸은 지울 수 없는 X로 고정 (되돌리기로도 안 풀립니다) */
+      Q.lives = Math.max(0, Q.lives - 1);
+      Q.mistakes += 1;
+      Q.marks[i] = 1;
+      Q.autoFlag[i] = 0;
+      Q.lock[i] = 1;
+      Q.pend = null;
       commit();
-      if (hasBad()) { AudioFX.clash(); shake(board); }
+      paintLives(true);
+      AudioFX.foul();
+      shake(board);
+      if (Q.lives <= 0) { gameOver(); return; }
+      msg("앗, 여기는 도비가 없는 자리예요. <b>목숨 -1</b> (남은 목숨 " + Q.lives + "/" + MAX_LIVES + ") — 이 칸은 빨간 X로 잠겼습니다.");
+      setMood("shock", "거기엔 도비가 없어요. 하나 잃었습니다.");
+    }
+
+    function gameOver() {
+      Q.over = true;
+      Q.tap = null;
+      Q.ended = Date.now();
+      stopTick();
+      board.classList.add("is-over");
+      if (el.over) { el.over.hidden = false; }
+      if (el.overLine) { el.overLine.textContent = Q.size + "×" + Q.size + " 판에서 목숨 " + MAX_LIVES + "개를 모두 잃었습니다. 같은 판에 다시 도전하거나 새 판을 골라요."; }
+      if (el.hint) { el.hint.disabled = true; }
+      if (el.undo) { el.undo.disabled = true; }
+      msg("<b>게임 오버!</b> 목숨 " + MAX_LIVES + "개를 모두 잃었어요. <b>다시 도전</b>은 같은 판, <b>새 게임</b>은 다른 판입니다.");
+      AudioFX.lose();
+      setMood("sad", "목숨을 다 썼어요. 다시 해볼까요?");
     }
 
     function tapAt(i) {
-      if (Q.solved) { return; }
+      if (Q.solved || Q.over) { return; }
       var now = Date.now(), g = Q.tap;
       if (g && g.i === i && now - g.t <= TAP_GAP) {
         Q.tap = null;
         revertTap(g);
-        placeDobby(i);
+        tryPlace(i);
         return;
       }
       Q.tap = { i: i, t: now, snap: snapTap() };
-      cycle(i);
+      singleTap(i);
     }
 
     function undo() {
-      if (!Q.hist.length) { return; }
+      if (Q.over || !Q.hist.length) { return; }
       var frame = Q.hist.pop(), k, f;
       Q.tap = null;
       Q.solved = false;
@@ -1172,6 +1249,7 @@
       if (el.banner) { el.banner.hidden = true; }
       for (k = frame.length - 1; k >= 0; k -= 1) {
         f = frame[k];
+        if (Q.lock[f.i]) { continue; }   /* 오답으로 잠긴 X는 되돌리지 않습니다 */
         Q.marks[f.i] = f.m;
         Q.autoFlag[f.i] = f.a;
       }
@@ -1182,24 +1260,36 @@
       AudioFX.erase();
     }
 
+    /* 초기화 = 같은 판을 처음 상태로 (목숨 3개·잠긴 X까지 리셋). 판 자체는 그대로 둡니다. */
     function clearAll() {
-      var N = Q.size * Q.size, i, frame = [];
-      for (i = 0; i < N; i += 1) { if (Q.marks[i]) { frame.push({ i: i, m: Q.marks[i], a: Q.autoFlag[i] }); } }
-      if (!frame.length) { return; }
-      Q.hist.push(frame);
+      var N = Q.size * Q.size, i, any = false;
+      for (i = 0; i < N; i += 1) { if (Q.marks[i] || Q.lock[i]) { any = true; } }
+      if (!any && Q.lives === MAX_LIVES && !Q.over) { return; }
+      Q.hist = [];
+      Q.pend = null;
       Q.tap = null;
-      for (i = 0; i < N; i += 1) { Q.marks[i] = 0; Q.autoFlag[i] = 0; }
+      for (i = 0; i < N; i += 1) { Q.marks[i] = 0; Q.autoFlag[i] = 0; Q.lock[i] = 0; }
       Q.autoSrc = {};
-      Q.solved = false;
-      board.classList.remove("is-solved");
-      if (el.banner) { el.banner.hidden = true; }
+      Q.lives = MAX_LIVES;
+      Q.mistakes = 0;
+      Q.over = false;
       Q.hintCells = [];
+      Q.solved = false;
+      board.classList.remove("is-solved", "is-over");
+      if (el.banner) { el.banner.hidden = true; }
+      if (el.over) { el.over.hidden = true; }
+      if (el.hint) { el.hint.disabled = false; }
+      Q.ended = 0;
+      if (!Q.tick && Q.started) { startTick(); }
       refresh();
+      paintLives();
+      hud();
+      msg("같은 판을 처음 상태로 되돌렸어요. 목숨도 <b>3개</b> 가득 채웠습니다.");
       AudioFX.erase();
     }
 
     function hint() {
-      if (!Q.puz || Q.solved) { return; }
+      if (!Q.puz || Q.solved || Q.over) { return; }
       var n = Q.size, N = n * n, i, stars = [], xs = [], wrongStar = false;
       for (i = 0; i < N; i += 1) {
         if (Q.marks[i] === 2) {
@@ -1257,16 +1347,19 @@
       refresh();
       syncAll();
       board.classList.add("is-solved");
+      var flawless = (Q.hints === 0 && Q.lives === MAX_LIVES);
+      var livesLeft = Q.lives;
       if (el.banner) {
         el.bannerLine.textContent = Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · NEW BEST" : "") + " · 코인 +" + coins;
         el.banner.hidden = false;
       }
-      msg("<b>클리어!</b> " + secText(elapsed) + " · 코인 +" + coins + (isBest ? " · <span class='ok'>내 최고 기록!</span>" : "") + " — <b>새 게임</b>으로 한 판 더?");
+      msg("<b>클리어!</b> " + secText(elapsed) + " · 코인 +" + coins + (isBest ? " · <span class='ok'>내 최고 기록!</span>" : "") +
+        (flawless ? " · <span class='ok'>무결점! 목숨 " + livesLeft + "개 그대로</span>" : "") + " — <b>새 게임</b>으로 한 판 더?");
       toast("🧩", "CLEAR", Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · 최고 기록" : ""));
       AudioFX.win();
       addXP(Q.size * Q.size, board);
       unlock("queens");
-      if (Q.hints === 0) { unlock("perfect"); }
+      if (Q.hints === 0 && Q.lives === MAX_LIVES) { unlock("perfect"); }
       if (Q.size >= 8) { unlock("hard8"); }
       if ((st.dailyStreak || 0) >= 7) { unlock("daily7"); }
       setMood("happy", "클리어! 논리로만 풀었네요. 그게 제일 멋있습니다.");
@@ -1290,9 +1383,14 @@
       }
       Q.puz = puz;
       Q.size = puz.size;
-      Q.marks = new Uint8Array(puz.size * puz.size);
-      Q.autoFlag = new Uint8Array(puz.size * puz.size);
-      Q.bad = new Uint8Array(puz.size * puz.size);
+      var N = puz.size * puz.size;
+      Q.marks = new Uint8Array(N);
+      Q.autoFlag = new Uint8Array(N);
+      Q.bad = new Uint8Array(N);
+      Q.lock = new Uint8Array(N);
+      Q.lives = MAX_LIVES;
+      Q.mistakes = 0;
+      Q.over = false;
       Q.hintCells = [];
       Q.hist = [];
       Q.pend = null;
@@ -1306,13 +1404,17 @@
       stopTick();
       setTextPz(el.time, "00:00");
       if (el.banner) { el.banner.hidden = true; }
+      if (el.over) { el.over.hidden = true; }
+      if (el.hint) { el.hint.disabled = false; }
+      board.classList.remove("is-over");
       buildBoard();
       refresh();
+      paintLives();
       hud();
       if (mode === "daily") {
-        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. 톡톡 두 번 누르면 바로 도비! 처음이라면 <b>❓ 게임 방법</b>부터.");
+        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. <b>한 번 = X</b>, <b>톡톡 두 번 = 도비</b>(오답이면 목숨 1개!). 처음이라면 <b>❓ 게임 방법</b>부터.");
       } else {
-        msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 추측 없이 논리만으로 풀 수 있어요.");
+        msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 목숨 3개, 한 번 누르면 X · 톡톡 두 번이면 도비.");
       }    }
 
     /* ----- 모달 ----- */
@@ -1340,8 +1442,13 @@
 
     board.addEventListener("pointerdown", function (e) {
       var cell = e.target && e.target.closest ? e.target.closest(".pz-cell") : null;
-      if (!cell) { return; }
-      Q.drag = { x: e.clientX, y: e.clientY, start: +cell.getAttribute("data-i"), moved: false, painted: false };
+      if (!cell || Q.solved || Q.over) { return; }
+      var st = +cell.getAttribute("data-i");
+      /* 첫 칸이 X면 "일괄 해제", 그 외(빈칸)면 "일괄 X" — 드래그 방향은 시작 상태로만 정합니다 */
+      Q.drag = {
+        x: e.clientX, y: e.clientY, start: st, moved: false, painted: false,
+        mode: (Q.marks[st] === 1) ? "erase" : "x"
+      };
       cell.classList.add("is-pressed");
       try { board.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     });
@@ -1357,13 +1464,13 @@
       Q.tap = null;   /* 드래그로 넘어가면 두 번 누르기 판정은 취소 */
       if (!Q.drag.painted) {
         Q.drag.painted = true;
-        paintX(Q.drag.start);
+        paintCell(Q.drag.start, Q.drag.mode);
         var st0 = board.children[Q.drag.start];
         if (st0) { st0.classList.remove("is-pressed"); }
       }
       var el2 = (document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : null);
       var cell = el2 && el2.closest ? el2.closest(".pz-cell") : null;
-      if (cell) { paintX(+cell.getAttribute("data-i")); }
+      if (cell) { paintCell(+cell.getAttribute("data-i"), Q.drag.mode); }
     });
 
     function endDrag() {
@@ -1374,7 +1481,7 @@
       for (var k = 0; k < pressed.length; k += 1) { pressed[k].classList.remove("is-pressed"); }
       if (!d.moved) { tapAt(d.start); return; }
       commit();
-      if (hasBad()) { AudioFX.clash(); } else { AudioFX.mark(); }
+      if (d.mode === "erase") { AudioFX.erase(); } else { AudioFX.mark(); }
     }
 
     board.addEventListener("pointerup", function (e) { bondPointerReset(e); endDrag(); });
@@ -1392,16 +1499,10 @@
       else if (e.key === "ArrowLeft") { j = (i % n === 0) ? i : i - 1; }
       else if (e.key === "ArrowDown") { j = Math.min(n * n - 1, i + n); }
       else if (e.key === "ArrowUp") { j = Math.max(0, i - n); }
-      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); cycle(i); return; }
-      else if (e.key === "x" || e.key === "X") {
-        e.preventDefault();
-        touch();
-        Q.hintCells = [];
-        setMark(i, Q.marks[i] === 1 ? 0 : (Q.marks[i] === 2 ? 2 : 1), false);
-        commit();
-        AudioFX.mark();
-        return;
-      } else { return; }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); singleTap(i); return; }
+      else if (e.key === "d" || e.key === "D") { e.preventDefault(); tapAt(i); tapAt(i); return; }
+      else if (e.key === "x" || e.key === "X") { e.preventDefault(); singleTap(i); return; }
+      else { return; }
       e.preventDefault();
       var next = board.children[j];
       if (next) { next.focus(); }
@@ -1418,6 +1519,18 @@
     if (el.hint) { el.hint.addEventListener("click", hint); }
     if (el.undo) { el.undo.addEventListener("click", undo); }
     if (el.reset) { el.reset.addEventListener("click", clearAll); }
+    if (el.overRetry) {
+      el.overRetry.addEventListener("click", function () {
+        AudioFX.go();
+        clearAll();
+      });
+    }
+    if (el.overNew) {
+      el.overNew.addEventListener("click", function () {
+        AudioFX.go();
+        if (Q.mode === "daily") { load("daily"); } else { load("practice"); }
+      });
+    }
     if (el.autox) {
       el.autox.addEventListener("change", function () {
         store().autoX = !!el.autox.checked;
@@ -1435,7 +1548,6 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && el.modal && !el.modal.hidden) { closeRules(); }
     });
-
     buildSprite();
     load("daily");
 

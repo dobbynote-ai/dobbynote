@@ -352,6 +352,13 @@ main{position:relative;z-index:1}
   border-bottom:1px dashed rgba(255,255,255,.14);
 }
 .screen-top b{color:var(--yellow);font-weight:900}
+/* 목숨 3개 — 깎이면 빈 하트로 */
+.pz-lives-wrap{white-space:nowrap}
+#pz-lives{display:inline-flex;gap:1px;font-weight:900;letter-spacing:0;vertical-align:-1px}
+#pz-lives .pz-life{font-style:normal;font-size:.82rem;line-height:1;filter:drop-shadow(0 0 5px rgba(255,90,150,.7));transition:filter .2s ease,opacity .2s ease,transform .2s ease}
+#pz-lives .pz-life.is-off{filter:grayscale(1);opacity:.42;transform:scale(.86)}
+#pz-lives .pz-life.is-hit{animation:pzLifeHit .52s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pzLifeHit{0%{transform:scale(1.6)}55%{transform:scale(.7)}100%{transform:scale(1)}}
 
 .cab-deck{
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -536,6 +543,17 @@ main{position:relative;z-index:1}
 .pz-cell.auto[data-m="1"] .pz-mark::after{animation:none}
 @keyframes pzXin{from{opacity:0;height:26%}to{opacity:1;height:78%}}
 
+/* 오답으로 잠긴 X — 지울 수 없는 빨간 X + 은은한 붉은 테 */
+.pz-cell.is-lockx{
+  box-shadow:
+    inset 0 0 0 2px rgba(232,20,63,.5),
+    inset 0 2px 12px rgba(232,20,63,.22),
+    0 1px 2px rgba(72,30,52,.16);
+}
+.pz-cell.is-lockx[data-m="1"] .pz-mark::before,
+.pz-cell.is-lockx[data-m="1"] .pz-mark::after{background:#e8143f;animation:none}
+.pz-cell.is-lockx[data-m="1"] .pz-mark{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(110,0,20,.5))}
+
 /* 도비 표시 — 타일 색은 그대로 두고 핑크 얼굴만 올립니다 */
 .pz-cell[data-m="2"] .pz-mark svg{opacity:1;transform:scale(1)}
 .pz-cell[data-m="2"] .pz-mark{filter:drop-shadow(0 2px 3px rgba(64,12,38,.5))}
@@ -601,6 +619,17 @@ main{position:relative;z-index:1}
 }
 .pz-banner b{font-family:var(--mono);font-size:clamp(1.6rem,6vw,2.3rem);letter-spacing:.1em;color:var(--yellow);text-shadow:0 0 22px var(--yellow)}
 .pz-banner span{font-family:var(--mono);font-size:.78rem;color:#dbe6f7;letter-spacing:.06em}
+
+/* 게임 오버 — 보드 위 오버레이 */
+.pz-over{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:16px;border-radius:18px;background:rgba(6,4,12,.74)}
+.pz-over[hidden]{display:none}
+.pz-over-card{width:100%;max-width:340px;text-align:center;padding:20px 18px 18px;border-radius:14px;border:2px solid rgba(255,77,149,.55);background:linear-gradient(180deg,#1c0a15 0%,#0a0510 100%);box-shadow:0 0 54px -10px rgba(255,77,149,.75);animation:pzOverIn .34s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pzOverIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.pz-over-eyebrow{display:block;font-family:var(--mono);font-size:.62rem;letter-spacing:.24em;color:var(--pink);margin-bottom:4px}
+.pz-over-card h3{margin:0 0 6px;font-size:clamp(1.05rem,3.6vw,1.25rem);color:#fff;letter-spacing:-.02em}
+.pz-over-card p{margin:0 0 14px;font-size:.79rem;color:#c9d3e6;line-height:1.5}
+.pz-over-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pz-over-btns .btn{min-height:40px;font-size:.8rem}
 @keyframes pzClearIn{from{opacity:0;transform:translate(-50%,-50%) scale(.8)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 
 .pz-msg{margin:0;min-height:2.6em;font-size:.82rem;color:#c1cce0;line-height:1.55}

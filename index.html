@@ -222,6 +222,7 @@
       </div>
       <div class="cab-screen">
         <div class="screen-top">
+          <span class="pz-lives-wrap">LIVES <b id="pz-lives" aria-label="목숨 3/3"><i class="pz-life">❤️</i><i class="pz-life">❤️</i><i class="pz-life">❤️</i></b></span>
           <span>SIZE <b id="pz-size">7×7</b></span>
           <span>TIME <b id="pz-time">00:00</b></span>
           <span>DOBBY <b id="pz-left">0/7</b></span>
@@ -235,7 +236,18 @@
               <b>CLEAR!</b>
               <span id="pz-banner-line">7×7 · 00:00</span>
             </div>
-            <p class="pz-msg" id="pz-msg" aria-live="polite">색 구역·가로줄·세로줄마다 도비 1마리, 서로 옆자리 금지. 칸을 톡톡 두 번 누르면 도비가 와요.</p>
+            <div class="pz-over" id="pz-over" hidden>
+              <div class="pz-over-card" role="dialog" aria-modal="true" aria-labelledby="pz-over-title">
+                <span class="pz-over-eyebrow">GAME OVER</span>
+                <h3 id="pz-over-title">💔 목숨을 다 썼어요</h3>
+                <p id="pz-over-line">목숨 3개를 모두 잃었습니다.</p>
+                <div class="pz-over-btns">
+                  <button type="button" class="btn btn-primary" id="pz-over-retry">↺ 다시 도전</button>
+                  <button type="button" class="btn" id="pz-over-new">🎲 새 게임</button>
+                </div>
+              </div>
+            </div>
+            <p class="pz-msg" id="pz-msg" aria-live="polite">색 구역·가로줄·세로줄마다 도비 1마리, 서로 옆자리 금지. 한 번 누르면 X, 톡톡 두 번이면 도비가 와요. 오답이면 목숨 1개!</p>
           </div>
 
           <aside class="pz-side">
@@ -248,6 +260,7 @@
               <li><span aria-hidden="true">🎨</span><b>구역마다 1마리</b></li>
               <li><span aria-hidden="true">📏</span><b>행·열마다 1마리</b></li>
               <li><span aria-hidden="true">🚫</span><b>8방향 접촉 금지</b></li>
+              <li><span aria-hidden="true">❤️</span><b>목숨 3개 · 오답이면 -1</b></li>
             </ul>
 
             <div class="pz-actions">
@@ -274,7 +287,7 @@
         </div>
       </div>
       <div class="cab-deck">
-        <p class="deck-note">크기 <b>6×6 ~ 12×12</b>가 <b>새 게임</b>을 누를 때마다 무작위로 나옵니다. 모든 판은 추측 없이 논리만으로 풀 수 있어요.</p>
+        <p class="deck-note">크기 <b>6×6 ~ 12×12</b>가 <b>새 게임</b>을 누를 때마다 무작위로 나옵니다. <b>목숨 3개</b>로 시작하고, 오답 칸은 <b>빨간 X</b>로 잠깁니다. 모든 판은 추측 없이 논리만으로 풀 수 있어요.</p>
       </div>
     </article>
   </section>
@@ -347,6 +360,13 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
     </div>
     <ol class="log-list">
       <li class="is-fresh">
+        <time datetime="2026-12-14">12.14</time>
+        <div>
+          <b>🧩 퀸즈 조작·판정 전면 개편 (X 토글 · 드래그 · 목숨 3개)</b>
+          <p>한 번 누르면 이제 <b>X / X 해제</b>만 됩니다(도비로 넘어가지 않아요). 드래그는 <b>첫 칸 상태</b>를 따라 지나간 칸을 모두 X로 칠하거나 모두 지웁니다. 도비는 <b>톡톡 두 번</b>으로만 놓고, 정답이면 확정 — 오답이면 <b>목숨 1개</b>가 깎이고 그 칸은 지울 수 없는 <b>빨간 X</b>로 잠깁니다. 목숨 3개를 다 잃으면 <b>게임 오버</b>! 목숨을 지키고 힌트 없이 클리어하면 <b>무결점</b> 배지.</p>
+        </div>
+      </li>
+      <li>
         <time datetime="2026-12-14">12.14</time>
         <div>
           <b>🧩 퀸즈 힌트·톡톡 두 번</b>
@@ -456,7 +476,7 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
     <button type="button" class="pz-modal-x" id="pz-modal-x" aria-label="닫기">✕</button>
     <span class="pz-modal-eyebrow">HOW TO PLAY · 도비 퀸즈</span>
     <h2 id="pz-modal-title">🧩 도비 퀸즈 · 게임 방법</h2>
-    <p class="pz-modal-lede">격자에 <b>도비</b>를 딱 N마리 숨깁니다. 규칙은 세 개뿐이에요.</p>
+    <p class="pz-modal-lede">격자에 <b>도비</b>를 딱 N마리 숨깁니다. 규칙은 세 개, 목숨은 세 개예요.</p>
 
     <ol class="pz-modal-rules">
       <li>
@@ -475,16 +495,16 @@ $ echo "환영합니다. 놀다 가세요."</code></pre>
 
     <h3 class="pz-modal-h3">🕹️ 조작법</h3>
     <ul class="pz-modal-howto">
-      <li><b class="k">톡톡 두 번</b><span class="v">바로 도비 배치 👾 — 도비가 있던 칸이면 빈칸으로</span></li>
-      <li><b class="k">한 번 누르기</b><span class="v">X 표시 — 도비가 올 수 없는 자리</span></li>
-      <li><b class="k">천천히 한 번씩</b><span class="v">빈칸 → X → 도비 → 빈칸 순서로 바뀌어요</span></li>
-      <li><b class="k">드래그</b><span class="v">여러 칸에 연속으로 X 긋기</span></li>
+      <li><b class="k">한 번 누르기</b><span class="v">X 표시 ↔ X 해제 — 빈칸을 한 번 누르면 X, X를 한 번 누르면 다시 빈칸</span></li>
+      <li><b class="k">톡톡 두 번</b><span class="v">도비 놓기 👾 — 정답이면 확정, 오답이면 <b>목숨 1개 감소</b>하고 그 칸은 빨간 X로 잠겨요</span></li>
+      <li><b class="k">드래그</b><span class="v">첫 칸이 빈칸이면 지나간 칸 모두 X · 첫 칸이 X면 지나간 칸 모두 X 해제</span></li>
+      <li><b class="k">목숨 ❤️❤️❤️</b><span class="v">오답으로 3개를 다 잃으면 <b>게임 오버</b> — 다시 도전하거나 새 게임</span></li>
       <li><b class="k">자동 X</b><span class="v">도비를 놓으면 같은 행·열·구역·주변이 자동으로 지워져요</span></li>
     </ul>
 
     <p class="pz-modal-noguess">
       💡 <b>추측하거나 찍을 필요 없어요!</b> 이 오락실의 모든 퍼즐은 오직 논리적인 추론만으로 풀 수 있습니다.
-      막히면 <b>💡 힌트</b>가 다음 수와 그 이유를 알려줘요.
+      막히면 <b>💡 힌트</b>가 다음 수와 그 이유를 알려줘요. 단, 도비는 <b>톡톡 두 번</b>으로만 놓이고 오답은 목숨을 깎습니다.
     </p>
 
     <button type="button" class="btn btn-primary pz-modal-ok" id="pz-modal-ok">알겠어요, 시작!</button>
