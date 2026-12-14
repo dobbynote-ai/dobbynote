@@ -1091,12 +1091,15 @@
       Q.autoSrc[i] = touched;
     }
 
-    function clearAutoFrom(i) {
+    function clearAutoFrom(i, touched) {
       var list = Q.autoSrc[i];
       if (!list) { return; }
       for (var k = 0; k < list.length; k += 1) {
         var j = list[k];
-        if (Q.marks[j] === 1 && Q.autoFlag[j]) { setMark(j, 0, false); }
+        if (Q.marks[j] === 1 && Q.autoFlag[j]) {
+          setMark(j, 0, false);
+          if (touched) { touched.push(j); }   /* 같이 지워진 자동 X도 바로 화면에 반영 */
+        }
       }
       delete Q.autoSrc[i];
     }
@@ -1131,21 +1134,65 @@
     }
 
     /* 드래그가 지나간 칸 한 칸 — mode "x"면 X를 채우고, "erase"면 X를 지웁니다.
-       이미 같은 상태인 칸·확정 도비·잠긴 X는 그대로 둡니다. */
-    function paintCell(i, mode) {
-      if (Q.solved || Q.over) { return; }
-      if (Q.lock[i] || Q.marks[i] === 2) { return; }
+       이미 같은 상태인 칸·확정 도비·잠긴 X는 그대로 둡니다.
+       바뀐 칸 번호는 touched에 모아 두었다가 그 칸만 곧바로 화면에 반영합니다. */
+    function paintCell(i, mode, touched) {
+      if (Q.solved || Q.over) { return false; }
+      if (Q.lock[i] || Q.marks[i] === 2) { return false; }
       touch();
-      Q.hintCells = [];
       if (mode === "erase") {
-        if (Q.marks[i] !== 1) { return; }
+        if (Q.marks[i] !== 1) { return false; }
         setMark(i, 0, false);
-        clearAutoFrom(i);
+        clearAutoFrom(i, touched);
       } else {
-        if (Q.marks[i] === 1) { return; }
+        if (Q.marks[i] === 1) { return false; }
         setMark(i, 1, false);
       }
-      Q.pend = Q.pend || [];
+      if (touched) { touched.push(i); }
+      return true;
+    }
+
+    /* 드래그 중 실시간 반영 — 손을 떼기 전에 지나간 칸이 그 자리에서 바로 바뀝니다.
+       보드 전체를 갈아엎지 않고 바뀐 칸의 상태/마크/aria-label만 다시 그리므로
+       .is-pressing(눌림 표시)과 포인터 추적이 그대로 살아 있습니다. */
+    function livePaint(i, mode) {
+      var touched = [], k, changed;
+      var hints = Q.hintCells.length ? Q.hintCells.slice(0) : [];
+      if (hints.length) { Q.hintCells = []; }
+      changed = paintCell(i, mode, touched);
+      if (!changed && !hints.length) { return; }
+      for (k = 0; k < hints.length; k += 1) { touched.push(hints[k]); }
+      for (k = 0; k < touched.length; k += 1) { syncCell(touched[k]); }
+      if (changed) { syncStars(); }
+    }
+
+    /* 지나간 칸의 도비 수 표시·되돌리기 버튼만 다시 맞춥니다(판정·클리어 검사는 손을 뗄 때) */
+    function syncStars() {
+      var N = Q.size * Q.size, i, stars = 0;
+      for (i = 0; i < N; i += 1) { if (Q.marks[i] === 2) { stars += 1; } }
+      Q.stars = stars;
+      setTextPz(el.left, stars + "/" + Q.size);
+      if (el.undo) { el.undo.disabled = Q.over || !Q.hist.length; }
+    }
+
+    /* 드래그를 마무리 — 실시간으로 바뀐 상태는 그대로 두고,
+       변경 전 스냅샷과 비교해 이번 드래그 전체를 되돌리기 1회로 묶습니다.
+       실제로 바뀐 칸이 없으면 스냅샷은 버려 되돌리기에 아무것도 쌓지 않습니다. */
+    function finalizeDrag(d) {
+      var N = Q.size * Q.size, i, frame = null;
+      if (!d || !d.snap) { return; }
+      for (i = 0; i < N; i += 1) {
+        if (Q.marks[i] !== d.snap.marks[i] || Q.autoFlag[i] !== d.snap.autoFlag[i]) {
+          if (!frame) { frame = []; }
+          frame.push({ i: i, m: d.snap.marks[i], a: d.snap.autoFlag[i] });
+        }
+      }
+      Q.pend = null;
+      if (frame) {
+        Q.hist.push(frame);
+        if (Q.hist.length > 400) { Q.hist.shift(); }
+      }
+      refresh();
     }
 
     /* ----- 빠른 두 번(더블탭·더블클릭) = 도비 놓기
@@ -1474,7 +1521,7 @@
       var st = +cell.getAttribute("data-i");
       /* 첫 칸이 X면 "일괄 해제", 그 외(빈칸)면 "일괄 X" — 드래그 방향은 시작 상태로만 정합니다 */
       Q.drag = {
-        x: e.clientX, y: e.clientY, start: st, moved: false, painted: false,
+        x: e.clientX, y: e.clientY, start: st, moved: false, snap: null,
         mode: (Q.marks[st] === 1) ? "erase" : "x"
       };
       setPress(st);
@@ -1486,18 +1533,21 @@
       /* 눌림 표시는 움직임 임계값과 상관없이 포인터를 따라갑니다(작은 흔들림에도 손가락 위치가 보이게) */
       var cur = cellAtPoint(e.clientX, e.clientY);
       setPress(cur);
-      var dx = Math.abs(e.clientX - Q.drag.x), dy = Math.abs(e.clientY - Q.drag.y);
-      if (!Q.drag.moved && dx + dy < 9) {
+      var d = Q.drag;
+      var dx = Math.abs(e.clientX - d.x), dy = Math.abs(e.clientY - d.y);
+      if (!d.moved && dx + dy < 9) {
         /* 손가락이 살짝 흔들린 것과 구분: 아직 탭 후보 상태 */
         return;
       }
-      Q.drag.moved = true;
-      Q.tap = null;   /* 드래그로 넘어가면 두 번 누르기 판정은 취소 */
-      if (!Q.drag.painted) {
-        Q.drag.painted = true;
-        paintCell(Q.drag.start, Q.drag.mode);
+      if (!d.moved) {
+        d.moved = true;
+        Q.tap = null;   /* 드래그로 넘어가면 두 번 누르기 판정은 취소 */
+        /* 이번 드래그 전체를 되돌리기 1회로 묶기 위한 "변경 전" 스냅샷 — 드래그마다 한 번만 */
+        d.snap = { marks: Q.marks.slice(0), autoFlag: Q.autoFlag.slice(0), histLen: Q.hist.length };
       }
-      if (cur >= 0) { paintCell(cur, Q.drag.mode); }
+      /* 드래그로 판정된 그 순간부터, 손을 떼지 않아도 지나간 칸이 바로 바뀝니다 */
+      livePaint(d.start, d.mode);
+      if (cur >= 0) { livePaint(cur, d.mode); }
     });
 
     function endDrag() {
@@ -1505,16 +1555,30 @@
       if (!Q.drag) { return; }
       var d = Q.drag;
       Q.drag = null;
+      /* 같은 칸에서 거의 움직이지 않았으면 지금까지처럼 단일 탭(X 토글)·빠른 두 번(도비) 판정으로 */
       if (!d.moved) { tapAt(d.start); return; }
-      commit();
+      /* 드래그로 이미 칸을 바꿨으니 여기서 다시 토글하지 않고 되돌리기 묶음만 정리합니다 */
+      finalizeDrag(d);
       if (d.mode === "erase") { AudioFX.erase(); } else { AudioFX.mark(); }
     }
 
     board.addEventListener("pointerup", function (e) { bondPointerReset(e); endDrag(); });
-    board.addEventListener("pointercancel", function (e) { bondPointerReset(e); Q.drag = null; clearPress(); });
+    board.addEventListener("pointercancel", function (e) {
+      bondPointerReset(e);
+      var d = Q.drag;
+      Q.drag = null;
+      clearPress();
+      /* 취소여도 이미 화면에 반영된 칸은 그대로 두고 되돌리기만 묶어 둡니다(움직이지 않았으면 아무 일도 없음) */
+      if (d && d.moved) { finalizeDrag(d); }
+    });
     board.addEventListener("pointerleave", function () { if (Q.drag) { clearPress(); } });
     board.addEventListener("lostpointercapture", clearPress);
-    window.addEventListener("blur", function () { if (Q.drag) { Q.drag = null; } clearPress(); });
+    window.addEventListener("blur", function () {
+      var d = Q.drag;
+      Q.drag = null;
+      clearPress();
+      if (d && d.moved) { finalizeDrag(d); }
+    });
 
     function bondPointerReset(e) {
       try { board.releasePointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
