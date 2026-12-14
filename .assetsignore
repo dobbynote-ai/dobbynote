@@ -1,0 +1,6 @@
+# 정적 자산으로 올리지 않는 파일 (Worker 스크립트·배포 설정·빌드 캐시)
+worker.js
+wrangler.toml
+.assetsignore
+.wrangler
+.git

@@ -514,7 +514,7 @@
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
               if (isDead(s)) { return { type: "dead" }; }
-              return { type: "x", action: "x", cells: out, tech: "regions-in-rows", level: 3, reason: "색 구역 " + combo.length + "개가 가로줄 " + combo.length + "개에만 갇혀 있어요. 그 줄의 다른 칸은 지울 수 있어요." };
+              return { type: "x", action: "x", cells: out, k: combo.length, tech: "regions-in-rows", level: 3, reason: "색 구역 " + combo.length + "개가 가로줄 " + combo.length + "개에만 갇혀 있어요. 그 줄의 다른 칸은 지울 수 있어요." };
             }
           }
           if (popcount(cmask) === combo.length) {
@@ -529,7 +529,7 @@
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
               if (isDead(s)) { return { type: "dead" }; }
-              return { type: "x", action: "x", cells: out, tech: "regions-in-cols", level: 3, reason: "색 구역 " + combo.length + "개가 세로줄 " + combo.length + "개에만 갇혀 있어요. 그 줄의 다른 칸은 지울 수 있어요." };
+              return { type: "x", action: "x", cells: out, k: combo.length, tech: "regions-in-cols", level: 3, reason: "색 구역 " + combo.length + "개가 세로줄 " + combo.length + "개에만 갇혀 있어요. 그 줄의 다른 칸은 지울 수 있어요." };
             }
           }
         }
@@ -561,7 +561,7 @@
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
               if (isDead(s)) { return { type: "dead" }; }
-              return { type: "x", action: "x", cells: out, tech: "rows-in-regions", level: 3, reason: "가로줄 " + combo.length + "개가 색 구역 " + combo.length + "개에만 갇혀 있어요. 그 구역의 다른 칸은 지울 수 있어요." };
+              return { type: "x", action: "x", cells: out, k: combo.length, tech: "rows-in-regions", level: 3, reason: "가로줄 " + combo.length + "개가 색 구역 " + combo.length + "개에만 갇혀 있어요. 그 구역의 다른 칸은 지울 수 있어요." };
             }
           }
         }
@@ -591,7 +591,7 @@
             if (out.length) {
               for (k = 0; k < out.length; k += 1) { removeCand(s, out[k]); }
               if (isDead(s)) { return { type: "dead" }; }
-              return { type: "x", action: "x", cells: out, tech: "cols-in-regions", level: 3, reason: "세로줄 " + combo.length + "개가 색 구역 " + combo.length + "개에만 갇혀 있어요. 그 구역의 다른 칸은 지울 수 있어요." };
+              return { type: "x", action: "x", cells: out, k: combo.length, tech: "cols-in-regions", level: 3, reason: "세로줄 " + combo.length + "개가 색 구역 " + combo.length + "개에만 갇혀 있어요. 그 구역의 다른 칸은 지울 수 있어요." };
             }
           }
         }

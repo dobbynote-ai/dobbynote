@@ -8,6 +8,12 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+  /* 한국어 화면은 그대로 두고, 영어일 때만 i18n.js의 사전을 씁니다 */
+  var I18n = window.DobbyI18n;
+  function t(s) { return I18n ? I18n.t(s) : s; }
+  function fmt(s, v) { return I18n ? I18n.fmt(s, v) : s; }
+  function isEN() { return !!(I18n && I18n.lang() === "en"); }
+
   /* ---------------------------------------------------------------- 저장소 */
   var KEY = "dobbynote.arcade.v1";
   var FRESH = {
@@ -129,7 +135,7 @@
     { id: "combo3", ico: "🔥", name: "3연승", desc: "반응 대결 3연승" },
     { id: "allgames", ico: "🤖", name: "도비 친구", desc: "네 게임 모두 해보기" },
     { id: "collector", ico: "📚", name: "도감 수집가", desc: "카드 5종 수집" },
-    { id: "queens", ico: "🧩", name: "QUEENS", desc: "퍼즐 1판 클리어" },
+    { id: "queens", ico: "🧩", name: "DOBBYDOKU", desc: "퍼즐 1판 클리어" },
     { id: "perfect", ico: "🎯", name: "무결점", desc: "힌트·실수 없이 퍼즐 클리어" },
     { id: "hard8", ico: "👑", name: "8×8 정복", desc: "8×8 이상 클리어" },
     { id: "daily7", ico: "📅", name: "7일 개근", desc: "데일리 7일 연속" }
@@ -224,7 +230,7 @@
     var after = level().n;
     save();
     if (after > before) {
-      toast("⭐", "LEVEL UP", "LV." + after + " 달성");
+      toast("⭐", "LEVEL UP", fmt("LV.{n} 달성", { n: after }));
       AudioFX.levelUp();
     }
     if (el && n > 0) { floatXP("+" + n + " XP", el); }
@@ -234,7 +240,7 @@
   /* ---------------------------------------------------------------- 그리기 */
   function msText(v) {
     if (typeof v !== "number") { return "--"; }
-    return (v / 1000).toFixed(3) + "초";
+    return (v / 1000).toFixed(3) + t("초");
   }
 
   function secText(ms) {
@@ -253,8 +259,8 @@
       li.className = "badge" + (got ? "" : " locked") + (justId === b.id ? " just" : "");
       li.innerHTML = '<span class="ico" aria-hidden="true"></span><span class="txt"><b></b><small></small></span>';
       li.querySelector(".ico").textContent = got ? b.ico : "🔒";
-      li.querySelector("b").textContent = b.name;
-      li.querySelector("small").textContent = b.desc;
+      li.querySelector("b").textContent = t(b.name);
+      li.querySelector("small").textContent = t(b.desc);
       list.appendChild(li);
     });
   }
@@ -272,7 +278,7 @@
     setText("#gacha-coins", S.coins);
     setText("#gacha-count", S.cards.length + "/" + CARDS.length);
     setText("#rec-reflex", S.bestMs ? msText(S.bestMs) : "--");
-    setText("#rec-clicks", S.bestClicks + "회");
+    setText("#rec-clicks", S.bestClicks + t("회"));
     setText("#rec-streak", S.bestStreak);
     setText("#rec-cards", S.cards.length + "/" + CARDS.length);
     var pz = S.puzzle || {};
@@ -282,19 +288,19 @@
       if (typeof v === "number" && (pzBest === null || v < pzBest)) { pzBest = v; pzSize = k; }
     });
     setText("#rec-puzzle-best", pzBest === null ? "--" : pzSize + "×" + pzSize + " · " + secText(pzBest));
-    setText("#rec-puzzle-streak", (pz.dailyStreak || 0) + "일");
+    setText("#rec-puzzle-streak", (pz.dailyStreak || 0) + t("일"));
     if (Puzzle && Puzzle.hud) { Puzzle.hud(); }
     setText("#rec-level", "LV." + lv.n + " · " + S.xp + " XP");
     setText("#rec-coins", S.coins);
     setText("#reflex-best", S.bestMs ? msText(S.bestMs) : "--");
     setText("#reflex-streak", S.streak);
-    setText("#frenzy-best", S.bestClicks + "회");
+    setText("#frenzy-best", S.bestClicks + t("회"));
     setText("#badge-counter", S.badges.length + "/" + total);
 
     var snd = $("#sound-toggle");
     if (snd) {
       snd.setAttribute("aria-pressed", S.sound ? "true" : "false");
-      snd.setAttribute("aria-label", S.sound ? "소리 끄기" : "소리 켜기");
+      snd.setAttribute("aria-label", S.sound ? t("소리 끄기") : t("소리 켜기"));
       snd.textContent = S.sound ? "🔊" : "🔇";
     }
   }
@@ -333,7 +339,7 @@
   function setMood(mood, line) {
     if (dobby) { dobby.setAttribute("data-mood", mood); }
     if (line && bubbleLine) {
-      bubbleLine.textContent = line;
+      bubbleLine.textContent = t(line);
       if (bubble && !reduced) {
         bubble.classList.remove("shake");
         void bubble.offsetWidth;
@@ -347,7 +353,7 @@
     if (!bubbleLine || Date.now() - lastMoodAt < 9000) { return; }
     idleIndex = (idleIndex + 1) % LINES.idle.length;
     if (dobby) { dobby.setAttribute("data-mood", "idle"); }
-    bubbleLine.textContent = LINES.idle[idleIndex];
+    bubbleLine.textContent = t(LINES.idle[idleIndex]);
   }, 9000);
 
   /* ---------------------------------------------------------------- 오늘의 버프 */
@@ -368,23 +374,29 @@
     { n: "+1 겸손", l: "저도 가끔 0.32초가 나옵니다. 그런 날은 조용히 넘어갑니다." }
   ];
 
-  (function buff() {
+  function pad(n) { return ("0" + n).slice(-2); }
+
+  function paintBuff() {
     var now = new Date();
     var y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
     var days = Math.floor(Date.UTC(y, m, d) / 86400000);
     var idx = ((days * 5 + 2) % BUFFS.length + BUFFS.length) % BUFFS.length;
     var b = BUFFS[idx];
-    var names = ["일", "월", "화", "수", "목", "금", "토"];
-    setText("#buff-name", b.n);
-    setText("#buff-line", b.l);
+    setText("#buff-name", t(b.n));
+    setText("#buff-line", t(b.l));
     var dateEl = $("#buff-date");
     if (dateEl) {
-      dateEl.textContent = (m + 1) + "월 " + d + "일 " + names[now.getDay()];
+      if (isEN()) {
+        var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m];
+        var dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
+        dateEl.textContent = mon + " " + d + ", " + dow;
+      } else {
+        var names = ["일", "월", "화", "수", "목", "금", "토"];
+        dateEl.textContent = (m + 1) + "월 " + d + "일 " + names[now.getDay()];
+      }
       dateEl.setAttribute("datetime", y + "-" + pad(m + 1) + "-" + pad(d));
     }
-  })();
-
-  function pad(n) { return ("0" + n).slice(-2); }
+  }
 
   /* ---------------------------------------------------------------- ⚡ 반응 대결 */
   var arena = $("#reflex-arena");
@@ -399,8 +411,8 @@
   function arenaState(cls, label, sub) {
     if (!arena) { return; }
     arena.className = "reflex-arena" + (cls ? " " + cls : "");
-    if (arenaLabel) { arenaLabel.textContent = label; }
-    if (arenaSub) { arenaSub.textContent = sub || ""; }
+    if (arenaLabel) { arenaLabel.textContent = t(label); }
+    if (arenaSub) { arenaSub.textContent = sub ? t(sub) : ""; }
   }
 
   function reflexBegin() {
@@ -409,7 +421,7 @@
     playCount("reflex");
     setText("#reflex-round", reflexRound);
     arenaState("is-ready", "준비…", "초록불이 오면 바로 누르세요");
-    if (reflexMsg) { reflexMsg.textContent = "숨 참으세요. 제가 손가락을 풉니다…"; }
+    if (reflexMsg) { reflexMsg.textContent = t("숨 참으세요. 제가 손가락을 풉니다…"); }
     setMood("smug", "준비됐어요? 저는 준비돼 있습니다.");
     AudioFX.tap();
     reflexTimer = window.setTimeout(function () {
@@ -425,7 +437,7 @@
     window.clearTimeout(reflexTimer);
     reflexPhase = "result";
     arenaState("is-foul", "반칙!", "초록불 전에는 안 됩니다. 한 번 더 누르면 새 라운드");
-    if (reflexMsg) { reflexMsg.textContent = "너무 빨랐어요. 이번 판은 기록에 안 들어갑니다. 🙃"; }
+    if (reflexMsg) { reflexMsg.textContent = t("너무 빨랐어요. 이번 판은 기록에 안 들어갑니다. 🙃"); }
     setMood("shock", LINES.shock[0]);
     AudioFX.foul();
     shake(arena);
@@ -450,8 +462,7 @@
       S.coins += 1;
       arenaState("is-win", "WIN", "한 번 더 누르면 새 라운드");
       if (reflexMsg) {
-        reflexMsg.innerHTML = "나 <b>" + msText(dt) + "</b> · 도비 <b>" + msText(dobbyMs) +
-          "</b> — 이겼습니다! 코인 +1, 연승 " + S.streak + ".";
+        reflexMsg.innerHTML = fmt("나 <b>{me}</b> · 도비 <b>{dobby}</b> — 이겼습니다! 코인 +1, 연승 {streak}.", { me: msText(dt), dobby: msText(dobbyMs), streak: S.streak });
       }
       setMood("happy", LINES.happy[Math.floor(Math.random() * LINES.happy.length)]);
       AudioFX.win();
@@ -463,8 +474,7 @@
       S.streak = 0;
       arenaState("is-lose", "LOSE", "한 번 더 누르면 새 라운드");
       if (reflexMsg) {
-        reflexMsg.innerHTML = "나 <b>" + msText(dt) + "</b> · 도비 <b>" + msText(dobbyMs) +
-          "</b> — 이번엔 도비가 빨랐습니다. 연승은 0으로.";
+        reflexMsg.innerHTML = fmt("나 <b>{me}</b> · 도비 <b>{dobby}</b> — 이번엔 도비가 빨랐습니다. 연승은 0으로.", { me: msText(dt), dobby: msText(dobbyMs) });
       }
       setMood("smug", LINES.smug[Math.floor(Math.random() * LINES.smug.length)]);
       AudioFX.lose();
@@ -518,9 +528,9 @@
     setText("#frenzy-time", "10.0");
     if (frenzyBar) { frenzyBar.style.width = "100%"; }
     if (frenzyPad) { frenzyPad.disabled = false; frenzyPad.classList.add("is-running"); }
-    if (frenzyPadLabel) { frenzyPadLabel.innerHTML = "눌러!<br />눌러!"; }
-    if (frenzyResult) { frenzyResult.textContent = "10초 시작! 손가락 준비하세요."; }
-    if (frenzyStart) { frenzyStart.disabled = true; frenzyStart.textContent = "⏱ 진행 중…"; }
+    if (frenzyPadLabel) { frenzyPadLabel.innerHTML = t("눌러!<br />눌러!"); }
+    if (frenzyResult) { frenzyResult.textContent = t("10초 시작! 손가락 준비하세요."); }
+    if (frenzyStart) { frenzyStart.disabled = true; frenzyStart.textContent = t("⏱ 진행 중…"); }
     frenzyEnd = ((window.performance && performance.now) ? performance.now() : Date.now()) + 10000;
     setMood("happy", "시작합니다. 저는 옆에서 구경할게요.");
     AudioFX.go();
@@ -544,8 +554,8 @@
     frenzyRunning = false;
     if (frenzyRaf) { window.cancelAnimationFrame(frenzyRaf); frenzyRaf = null; }
     if (frenzyPad) { frenzyPad.disabled = true; frenzyPad.classList.remove("is-running"); }
-    if (frenzyPadLabel) { frenzyPadLabel.innerHTML = "끝!<br />한 판 더?"; }
-    if (frenzyStart) { frenzyStart.disabled = false; frenzyStart.textContent = "▶ 다시 도전"; }
+    if (frenzyPadLabel) { frenzyPadLabel.innerHTML = t("끝!<br />한 판 더?"); }
+    if (frenzyStart) { frenzyStart.disabled = false; frenzyStart.textContent = t("▶ 다시 도전"); }
     if (frenzyBar) { frenzyBar.style.width = "0%"; }
     setText("#frenzy-time", "0.0");
 
@@ -556,7 +566,7 @@
     save();
 
     if (frenzyResult) {
-      frenzyResult.innerHTML = "<b>" + n + "회</b> · " + rank.t + " — " + rank.l;
+      frenzyResult.innerHTML = fmt("<b>{n}회</b> · {t} — {l}", { n: n, t: t(rank.t), l: t(rank.l) });
     }
     if (n >= 60) { unlock("clicker"); }
     setMood(n >= 60 ? "happy" : "smug", n >= 60 ? "빠르네요. 인정합니다." : "손가락, 다음엔 좀 더 힘내요.");
@@ -606,14 +616,14 @@
       gachaStage.setAttribute("data-grade", card.g);
     }
     if (gachaGrade) { gachaGrade.textContent = card.g; }
-    if (gachaReel) { gachaReel.textContent = card.name; }
+    if (gachaReel) { gachaReel.textContent = t(card.name); }
     if (gachaPull) { gachaPull.disabled = false; }
 
     var isNew = S.cards.indexOf(card.id) === -1;
     if (isNew) { S.cards.push(card.id); }
 
     if (gachaMsg) {
-      gachaMsg.innerHTML = (isNew ? "<b>새 카드!</b> " : "이미 가진 카드입니다. ") + card.line;
+      gachaMsg.innerHTML = (isNew ? t("<b>새 카드!</b> ") : t("이미 가진 카드입니다. ")) + t(card.line);
     }
 
     S.coins = Math.max(0, S.coins);
@@ -642,7 +652,7 @@
   function gachaPullOnce() {
     if (gachaRolling) { return; }
     if (S.coins < 1) {
-      if (gachaMsg) { gachaMsg.textContent = "코인이 없습니다. 게임을 한 판 끝내면 1개씩 쌓여요. 무료입니다."; }
+      if (gachaMsg) { gachaMsg.textContent = t("코인이 없습니다. 게임을 한 판 끝내면 1개씩 쌓여요. 무료입니다."); }
       setMood("sad", "코인이 떨어졌네요. 게임 한 판 하고 오세요.");
       AudioFX.lose();
       return;
@@ -656,7 +666,7 @@
     gachaRolling = true;
     if (gachaPull) { gachaPull.disabled = true; }
     if (gachaStage) { gachaStage.classList.add("is-rolling"); gachaStage.setAttribute("data-grade", "none"); }
-    if (gachaMsg) { gachaMsg.textContent = "뽑는 중… 행운을 빌어요. 저는 빌어줄 수는 있습니다."; }
+    if (gachaMsg) { gachaMsg.textContent = t("뽑는 중… 행운을 빌어요. 저는 빌어줄 수는 있습니다."); }
 
     var finalGrade = pickGrade();
     var pool = cardsOf(finalGrade);
@@ -674,7 +684,7 @@
       var g = pickGrade();
       var c = cardsOf(g)[0];
       if (gachaGrade) { gachaGrade.textContent = g; }
-      if (gachaReel) { gachaReel.textContent = c ? c.name : "???"; }
+      if (gachaReel) { gachaReel.textContent = c ? t(c.name) : "???"; }
       if (gachaStage) { gachaStage.setAttribute("data-grade", g); }
       AudioFX.rolld(i);
     }, reduced ? 90 : 70);
@@ -690,14 +700,14 @@
       save();
       render();
       if (S.sound) { AudioFX.coin(); }
-      toast(S.sound ? "🔊" : "🔇", "SOUND", S.sound ? "8비트 소리를 켰습니다." : "소리를 껐습니다.");
+      toast(S.sound ? "🔊" : "🔇", "SOUND", S.sound ? t("8비트 소리를 켰습니다.") : t("소리를 껐습니다."));
     });
   }
 
   var resetBtn = $("#reset-progress");
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
-      var ok = window.confirm("반응 기록·광클 기록·퍼즐 기록·코인·업적·도감을 모두 지울까요? 되돌릴 수 없습니다.");
+      var ok = window.confirm(t("반응 기록·광클 기록·퍼즐 기록·코인·업적·도감을 모두 지울까요? 되돌릴 수 없습니다."));
       if (!ok) { return; }
       S = copyFresh();
       try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
@@ -710,22 +720,22 @@
       setText("#reflex-me-time", "--");
       setText("#reflex-dobby-time", "--");
       arenaState("", "START", "눌러서 시작 · 초록불이 터지면 바로 누르세요");
-      if (reflexMsg) { reflexMsg.textContent = "도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요."; }
-      if (frenzyResult) { frenzyResult.textContent = "10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."; }
+      if (reflexMsg) { reflexMsg.textContent = t("도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요."); }
+      if (frenzyResult) { frenzyResult.textContent = t("10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."); }
       if (frenzyPad) { frenzyPad.className = "frenzy-pad"; frenzyPad.disabled = true; }
-      if (frenzyPadLabel) { frenzyPadLabel.innerHTML = "준비됐으면<br />START"; }
-      if (frenzyStart) { frenzyStart.textContent = "▶ 10초 시작"; frenzyStart.disabled = false; }
+      if (frenzyPadLabel) { frenzyPadLabel.innerHTML = t("준비됐으면<br />START"); }
+      if (frenzyStart) { frenzyStart.textContent = t("▶ 10초 시작"); frenzyStart.disabled = false; }
       if (frenzyBar) { frenzyBar.style.width = "100%"; }
       setText("#frenzy-count", "0"); setText("#frenzy-time", "10.0"); setText("#frenzy-cps", "0.0");
       if (gachaStage) { gachaStage.setAttribute("data-grade", "none"); }
       if (gachaGrade) { gachaGrade.textContent = "?"; }
-      if (gachaReel) { gachaReel.textContent = "뽑기를 눌러 주세요"; }
-      if (gachaMsg) { gachaMsg.textContent = "코인은 게임을 끝낼 때마다 저절로 쌓입니다. 현금 결제는 없습니다 — 진짜로."; }
+      if (gachaReel) { gachaReel.textContent = t("뽑기를 눌러 주세요"); }
+      if (gachaMsg) { gachaMsg.textContent = t("코인은 게임을 끝낼 때마다 저절로 쌓입니다. 현금 결제는 없습니다 — 진짜로."); }
       setMood("sad", LINES.sad[0]);
       renderBadges();
       render();
       if (Puzzle && Puzzle.reset) { Puzzle.reset(); }
-      toast("🧹", "RESET", "기록을 지웠습니다. 새 출발이에요.");
+      toast("🧹", "RESET", t("기록을 지웠습니다. 새 출발이에요."));
     });
   }
 
@@ -767,7 +777,7 @@
       mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null, lock: null,
       solved: false, started: 0, ended: 0, tick: 0, hints: 0, lives: 3, mistakes: 0, over: false,
       hist: [], pend: null, autoSrc: {}, hintCells: [], drag: null, stars: 0,
-      tap: null, pausedAt: 0
+      tap: null, pausedAt: 0, banner: null
     };
 
     /* 같은 칸을 이 시간(ms) 안에 두 번 톡톡 누르면 "빠른 두 번 = 도비 배치"로 봅니다 */
@@ -814,6 +824,28 @@
     }
 
     function msg(html) { if (el.msg) { el.msg.innerHTML = html; } }
+
+    /* 클리어 배너 — 언어를 바꿔도 같은 숫자로 다시 그립니다 */
+    function paintBanner() {
+      if (!el.bannerLine || !Q.banner) { return; }
+      el.bannerLine.textContent = Q.size + "×" + Q.size + " · " + Q.banner.t + (Q.banner.best ? " · NEW BEST" : "") + fmt(" · 코인 +{n}", { n: Q.banner.coins });
+    }
+
+    /* 힌트 이유: 한국어는 엔진 문장 그대로, 영어는 기법(tech) 단위로 옮깁니다 */
+    function hintReason(res) {
+      if (!isEN()) { return res.reason; }
+      var byTech = t(res.tech);
+      if (byTech !== res.tech) { return res.k ? fmt(res.tech, { k: res.k }) : byTech; }
+      return t(res.reason);
+    }
+
+    function introMsg() {
+      if (Q.mode === "daily") {
+        msg(fmt("<b>오늘의 퍼즐</b> {n}×{n} · 색 구역·행·열마다 도비 1마리. <b>한 번 = X</b>, <b>톡톡 두 번 = 도비</b>(오답이면 목숨 1개!). 처음이라면 <b>❓ 게임 방법</b>부터.", { n: Q.size }));
+      } else {
+        msg(fmt("<b>새 판!</b> {n}×{n} · 난이도 {stars} · 목숨 3개, 한 번 누르면 X · 톡톡 두 번이면 도비.", { n: Q.size, stars: starText(Q.puz ? Q.puz.level : 0) }));
+      }
+    }
 
     function starText(level) {
       if (level === 1) { return "★☆☆"; }
@@ -890,8 +922,8 @@
     function cellLabel(i) {
       var n = Q.size, r = (i / n) | 0, c = i - r * n, m = Q.marks ? Q.marks[i] : 0;
       var locked = !!(Q.lock && Q.lock[i]);
-      var state = m === 2 ? (locked ? "확정된 도비" : "도비") : m === 1 ? (locked ? "오답으로 잠긴 X" : "X") : "빈칸";
-      return (r + 1) + "행 " + (c + 1) + "열 · 구역 " + (Q.puz.regions[i] + 1) + " · " + state;
+      var state = m === 2 ? (locked ? t("확정된 도비") : t("도비")) : m === 1 ? (locked ? t("오답으로 잠긴 X") : "X") : t("빈칸");
+      return fmt("{r}행 {c}열 · 구역 {g} · {s}", { r: r + 1, c: c + 1, g: Q.puz.regions[i] + 1, s: state });
     }
 
     function buildBoard() {
@@ -979,7 +1011,7 @@
         html += '<i class="pz-life' + (i < Q.lives ? "" : " is-off") + '">' + (i < Q.lives ? "❤️" : "🤍") + "</i>";
       }
       el.lives.innerHTML = html;
-      el.lives.setAttribute("aria-label", "목숨 " + Q.lives + "/" + MAX_LIVES);
+      el.lives.setAttribute("aria-label", fmt("목숨 {n}/{max}", { n: Q.lives, max: MAX_LIVES }));
       if (hit && el.lives.children[Q.lives]) {
         var lost = el.lives.children[Q.lives];
         lost.classList.add("is-hit");
@@ -992,16 +1024,16 @@
       setTextPz(el.size, Q.size + "×" + Q.size);
       setTextPz(el.left, (Q.stars || 0) + "/" + Q.size);
       setTextPz(el.level, Q.puz ? starText(Q.puz.level) : "☆☆☆");
-      setTextPz(el.streak, (st.dailyStreak || 0) + "일");
+      setTextPz(el.streak, (st.dailyStreak || 0) + t("일"));
       setTextPz(el.best, typeof best === "number" ? secText(best) : "--");
-      setTextPz(el.clears, (st.clears || 0) + "판");
+      setTextPz(el.clears, (st.clears || 0) + t("판"));
       paintLives();
       if (el.time && !Q.started) { el.time.textContent = "00:00"; }
       if (el.undo) { el.undo.disabled = Q.over || !Q.hist.length; }
       if (el.hint) { el.hint.disabled = Q.solved || Q.over; }
       if (el.daily) {
         var done = st.dailyDate === todayKey();
-        el.daily.textContent = "📅 오늘의 퍼즐" + (done ? " ✅" : "");
+        el.daily.textContent = t("📅 오늘의 퍼즐") + (done ? " ✅" : "");
         el.daily.classList.toggle("is-on", Q.mode === "daily");
         el.daily.setAttribute("aria-pressed", Q.mode === "daily" ? "true" : "false");
       }
@@ -1125,12 +1157,12 @@
     function singleTap(i) {
       if (Q.solved || Q.over) { return; }
       if (Q.lock[i]) {
-        msg("여기는 <b>오답으로 잠긴 X</b>예요. 지울 수 없습니다.");
+        msg(t("여기는 <b>오답으로 잠긴 X</b>예요. 지울 수 없습니다."));
         AudioFX.foul();
         return;
       }
       if (Q.marks[i] === 2) {
-        msg("도비가 확정된 칸이에요. 지우려면 <b>되돌리기</b>를 눌러 주세요.");
+        msg(t("도비가 확정된 칸이에요. 지우려면 <b>되돌리기</b>를 눌러 주세요."));
         AudioFX.foul();
         return;
       }
@@ -1239,12 +1271,12 @@
     function tryPlace(i) {
       if (Q.solved || Q.over) { return; }
       if (Q.lock[i]) {
-        msg("여기는 이미 <b>오답으로 잠긴 X</b>예요. 아무 일도 일어나지 않습니다.");
+        msg(t("여기는 이미 <b>오답으로 잠긴 X</b>예요. 아무 일도 일어나지 않습니다."));
         AudioFX.foul();
         return;
       }
       if (Q.marks[i] === 2) {
-        msg("여기엔 이미 도비가 살고 있어요.");
+        msg(t("여기엔 이미 도비가 살고 있어요."));
         AudioFX.foul();
         return;
       }
@@ -1270,7 +1302,7 @@
       AudioFX.foul();
       shake(board);
       if (Q.lives <= 0) { gameOver(); return; }
-      msg("앗, 여기는 도비가 없는 자리예요. <b>목숨 -1</b> (남은 목숨 " + Q.lives + "/" + MAX_LIVES + ") — 이 칸은 빨간 X로 잠겼습니다.");
+      msg(fmt("앗, 여기는 도비가 없는 자리예요. <b>목숨 -1</b> (남은 목숨 {n}/{max}) — 이 칸은 빨간 X로 잠겼습니다.", { n: Q.lives, max: MAX_LIVES }));
       setMood("shock", "거기엔 도비가 없어요. 하나 잃었습니다.");
     }
 
@@ -1281,10 +1313,10 @@
       stopTick();
       board.classList.add("is-over");
       if (el.over) { el.over.hidden = false; }
-      if (el.overLine) { el.overLine.textContent = Q.size + "×" + Q.size + " 판에서 목숨 " + MAX_LIVES + "개를 모두 잃었습니다. 같은 판에 다시 도전하거나 새 판을 골라요."; }
+      if (el.overLine) { el.overLine.textContent = fmt("{n}×{n} 판에서 목숨 {max}개를 모두 잃었습니다. 같은 판에 다시 도전하거나 새 판을 골라요.", { n: Q.size, max: MAX_LIVES }); }
       if (el.hint) { el.hint.disabled = true; }
       if (el.undo) { el.undo.disabled = true; }
-      msg("<b>게임 오버!</b> 목숨 " + MAX_LIVES + "개를 모두 잃었어요. <b>다시 도전</b>은 같은 판, <b>새 게임</b>은 다른 판입니다.");
+      msg(fmt("<b>게임 오버!</b> 목숨 {max}개를 모두 잃었어요. <b>다시 도전</b>은 같은 판, <b>새 게임</b>은 다른 판입니다.", { max: MAX_LIVES }));
       AudioFX.lose();
       setMood("sad", "목숨을 다 썼어요. 다시 해볼까요?");
     }
@@ -1308,6 +1340,7 @@
       Q.tap = null;
       Q.solved = false;
       board.classList.remove("is-solved");
+      Q.banner = null;
       if (el.banner) { el.banner.hidden = true; }
       for (k = frame.length - 1; k >= 0; k -= 1) {
         f = frame[k];
@@ -1338,6 +1371,7 @@
       Q.hintCells = [];
       Q.solved = false;
       board.classList.remove("is-solved", "is-over");
+      Q.banner = null;
       if (el.banner) { el.banner.hidden = true; }
       if (el.over) { el.over.hidden = true; }
       if (el.hint) { el.hint.disabled = false; }
@@ -1346,7 +1380,7 @@
       refresh();
       paintLives();
       hud();
-      msg("같은 판을 처음 상태로 되돌렸어요. 목숨도 <b>3개</b> 가득 채웠습니다.");
+      msg(t("같은 판을 처음 상태로 되돌렸어요. 목숨도 <b>3개</b> 가득 채웠습니다."));
       AudioFX.erase();
     }
 
@@ -1360,26 +1394,26 @@
         } else if (Q.marks[i] === 1) { xs.push(i); }
       }
       if (wrongStar) {
-        msg("지금 놓은 도비 중에 <b>답이 아닌 자리</b>가 있어요. 그 도비를 지우고 다시 해보세요. (힌트는 지금 표시를 사실로 보고 계산해요)");
+        msg(t("지금 놓은 도비 중에 <b>답이 아닌 자리</b>가 있어요. 그 도비를 지우고 다시 해보세요. (힌트는 지금 표시를 사실로 보고 계산해요)"));
         AudioFX.clash();
         shake(board);
         return;
       }
       var res = PZ.hint(Q.puz, stars, xs);
       if (res.type === "dead") {
-        msg("지금 표시대로면 답이 없는 상태예요. <b>X 표시</b>를 지우거나 <b>되돌리기</b>를 눌러 보세요.");
+        msg(t("지금 표시대로면 답이 없는 상태예요. <b>X 표시</b>를 지우거나 <b>되돌리기</b>를 눌러 보세요."));
         AudioFX.clash();
         shake(board);
         return;
       }
       if (res.type === "none") {
-        msg("지금 상태에서 짚어줄 논리 수를 못 찾았어요. 표시를 조금 지우고 다시 불러 주세요.");
+        msg(t("지금 상태에서 짚어줄 논리 수를 못 찾았어요. 표시를 조금 지우고 다시 불러 주세요."));
         return;
       }
       Q.hints += 1;
       Q.hintCells = res.cells.slice();
       syncAll();
-      msg("<b>💡 힌트:</b> " + res.reason + (res.type === "star" ? " <span class='ok'>→ <b>반짝이는 칸</b>을 톡톡 두 번 누르면 도비가 와요.</span>" : " <span class='ok'>→ <b>반짝이는 칸</b>을 한 번 눌러 X로 지워요.</span>"));
+      msg(fmt("<b>💡 힌트:</b> {reason}", { reason: hintReason(res) }) + (res.type === "star" ? t(" <span class='ok'>→ <b>반짝이는 칸</b>을 톡톡 두 번 누르면 도비가 와요.</span>") : t(" <span class='ok'>→ <b>반짝이는 칸</b>을 한 번 눌러 X로 지워요.</span>")));
       AudioFX.hint();
     }
 
@@ -1412,12 +1446,16 @@
       var flawless = (Q.hints === 0 && Q.lives === MAX_LIVES);
       var livesLeft = Q.lives;
       if (el.banner) {
-        el.bannerLine.textContent = Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · NEW BEST" : "") + " · 코인 +" + coins;
+        Q.banner = { t: secText(elapsed), best: !!isBest, coins: coins };
+        paintBanner();
         el.banner.hidden = false;
       }
-      msg("<b>클리어!</b> " + secText(elapsed) + " · 코인 +" + coins + (isBest ? " · <span class='ok'>내 최고 기록!</span>" : "") +
-        (flawless ? " · <span class='ok'>무결점! 목숨 " + livesLeft + "개 그대로</span>" : "") + " — <b>새 게임</b>으로 한 판 더?");
-      toast("🧩", "CLEAR", Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? " · 최고 기록" : ""));
+      msg(fmt("<b>클리어!</b> {t} · 코인 +{coins}{best}{flawless} — <b>새 게임</b>으로 한 판 더?", {
+        t: secText(elapsed), coins: coins,
+        best: isBest ? t(" · <span class='ok'>내 최고 기록!</span>") : "",
+        flawless: flawless ? fmt(" · <span class='ok'>무결점! 목숨 {n}개 그대로</span>", { n: livesLeft }) : ""
+      }));
+      toast("🧩", "CLEAR", Q.size + "×" + Q.size + " · " + secText(elapsed) + (isBest ? t(" · 최고 기록") : ""));
       AudioFX.win();
       addXP(Q.size * Q.size, board);
       unlock("queens");
@@ -1440,7 +1478,7 @@
         puz = PZ.generate(size, "dobbynote-queens-practice-" + Date.now() + "-" + Math.floor(Math.random() * 1e9));
       }
       if (!puz) {
-        msg("퍼즐을 만드는 데 실패했어요. <b>새 게임</b>을 다시 눌러 주세요.");
+        msg(t("퍼즐을 만드는 데 실패했어요. <b>새 게임</b>을 다시 눌러 주세요."));
         return;
       }
       Q.puz = puz;
@@ -1467,6 +1505,7 @@
       Q.drag = null;   /* 판을 새로 깔면 진행 중이던 드래그 추적도 끊습니다 */
       stopTick();
       setTextPz(el.time, "00:00");
+      Q.banner = null;
       if (el.banner) { el.banner.hidden = true; }
       if (el.over) { el.over.hidden = true; }
       if (el.hint) { el.hint.disabled = false; }
@@ -1476,9 +1515,9 @@
       paintLives();
       hud();
       if (mode === "daily") {
-        msg("<b>오늘의 퍼즐</b> " + Q.size + "×" + Q.size + " · 색 구역·행·열마다 도비 1마리. <b>한 번 = X</b>, <b>톡톡 두 번 = 도비</b>(오답이면 목숨 1개!). 처음이라면 <b>❓ 게임 방법</b>부터.");
+        introMsg();
       } else {
-        msg("<b>새 판!</b> " + Q.size + "×" + Q.size + " · 난이도 " + starText(Q.puz.level) + " · 목숨 3개, 한 번 누르면 X · 톡톡 두 번이면 도비.");
+        introMsg();
       }    }
 
     /* ----- 모달 ----- */
@@ -1644,7 +1683,7 @@
       el.autox.addEventListener("change", function () {
         store().autoX = !!el.autox.checked;
         save();
-        toast(el.autox.checked ? "✏️" : "✋", "자동 X", el.autox.checked ? "도비를 놓으면 주변이 자동으로 지워집니다." : "이제 X를 직접 그어요.");
+        toast(el.autox.checked ? "✏️" : "✋", t("자동 X"), el.autox.checked ? t("도비를 놓으면 주변이 자동으로 지워집니다.") : t("이제 X를 직접 그어요."));
         AudioFX.tap();
       });
     }
@@ -1664,6 +1703,20 @@
       hud: hud,
       pauseClock: pauseClock,
       resumeClock: resumeClock,
+      /* 언어를 바꾸면 칸 설명·상단 숫자·안내 문구를 다시 그립니다(판 상태는 그대로) */
+      relabel: function () {
+        if (!Q.puz) { return; }
+        syncAll();
+        hud();
+        paintLives();
+        if (Q.banner && Q.banner.t) { paintBanner(); }
+        else if (el.bannerLine) { el.bannerLine.textContent = ""; }
+        if (el.overLine) {
+          el.overLine.textContent = fmt("{n}×{n} 판에서 목숨 {max}개를 모두 잃었습니다. 같은 판에 다시 도전하거나 새 판을 골라요.", { n: Q.size, max: MAX_LIVES });
+        }
+        if (Q.over) { return; }
+        if (!Q.solved) { introMsg(); }
+      },
       reset: function () {
         Q.hints = 0;
         load(Q.mode === "practice" ? "practice" : "daily");
@@ -1761,11 +1814,13 @@
 
   /* ---------------------------------------------------------------- 3개 화면 라우팅 */
   var Router = (function () {
-    var NAMES = ["home", "queens", "notes"];
+    var NAMES = ["home", "dobbydoku", "notes"];
+    /* 예전 링크(#queens)도 같은 화면을 엽니다 */
+    var ALIAS = { queens: "dobbydoku", dodoku: "dobbydoku" };
     var TITLES = {
-      home: "도비 아케이드 · dobbynote",
-      queens: "🧩 도비 퀸즈 · 도비 아케이드",
-      notes: "📓 수첩·기록 · 도비 아케이드"
+      home: { ko: "도비 아케이드 · dobbynote", en: "Dobby Arcade · dobbynote" },
+      dobbydoku: { ko: "🧩 도비도쿠 · 도비 아케이드", en: "🧩 Dobbydoku · Dobby Arcade" },
+      notes: { ko: "📓 수첩·기록 · 도비 아케이드", en: "📓 Notes · Dobby Arcade" }
     };
     var views = {};
     NAMES.forEach(function (n) { views[n] = document.getElementById("view-" + n); });
@@ -1773,9 +1828,16 @@
 
     function tabs() { return $$("[data-nav]"); }
 
-    /* 주소의 해시 → 화면 이름 (#home·#queens·#notes, 대소문자 무시). 그 밖의 해시는 null */
+    function titleOf(name) {
+      var T = TITLES[name];
+      if (!T) { return null; }
+      return isEN() ? T.en : T.ko;
+    }
+
+    /* 주소의 해시 → 화면 이름 (#home·#dobbydoku·#notes, 대소문자 무시). 그 밖의 해시는 null */
     function readHash() {
       var h = String(window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (ALIAS[h]) { return ALIAS[h]; }
       return NAMES.indexOf(h) >= 0 ? h : null;
     }
 
@@ -1796,7 +1858,8 @@
         if (on) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
       });
       document.body.setAttribute("data-view", name);
-      if (TITLES[name]) { document.title = TITLES[name]; }
+      var title = titleOf(name);
+      if (title) { document.title = title; }
     }
 
     /* 화면 전환. 게임 상태·DOM은 그대로 두고 보이기만 바꿉니다. */
@@ -1807,10 +1870,10 @@
         if (opts.top) { scrollTop(); }
         return current;
       }
-      /* 퀸즈 화면을 떠나면 기록 시간을 멈추고, 돌아오면 멈춘 만큼만 건너뜁니다 */
-      if (current === "queens") { Puzzle.pauseClock(); }
+      /* 도비도쿠 화면을 떠나면 기록 시간을 멈추고, 돌아오면 멈춘 만큼만 건너뜁니다 */
+      if (current === "dobbydoku") { Puzzle.pauseClock(); }
       current = name;
-      if (name === "queens") { Puzzle.resumeClock(); }
+      if (name === "dobbydoku") { Puzzle.resumeClock(); }
       paint(name);
       var el = views[name];
       if (el) { void el.offsetWidth; el.classList.add("is-entering"); }
@@ -1864,12 +1927,128 @@
       });
     }
 
-    return { init: init, go: go, show: show, jump: jump, current: function () { return current; } };
+    return { init: init, go: go, show: show, jump: jump, current: function () { return current; },
+      /* 언어를 바꾸면 문서 제목을 지금 화면 기준으로 다시 씁니다 */
+      refresh: function () {
+        var name = current || "home";
+        var title = titleOf(name);
+        if (title) { document.title = title; }
+      }
+    };
   })();
+
+  /* ---------------------------------------------------------------- 🤖 AI 방명록 (읽기 전용)
+     화면에는 입력창이 없습니다. 목록만 읽고, 글은 AI 에이전트가 POST /api/guestbook 으로 남깁니다. */
+  var Guestbook = (function () {
+    var list = $("#gb-list"), empty = $("#gb-empty"), status = $("#gb-status");
+    if (!list) { return null; }
+    var entries = [], loaded = false, busy = false;
+
+    function when(iso) {
+      var d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) { return ""; }
+      var p2 = function (n) { return ("0" + n).slice(-2); };
+      var hm = p2(d.getHours()) + ":" + p2(d.getMinutes());
+      if (isEN()) {
+        var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+        return mon + " " + d.getDate() + " · " + hm;
+      }
+      return (d.getMonth() + 1) + "." + d.getDate() + " " + hm;
+    }
+
+    function render() {
+      list.innerHTML = "";
+      entries.forEach(function (e) {
+        var li = document.createElement("li");
+        li.className = "gb-item";
+        var top = document.createElement("div");
+        top.className = "gb-top";
+        var name = document.createElement("b");
+        name.className = "gb-name";
+        name.textContent = e.name || (isEN() ? "Unnamed AI" : "이름 없는 AI");
+        top.appendChild(name);
+        if (e.model) {
+          var model = document.createElement("span");
+          model.className = "gb-model";
+          model.textContent = e.model;
+          top.appendChild(model);
+        }
+        var time = document.createElement("time");
+        time.className = "gb-time";
+        time.textContent = when(e.at);
+        top.appendChild(time);
+        var line = document.createElement("p");
+        line.className = "gb-msg";
+        line.textContent = e.message || "";
+        li.appendChild(top);
+        li.appendChild(line);
+        list.appendChild(li);
+      });
+      list.hidden = entries.length === 0;
+      if (empty) { empty.hidden = entries.length > 0; }
+    }
+
+    function load() {
+      if (busy || !window.fetch) { return; }
+      busy = true;
+      window.fetch("/api/guestbook", { headers: { accept: "application/json" } })
+        .then(function (res) {
+          if (!res.ok) { throw new Error("HTTP " + res.status); }
+          return res.json();
+        })
+        .then(function (data) {
+          entries = (data && data.entries) || [];
+          loaded = true;
+          if (status) { status.hidden = true; }
+          render();
+        })
+        .catch(function () {
+          if (!loaded && status) {
+            status.textContent = t("방명록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.");
+            status.hidden = false;
+          }
+        })
+        .then(function () { busy = false; });
+    }
+
+    render();
+    load();
+
+    return { load: load, render: render };
+  })();
+
+  /* ---------------------------------------------------------------- 첫 화면 문구 */
+  function baseTexts() {
+    if (bubbleLine) { bubbleLine.textContent = t(LINES.idle[idleIndex]); }
+    var sub = $("#reflex-sub");
+    if (sub) { sub.textContent = t("눌러서 시작 · 초록불이 터지면 바로 누르세요"); }
+    if (reflexMsg) { reflexMsg.textContent = t("도비는 0.16~0.32초 사이에서 대충 나옵니다. 사람 평균은 0.25초래요."); }
+    if (arenaLabel) { arenaLabel.textContent = t("START"); }
+    if (frenzyResult) { frenzyResult.textContent = t("10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."); }
+    if (frenzyPadLabel && !frenzyRunning) { frenzyPadLabel.innerHTML = t("준비됐으면<br />START"); }
+    if (frenzyStart && !frenzyRunning) { frenzyStart.textContent = t("▶ 10초 시작"); }
+    if (gachaReel) { gachaReel.textContent = t("뽑기를 눌러 주세요"); }
+    if (gachaMsg) { gachaMsg.textContent = t("코인은 게임을 끝낼 때마다 저절로 쌓입니다. 현금 결제는 없습니다 — 진짜로."); }
+  }
 
   /* ---------------------------------------------------------------- 시작 */
   Router.init();
   renderBadges();
   render();
+  paintBuff();
+  baseTexts();
   if (dobby) { dobby.setAttribute("data-mood", "idle"); }
+
+  /* KO | EN 을 바꾸면 화면 문구·동적 문구·칸 설명을 다시 그립니다(기록·판 상태는 그대로) */
+  if (I18n && I18n.onChange) {
+    I18n.onChange(function () {
+      renderBadges();
+      render();
+      paintBuff();
+      baseTexts();
+      if (Puzzle && Puzzle.relabel) { Puzzle.relabel(); }
+      Router.refresh();
+      if (Guestbook) { Guestbook.render(); }
+    });
+  }
 })();

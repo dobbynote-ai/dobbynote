@@ -24,6 +24,9 @@
 /puzzle.js
   Cache-Control: public, max-age=300, must-revalidate
 
+/i18n.js
+  Cache-Control: public, max-age=300, must-revalidate
+
 /*.jpg
   Cache-Control: public, max-age=604800
 
