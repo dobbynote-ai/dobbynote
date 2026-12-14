@@ -735,9 +735,33 @@
     var board = $("#pz-board");
     if (!PZ || !board) { return null; }
 
-    var COLORS = ["#ff2e88", "#ff7b3d", "#ffd60a", "#b6ff2e", "#2ee6a1", "#00e0ff", "#3d7bff", "#8b5cf6", "#ff9ecb", "#c9a227", "#7fe0b0", "#6a5acd"];
+    /* 햄도쿠처럼 맑고 선명한 12색 — 어두운 반투명이 아니라 불투명 솔리드로 칠합니다 */
+    var COLORS = [
+      "#B39DFF", "#6EB8FF", "#B4E05C", "#FFCE4A",
+      "#FF8FA3", "#4FCFAE", "#FFA855", "#7A86F0",
+      "#FF7FD0", "#6E9E2E", "#3DC4DC", "#FFC49B"
+    ];
     var POOL = [6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 10, 11, 12];
-    var SPRITE = [".D.....D.", ".DPPPPPD.", ".PPPPPPP.", "DPPPPPPPD", "DPDDPDDPD", "DPPPPPPPD", ".PPPPPPP.", ".PPPPPPP.", "..DDDDD.."];
+    /* 도비 얼굴 마크 — 둥근 핑크 얼굴 + 귀 + 반짝이는 눈 + 미소 (흰 테두리로 어떤 타일에서도 또렷) */
+    var FACE_SVG =
+      '<symbol id="dobby-face" viewBox="0 0 32 32">' +
+        '<g fill="#ff5fa2" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">' +
+          '<ellipse cx="6.6" cy="7.6" rx="3.8" ry="5.1" transform="rotate(-24 6.6 7.6)"/>' +
+          '<ellipse cx="25.4" cy="7.6" rx="3.8" ry="5.1" transform="rotate(24 25.4 7.6)"/>' +
+          '<circle cx="16" cy="17" r="11"/>' +
+        '</g>' +
+        '<ellipse cx="6.6" cy="8.0" rx="1.7" ry="2.6" transform="rotate(-24 6.6 8.0)" fill="#ff9fc8"/>' +
+        '<ellipse cx="25.4" cy="8.0" rx="1.7" ry="2.6" transform="rotate(24 25.4 8.0)" fill="#ff9fc8"/>' +
+        '<ellipse cx="10.1" cy="21.3" rx="2.7" ry="1.8" fill="#ff7fb0" opacity=".8"/>' +
+        '<ellipse cx="21.9" cy="21.3" rx="2.7" ry="1.8" fill="#ff7fb0" opacity=".8"/>' +
+        '<ellipse cx="11.9" cy="16.6" rx="2.75" ry="3.4" fill="#2b0a18"/>' +
+        '<ellipse cx="20.1" cy="16.6" rx="2.75" ry="3.4" fill="#2b0a18"/>' +
+        '<circle cx="12.9" cy="15.2" r="1.05" fill="#ffffff"/>' +
+        '<circle cx="21.1" cy="15.2" r="1.05" fill="#ffffff"/>' +
+        '<circle cx="11.2" cy="18.2" r=".85" fill="#6ea8ff"/>' +
+        '<circle cx="19.4" cy="18.2" r=".85" fill="#6ea8ff"/>' +
+        '<path d="M13.5 22.2c1.4 1.6 3.6 1.6 5 0" fill="none" stroke="#2b0a18" stroke-width="1.6" stroke-linecap="round"/>' +
+      '</symbol>';
 
     var Q = {
       mode: "daily", size: 7, puz: null, marks: null, autoFlag: null, bad: null,
@@ -791,9 +815,9 @@
       return "☆☆☆";
     }
 
-    /* ----- 도비 픽셀 마크 ----- */
+    /* ----- 도비 얼굴 마크 ----- */
     function buildSprite() {
-      if (document.getElementById("dobby-mark")) { return; }
+      if (document.getElementById("dobby-face")) { return; }
       var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("width", "0");
@@ -802,17 +826,57 @@
       svg.style.width = "0";
       svg.style.height = "0";
       svg.style.overflow = "hidden";
-      var out = '<symbol id="dobby-mark" viewBox="0 0 9 9">', y, x, ch;
-      for (y = 0; y < SPRITE.length; y += 1) {
-        for (x = 0; x < SPRITE[y].length; x += 1) {
-          ch = SPRITE[y].charAt(x);
-          if (ch === ".") { continue; }
-          out += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + (ch === "D" ? "#2a0716" : "currentColor") + '"/>';
+      svg.innerHTML = FACE_SVG;
+      document.body.appendChild(svg);
+    }
+
+    /* ----- 구역 색 배정 -----
+       이웃한 구역끼리 색이 가장 멀어지도록(밝기·색축 거리) 배정합니다.
+       구역이 12개여도 인접 구역이 비슷한 색으로 붙는 일이 없어 한눈에 구분됩니다. */
+    function assignColors(n, regions) {
+      var adj = [], i, j, r, c, g, h, pal, dr, dc, rr, cc;
+      for (i = 0; i < n; i += 1) { adj.push({}); }
+      for (r = 0; r < n; r += 1) {
+        for (c = 0; c < n; c += 1) {
+          i = r * n + c; g = regions[i];
+          /* 대각선 이웃까지 봅니다 — 비슷한 색이 대각으로 마주쳐도 헷갈리지 않게 */
+          for (dr = -1; dr <= 1; dr += 1) {
+            for (dc = -1; dc <= 1; dc += 1) {
+              if (!dr && !dc) { continue; }
+              rr = r + dr; cc = c + dc;
+              if (rr < 0 || rr >= n || cc < 0 || cc >= n) { continue; }
+              h = regions[rr * n + cc];
+              if (h !== g) { adj[g][h] = 1; adj[h][g] = 1; }
+            }
+          }
         }
       }
-      out += "</symbol>";
-      svg.innerHTML = out;
-      document.body.appendChild(svg);
+      pal = COLORS.map(function (hex) {
+        var s = hex.replace("#", "");
+        var R = parseInt(s.substring(0, 2), 16), G = parseInt(s.substring(2, 4), 16), B = parseInt(s.substring(4, 6), 16);
+        return [R * 0.30 + G * 0.59 + B * 0.11, B - G, R - G];
+      });
+      function far(a, b) {
+        var d0 = pal[a][0] - pal[b][0], d1 = (pal[a][1] - pal[b][1]) * 0.85, d2 = (pal[a][2] - pal[b][2]) * 0.85;
+        return d0 * d0 + d1 * d1 + d2 * d2;
+      }
+      var order = [], taken = {}, pick = new Array(n);
+      for (g = 0; g < n; g += 1) { order.push(g); }
+      order.sort(function (a, b) { return Object.keys(adj[b]).length - Object.keys(adj[a]).length; });
+      for (i = 0; i < order.length; i += 1) {
+        g = order[i];
+        var best = -1, bestScore = -1;
+        for (j = 0; j < COLORS.length; j += 1) {
+          if (taken[j]) { continue; }
+          var mind = Infinity;
+          for (h in adj[g]) { if (pick[+h] === undefined) { continue; } mind = Math.min(mind, far(j, pick[+h])); }
+          var score = mind === Infinity ? 1e9 : mind;
+          if (score > bestScore) { bestScore = score; best = j; }
+        }
+        if (best < 0) { best = 0; }
+        pick[g] = best; taken[best] = 1;
+      }
+      return pick.map(function (k) { return COLORS[k]; });
     }
 
     /* ----- 보드 그리기 ----- */
@@ -823,7 +887,8 @@
     }
 
     function buildBoard() {
-      var n = Q.size, N = n * n, i, r, c, g, col, cell, frag;
+      var n = Q.size, N = n * n, i, r, c, g, col, cell, frag, regCol;
+      regCol = assignColors(n, Q.puz.regions);
       board.style.setProperty("--n", n);
       board.setAttribute("data-n", n);
       board.innerHTML = "";
@@ -831,18 +896,17 @@
       frag = document.createDocumentFragment();
       for (i = 0; i < N; i += 1) {
         r = (i / n) | 0; c = i - r * n; g = Q.puz.regions[i];
-        col = COLORS[g % COLORS.length];
+        col = regCol[g] || COLORS[0];
         cell = document.createElement("button");
         cell.type = "button";
         cell.className = "pz-cell";
         cell.setAttribute("data-i", i);
         cell.setAttribute("role", "gridcell");
         cell.style.setProperty("--rg", col);
-        cell.style.setProperty("--rgl", hexA(col, 0.62));
         if (c === n - 1 || Q.puz.regions[i + 1] !== g) { cell.classList.add("edge-r"); }
         if (r === n - 1 || Q.puz.regions[i + n] !== g) { cell.classList.add("edge-b"); }
-        cell.innerHTML = '<span class="pz-tint"></span><span class="pz-edge"></span>' +
-          '<span class="pz-mark"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><use href="#dobby-mark"></use></svg></span>';
+        cell.innerHTML = '<span class="pz-edge"></span>' +
+          '<span class="pz-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#dobby-face"></use></svg></span>';
         cell.setAttribute("aria-label", cellLabel(i));
         frag.appendChild(cell);
       }

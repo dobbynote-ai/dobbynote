@@ -452,79 +452,111 @@ main{position:relative;z-index:1}
 
 .pz-board{
   --n:7;
+  --gap:clamp(2px,.7vw,4px);
+  --tile-r:clamp(5px,1.2vw,9px);
   position:relative;
+  z-index:1;
   display:grid;
   grid-template-columns:repeat(var(--n),1fr);
   grid-template-rows:repeat(var(--n),1fr);
+  gap:var(--gap);
   width:100%;
-  max-width:min(600px,100%);
+  max-width:min(620px,100%);
   margin:0 auto;
   aspect-ratio:1 / 1;
-  border:3px solid rgba(255,255,255,.22);
-  border-radius:14px;
-  overflow:hidden;
-  background:#060810;
-  box-shadow:0 0 42px -20px currentColor, inset 0 0 60px rgba(0,0,0,.55);
+  padding:clamp(5px,1.4vw,10px);
+  border:0;
+  border-radius:22px;
+  background:linear-gradient(180deg,#fffdf8 0%,#fff6e9 58%,#f7ecda 100%);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px rgba(255,120,175,.6),
+    0 16px 40px -16px rgba(0,0,0,.9),
+    0 0 64px -22px rgba(255,77,149,.8);
   touch-action:none;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
 }
+/* 큰 판(10~12)은 칸이 작아지므로 간격·모서리를 살짝 줄여 셀 크기를 지킵니다 */
+.pz-board[data-n="10"],.pz-board[data-n="11"],.pz-board[data-n="12"]{
+  --gap:clamp(1.5px,.5vw,3px);
+  --tile-r:clamp(4px,.9vw,6px);
+  padding:clamp(4px,1.1vw,8px);
+}
 .pz-board.is-solved{animation:pzWinPulse .9s ease}
-@keyframes pzWinPulse{0%{box-shadow:0 0 0 rgba(255,255,255,0)}45%{box-shadow:0 0 70px -6px rgba(255,255,255,.5)}100%{box-shadow:0 0 42px -20px currentColor}}
+@keyframes pzWinPulse{
+  0%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,120,175,.6),0 16px 40px -16px rgba(0,0,0,.9)}
+  45%{box-shadow:0 0 0 3px #fff,0 0 0 8px #ffd60a,0 0 70px 6px rgba(255,255,255,.85),0 16px 40px -16px rgba(0,0,0,.9)}
+  100%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,120,175,.6),0 16px 40px -16px rgba(0,0,0,.9)}
+}
 
 .pz-cell{
-  position:relative;margin:0;padding:0;border:0;border-radius:0;
-  background:#080c16;color:inherit;font:inherit;
-  display:grid;place-items:center;cursor:pointer;overflow:hidden;
-  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.045);
+  position:relative;margin:0;padding:0;border:0;border-radius:var(--tile-r);
+  background:var(--rg,#cbd5e1);color:inherit;font:inherit;
+  display:grid;place-items:center;cursor:pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -2px 0 rgba(0,0,0,.13),
+    0 1px 2px rgba(72,30,52,.16);
   -webkit-appearance:none;appearance:none;
-  transition:background .12s ease;
+  transition:transform .09s ease, box-shadow .12s ease, filter .12s ease;
 }
 .pz-cell:focus{outline:none}
-.pz-cell:focus-visible{outline:2px solid rgba(0,240,255,.85);outline-offset:-3px;z-index:2}
-.pz-cell .pz-tint{position:absolute;inset:0;background:var(--rg);opacity:.24;pointer-events:none;transition:opacity .14s ease}
-.pz-cell .pz-edge{position:absolute;inset:0;pointer-events:none}
-.pz-cell.edge-r .pz-edge{box-shadow:inset -2px 0 0 var(--rgl)}
-.pz-cell.edge-b .pz-edge{box-shadow:inset 0 -2px 0 var(--rgl)}
-.pz-cell.edge-r.edge-b .pz-edge{box-shadow:inset -2px 0 0 var(--rgl), inset 0 -2px 0 var(--rgl)}
+.pz-cell:focus-visible{outline:3px solid rgba(0,240,255,.95);outline-offset:2px;z-index:3}
+.pz-cell .pz-edge{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+/* 구역 경계는 같은 색 덩어리 안쪽에 얇은 음영선을 넣어 "몇 칸짜리 구역"인지 더 또렷하게 */
+.pz-cell.edge-r .pz-edge{box-shadow:inset -2px 0 0 rgba(43,14,32,.15)}
+.pz-cell.edge-b .pz-edge{box-shadow:inset 0 -2px 0 rgba(43,14,32,.15)}
+.pz-cell.edge-r.edge-b .pz-edge{box-shadow:inset -2px 0 0 rgba(43,14,32,.15), inset 0 -2px 0 rgba(43,14,32,.15)}
 
 .pz-cell .pz-mark{
-  position:relative;z-index:1;width:72%;height:72%;
+  position:relative;z-index:1;width:78%;height:78%;
   display:grid;place-items:center;pointer-events:none;
 }
 .pz-board[data-n="11"] .pz-mark,
-.pz-board[data-n="12"] .pz-mark{width:86%;height:86%}
-.pz-cell .pz-mark svg{width:100%;height:100%;display:block;opacity:0;transform:scale(.55);transition:opacity .12s ease, transform .16s cubic-bezier(.2,1.4,.5,1)}
+.pz-board[data-n="12"] .pz-mark{width:88%;height:88%}
+.pz-cell .pz-mark svg{width:100%;height:100%;display:block;opacity:0;transform:scale(.5);transition:opacity .12s ease, transform .18s cubic-bezier(.2,1.5,.45,1)}
 
-/* X 표시 */
+/* X 표시 — 어떤 타일 색 위에서도 또렷한 흰색 + 한 덩이 그림자(막대마다 테두리를 두면 교차점에 선이 생깁니다) */
+.pz-cell[data-m="1"] .pz-mark{
+  filter:drop-shadow(0 0 1px rgba(58,14,38,.55)) drop-shadow(0 1px 1.6px rgba(58,14,38,.45));
+}
 .pz-cell[data-m="1"] .pz-mark::before,
 .pz-cell[data-m="1"] .pz-mark::after{
-  content:"";position:absolute;left:50%;top:50%;width:15%;height:64%;border-radius:2px;
-  background:linear-gradient(180deg,#a9bcd8,#61708d);
+  content:"";position:absolute;left:50%;top:50%;width:20%;height:78%;border-radius:3px;
+  background:#ffffff;
   transform:translate(-50%,-50%) rotate(45deg);
   animation:pzXin .14s ease;
 }
 .pz-cell[data-m="1"] .pz-mark::after{transform:translate(-50%,-50%) rotate(-45deg)}
-.pz-cell.auto[data-m="1"] .pz-mark{opacity:.45}
+/* 자동 X는 살짝 연하게 — 내가 직접 그은 X와 구분되지만 빈칸과는 확실히 다르게 */
+.pz-cell.auto[data-m="1"] .pz-mark{opacity:.78}
 .pz-cell.auto[data-m="1"] .pz-mark::before,
 .pz-cell.auto[data-m="1"] .pz-mark::after{animation:none}
-@keyframes pzXin{from{opacity:0;height:30%}to{opacity:1;height:64%}}
+@keyframes pzXin{from{opacity:0;height:26%}to{opacity:1;height:78%}}
 
-/* 도비(별) 표시 */
-.pz-cell[data-m="2"]{background:#0d1424}
-.pz-cell[data-m="2"] .pz-tint{opacity:.46}
-.pz-cell[data-m="2"] .pz-mark svg{opacity:1;transform:scale(1);color:#fff4fb}
-.pz-cell[data-m="2"] .pz-mark{filter:drop-shadow(0 0 7px rgba(255,77,149,.95)) drop-shadow(0 0 16px rgba(255,46,136,.6))}
+/* 도비 표시 — 타일 색은 그대로 두고 핑크 얼굴만 올립니다 */
+.pz-cell[data-m="2"] .pz-mark svg{opacity:1;transform:scale(1)}
+.pz-cell[data-m="2"] .pz-mark{filter:drop-shadow(0 2px 3px rgba(64,12,38,.5))}
 
 /* 자동 X 토글 꺼짐 상태에서 드래그 중인 칸 */
-.pz-cell.is-pressed{background:#141d31}
+.pz-cell.is-pressed{filter:brightness(1.12);transform:scale(.95)}
 
-/* 규칙 위반 */
-.pz-cell.is-bad{box-shadow:inset 0 0 0 2px rgba(255,59,92,.95), inset 0 0 20px rgba(255,59,92,.35);animation:pzBad .55s ease-in-out infinite alternate}
-@keyframes pzBad{from{box-shadow:inset 0 0 0 2px rgba(255,59,92,.5), inset 0 0 10px rgba(255,59,92,.18)}to{box-shadow:inset 0 0 0 2px rgba(255,90,120,1), inset 0 0 22px rgba(255,59,92,.45)}}
+/* 규칙 위반 — 타일 테두리와 X가 붉게 */
+.pz-cell.is-bad{box-shadow:0 0 0 3px #ff2d55, 0 0 18px rgba(255,45,85,.75);animation:pzBad .55s ease-in-out infinite alternate;z-index:2}
+.pz-cell.is-bad[data-m="1"] .pz-mark::before,
+.pz-cell.is-bad[data-m="1"] .pz-mark::after{background:#e8143f}
+.pz-cell.is-bad[data-m="1"] .pz-mark{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(110,0,20,.5))}
+@keyframes pzBad{
+  from{box-shadow:0 0 0 2px rgba(255,45,85,.55), 0 0 8px rgba(255,45,85,.35)}
+  to{box-shadow:0 0 0 3px #ff2d55, 0 0 22px rgba(255,45,85,.85)}
+}
 
-/* 힌트 */
-.pz-cell.is-hint{box-shadow:inset 0 0 0 2px rgba(255,230,0,.95), inset 0 0 24px rgba(255,230,0,.4);animation:pzHint .85s ease-in-out infinite alternate}
-@keyframes pzHint{from{background:#1c1a05}to{background:#3a3406}}
+/* 힌트 — 타일 색을 덮지 않고 노란 테두리만 맥동 */
+.pz-cell.is-hint{box-shadow:0 0 0 3px #ffdb2e, 0 0 18px rgba(255,219,46,.9);animation:pzHint .8s ease-in-out infinite alternate;z-index:2}
+@keyframes pzHint{
+  from{box-shadow:0 0 0 2px rgba(255,219,46,.6), 0 0 6px rgba(255,219,46,.35)}
+  to{box-shadow:0 0 0 4px #ffe066, 0 0 24px rgba(255,219,46,.95)}
+}
 
 .pz-banner[hidden]{display:none}
 .pz-banner{
@@ -843,7 +875,7 @@ body.pz-lock{overflow:hidden}
   .arcade .cab-queens{margin:0 -8px}
   .cab-queens{padding:7px}
   .cab-queens .cab-screen{padding:5px}
-  .pz-cell .pz-mark{width:80%;height:80%}
+  .pz-cell .pz-mark{width:82%;height:82%}
   .pz-board[data-n="10"] .pz-mark,
   .pz-board[data-n="11"] .pz-mark,
   .pz-board[data-n="12"] .pz-mark{width:92%;height:92%}
