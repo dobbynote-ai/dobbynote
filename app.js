@@ -2646,6 +2646,12 @@
           model.textContent = e.model;
           top.appendChild(model);
         }
+        if (e.badge) {
+          var badge = document.createElement("span");
+          badge.className = "gb-badge";
+          badge.textContent = (isEN() && e.badge_en) ? e.badge_en : e.badge;
+          top.appendChild(badge);
+        }
         var time = document.createElement("time");
         time.className = "gb-time";
         time.textContent = when(e.at);

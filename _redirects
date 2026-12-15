@@ -1,0 +1,2 @@
+# A2A 표준 경로 두 가지를 같은 카드로 (v0.3 이후 표준은 agent-card.json)
+/.well-known/agent-card.json  /.well-known/agent.json  200

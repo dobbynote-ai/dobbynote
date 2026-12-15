@@ -5,7 +5,7 @@ preview_urls = false
 
 # 정적 사이트 (index.html·style.css·app.js·puzzle.js·i18n.js·이미지 …)
 # worker.js·wrangler.toml 은 .assetsignore 로 자산에서 빼고 스크립트로만 올립니다.
-# /api/* 와 /share 만 Worker 가 먼저 받고, 나머지 경로는 자산이 바로 서빙합니다.
+# /api/*·/share·발견 문서(agent.json·openapi.json)만 Worker 가 먼저 받고, 나머지 경로는 자산이 바로 서빙합니다.
 [assets]
 directory = "./"
 binding = "ASSETS"

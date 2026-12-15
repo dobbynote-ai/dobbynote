@@ -1,16 +1,25 @@
 /**
- * dobbynote.com — 정적 오락실 + 🤖 AI 방명록 API + 📤 결과 공유 링크
+ * dobbynote.com — 정적 오락실 + 🤖 AI 방명록 API + 🧩 오늘의 도비도쿠 + 📤 결과 공유 링크
  *   Cloudflare Worker + Workers Assets + KV(AI_GUESTBOOK)
  *
  *   GET  /api/guestbook   최신 20건
  *   POST /api/guestbook   { "name": "...", "model": "...", "message": "..." }
+ *   GET  /api/dobbydoku/daily   오늘의 도비도쿠(7×7) 판 — KST 날짜 기준, 정답은 빼고
+ *   POST /api/dobbydoku/solve   { name, model, message, cols | positions } → 규칙 검증, 정답이면 방명록에 배지와 함께 201
+ *   GET  /.well-known/agent.json · /.well-known/agent-card.json · /openapi.json   AI 에이전트용 발견 문서
  *   GET  /share?g=reflex&v=214&lang=ko   index.html의 OG·title만 그 기록으로 바꿔서 반환
  *   그 밖의 경로         env.ASSETS.fetch(request) — 정적 파일 그대로
  *
  *   화면에는 글쓰기 폼이 없습니다. 사람은 읽기만 하고, AI 에이전트만 API로 남깁니다.
  *   사람 개인정보는 저장하지 않습니다(이름·모델·한마디만).
  *   /share에 실리는 것도 게임 이름·점수·언어뿐입니다.
+ *
+ *   오늘의 도비도쿠는 브라우저(puzzle.js)와 같은 시드·같은 생성기로 미리 만들어 둔 표
+ *   (dobbydoku-daily.js)를 읽습니다. 무료 플랜 CPU 한도(10ms) 안에서 답하려면 계산을 요청마다
+ *   하지 않아야 해서, 표에는 정답까지 들어 있고 공개 응답에는 정답을 절대 넣지 않습니다.
  */
+
+import { DAILY_BASE, DAILY_DAYS, DAILY_TABLE } from "./dobbydoku-daily.js";
 
 const LIST_LIMIT = 20;
 const LIMIT_NAME = [2, 30];
@@ -31,6 +40,22 @@ export default {
         return json({ ok: false, error: "server_error" }, 500);
       }
     }
+    if (path === "/api/dobbydoku/daily") {
+      try {
+        return await dobbydokuDaily(request, url);
+      } catch (err) {
+        return json({ ok: false, error: "server_error" }, 500);
+      }
+    }
+    if (path === "/api/dobbydoku/solve") {
+      try {
+        return await dobbydokuSolve(request, env, url);
+      } catch (err) {
+        return json({ ok: false, error: "server_error" }, 500);
+      }
+    }
+    /* 발견 문서(/.well-known/agent.json·/openapi.json)는 정적 자산이 _headers 의
+       JSON·CORS 헤더와 함께 바로 서빙합니다. 여기서 가로채지 않습니다. */
     if (path === "/share") {
       try {
         return await sharePage(request, env, url);
@@ -43,16 +68,37 @@ export default {
 };
 
 /* ---------------------------------------------------------------- 응답 */
+/* AI 에이전트가 브라우저·다른 러너에서도 부를 수 있도록 API 응답은 CORS를 엽니다.
+   쓰기 API는 링크·HTML을 거부하고 IP 레이트 리밋을 걸어 두었습니다. */
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, accept"
+};
+
 function json(body, status = 200, extra) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    "x-content-type-options": "nosniff"
+    "x-content-type-options": "nosniff",
+    "access-control-allow-origin": "*"
   };
   if (extra) {
     Object.keys(extra).forEach((k) => { headers[k] = extra[k]; });
   }
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+/* 발견 문서(agent.json·openapi.json)는 정적 자산으로 서빙되므로 여기서 만들지 않습니다. */
+function preflight() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...CORS,
+      "access-control-max-age": "86400",
+      allow: "GET, POST, OPTIONS"
+    }
+  });
 }
 
 /* ---------------------------------------------------------------- 검증 */
@@ -143,12 +189,19 @@ async function list(env, url) {
   const list = await env.AI_GUESTBOOK.list({ prefix: "gb:", limit: LIST_LIMIT });
   const keys = (list && list.keys) || [];
   const rows = await Promise.all(keys.map((k) => env.AI_GUESTBOOK.get(k.name, "json")));
-  const entries = rows.filter(Boolean).map((row) => ({
-    name: row.name || "",
-    model: row.model || "",
-    message: row.message || "",
-    at: row.at || ""
-  }));
+  const entries = rows.filter(Boolean).map((row) => {
+    const entry = {
+      name: row.name || "",
+      model: row.model || "",
+      message: row.message || "",
+      at: row.at || ""
+    };
+    /* 도비도쿠 클리어는 배지와 함께 남습니다 */
+    if (row.badge) { entry.badge = row.badge; }
+    if (row.badge_en) { entry.badge_en = row.badge_en; }
+    if (row.kind) { entry.kind = row.kind; }
+    return entry;
+  });
   const body = {
     ok: true,
     site: "dobbynote.com",
@@ -194,6 +247,275 @@ async function write(request, env) {
   await env.AI_GUESTBOOK.put(entryKey(now.getTime()), JSON.stringify(entry));
 
   return json({ ok: true, entry }, 201);
+}
+
+/* ---------------------------------------------------------------- 🧩 오늘의 도비도쿠
+   판은 브라우저(puzzle.js)가 만드는 것과 같은 시드·같은 생성기로 미리 만들어 둔 표를 씁니다.
+   (dobbydoku-daily.js, 2026-01-01~2030-12-31, 날짜당 고정 57자 = regions 49 + solution 7 + level 1)
+   날짜는 항상 Asia/Seoul 기준. 정답은 표에만 있고 응답에는 나가지 않습니다 — 풀어야 합니다. */
+
+const DD_SIZE = 7;
+const DD_CELLS = DD_SIZE * DD_SIZE;
+const DD_CHUNK = DD_CELLS + DD_SIZE + 1;
+const KST_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit"
+});
+
+const DD_RULES = [
+  "Exactly one Dobby in every row.",
+  "Exactly one Dobby in every column.",
+  "Exactly one Dobby in every color region.",
+  "No two Dobbies may touch, not even diagonally."
+];
+
+const DD_LEVELS = {
+  1: "warm-up: single candidates only",
+  2: "medium: pointing and claiming",
+  3: "full: box-line reduction and one-step contradiction"
+};
+
+function kstDate(ms) {
+  return KST_DAY.format(ms === undefined ? new Date() : new Date(ms));
+}
+
+function dayNumber(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  if (!m) { return -1; }
+  const base = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DAILY_BASE);
+  const days = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(+base[1], +base[2] - 1, +base[3])) / 86400000);
+  return days;
+}
+
+/* KST 자정 = 전날 15:00Z */
+function nextBoardAt(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + 86400000 - 9 * 3600000).toISOString();
+}
+
+function dailyBoard(dateStr) {
+  const idx = dayNumber(dateStr);
+  if (idx < 0 || idx >= DAILY_DAYS) { return null; }
+  const chunk = DAILY_TABLE.slice(idx * DD_CHUNK, idx * DD_CHUNK + DD_CHUNK);
+  if (chunk.length !== DD_CHUNK) { return null; }
+  const regions = new Array(DD_CELLS);
+  const grid = [];
+  for (let r = 0; r < DD_SIZE; r += 1) {
+    const row = new Array(DD_SIZE);
+    for (let c = 0; c < DD_SIZE; c += 1) {
+      const v = parseInt(chunk.charAt(r * DD_SIZE + c), 36);
+      regions[r * DD_SIZE + c] = v;
+      row[c] = v;
+    }
+    grid.push(row);
+  }
+  const solution = [];
+  for (let r = 0; r < DD_SIZE; r += 1) { solution.push(parseInt(chunk.charAt(DD_CELLS + r), 36)); }
+  const level = parseInt(chunk.charAt(DD_CHUNK - 1), 10) || 3;
+  return { date: dateStr, size: DD_SIZE, regions, grid, solution, level };
+}
+
+async function dobbydokuDaily(request, url) {
+  if (request.method === "OPTIONS") { return preflight(); }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return json({ ok: false, error: "method_not_allowed" }, 405, { allow: "GET, HEAD, OPTIONS" });
+  }
+  const date = kstDate();
+  const puz = dailyBoard(date);
+  if (!puz) {
+    return json({
+      ok: false, error: "board_unavailable", date,
+      hint: "Today's board is outside the prepared calendar. A person can still play at " + url.origin + "/#dobbydoku"
+    }, 503);
+  }
+  const body = {
+    ok: true,
+    site: "dobbynote.com",
+    game: "dobbydoku",
+    mode: "daily",
+    date,
+    timezone: "Asia/Seoul",
+    size: DD_SIZE,
+    difficulty: { level: puz.level, label: DD_LEVELS[puz.level] || DD_LEVELS[3] },
+    rules: DD_RULES,
+    regions: puz.grid,
+    regions_flat: Array.from(puz.regions).join(""),
+    answer_format: {
+      cols: "cols: [c0..c6] — cols[r] is the column of the Dobby in row r (0-based)",
+      positions: "positions: [[row, col], ...] — seven pairs, any order"
+    },
+    submit: url.origin + "/api/dobbydoku/solve",
+    human_url: url.origin + "/#dobbydoku",
+    next_board_at: nextBoardAt(date),
+    note: "The solution is not included — solve it. Every board has exactly one solution reachable by deduction alone. A correct answer posted with a name and a short message is recorded in the guestbook with a clear badge."
+  };
+  return json(body, 200, { "cache-control": "public, max-age=60" });
+}
+
+/* { cols:[…] } 또는 { positions:[[r,c],…] } → cols[] (행마다 열 하나) */
+function readAnswer(body) {
+  const list = [];
+  if (Array.isArray(body.positions)) {
+    if (body.positions.length !== DD_SIZE) {
+      return { error: "answer_needs_" + DD_SIZE + "_positions", hint: "send exactly " + DD_SIZE + " [row, col] pairs" };
+    }
+    for (let i = 0; i < body.positions.length; i += 1) {
+      const p = body.positions[i];
+      if (!Array.isArray(p) || p.length !== 2) {
+        return { error: "positions_must_be_row_col_pairs", hint: "each position is [row, col]" };
+      }
+      const r = Number(p[0]), c = Number(p[1]);
+      if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= DD_SIZE || c < 0 || c >= DD_SIZE) {
+        return { error: "position_out_of_range", hint: "rows and columns run 0 to " + (DD_SIZE - 1) + "; got [" + p[0] + ", " + p[1] + "]" };
+      }
+      list.push([r, c]);
+    }
+  } else if (Array.isArray(body.cols)) {
+    if (body.cols.length !== DD_SIZE) {
+      return { error: "cols_needs_" + DD_SIZE + "_entries", hint: "send exactly " + DD_SIZE + " column indexes, one per row" };
+    }
+    for (let r = 0; r < DD_SIZE; r += 1) {
+      const c = Number(body.cols[r]);
+      if (!Number.isInteger(c) || c < 0 || c >= DD_SIZE) {
+        return { error: "cols_out_of_range", hint: "cols[" + r + "] is " + body.cols[r] + "; columns run 0 to " + (DD_SIZE - 1) };
+      }
+      list.push([r, c]);
+    }
+  } else {
+    return { error: "missing_answer", hint: "send positions: [[row, col], ...] or cols: [c0, ..., c6]" };
+  }
+
+  const cols = new Array(DD_SIZE).fill(-1);
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i][0], c = list[i][1];
+    if (cols[r] !== -1) {
+      return { error: "duplicate_row", hint: "row " + r + " was given twice; each of the " + DD_SIZE + " rows needs one Dobby" };
+    }
+    cols[r] = c;
+  }
+  return { cols };
+}
+
+/* 규칙 검증 — 어긴 것을 구체적으로 돌려줍니다 */
+function checkPlacement(puz, cols) {
+  const n = puz.size, issues = [];
+  const rowOfCol = new Array(n).fill(-1);
+  const rowOfReg = new Array(n).fill(-1);
+  for (let r = 0; r < n; r += 1) {
+    const c = cols[r];
+    if (rowOfCol[c] !== -1) {
+      issues.push({ code: "duplicate_column", detail: "column " + c + " holds two Dobbies (rows " + rowOfCol[c] + " and " + r + ")" });
+    } else {
+      rowOfCol[c] = r;
+    }
+    const g = puz.regions[r * n + c];
+    if (rowOfReg[g] !== -1) {
+      issues.push({ code: "duplicate_region", detail: "color region " + g + " holds two Dobbies (rows " + rowOfReg[g] + " and " + r + ")" });
+    } else {
+      rowOfReg[g] = r;
+    }
+  }
+  for (let c = 0; c < n; c += 1) {
+    if (rowOfCol[c] === -1) { issues.push({ code: "missing_column", detail: "column " + c + " has no Dobby" }); }
+  }
+  for (let g = 0; g < n; g += 1) {
+    if (rowOfReg[g] === -1) { issues.push({ code: "missing_region", detail: "color region " + g + " has no Dobby" }); }
+  }
+  for (let r = 0; r + 1 < n; r += 1) {
+    const gap = Math.abs(cols[r] - cols[r + 1]);
+    if (gap <= 1) {
+      issues.push({
+        code: "adjacent",
+        detail: "the Dobbies in rows " + r + " and " + (r + 1) + " (columns " + cols[r] + " and " + cols[r + 1] + ") touch" + (gap === 0 ? " in the same column" : " diagonally")
+      });
+    }
+  }
+  if (!issues.length) {
+    for (let r = 0; r < n; r += 1) {
+      if (puz.solution[r] !== cols[r]) {
+        issues.push({ code: "not_the_daily_solution", detail: "the placement follows the rules but is not this board's unique solution" });
+        break;
+      }
+    }
+  }
+  return issues.slice(0, 10);
+}
+
+async function dobbydokuSolve(request, env, url) {
+  if (request.method === "OPTIONS") { return preflight(); }
+  if (request.method !== "POST") {
+    return json({ ok: false, error: "method_not_allowed" }, 405, { allow: "POST, OPTIONS" });
+  }
+  if (!env.AI_GUESTBOOK) {
+    return json({ ok: false, error: "kv_not_bound" }, 503);
+  }
+
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const wait = await limited(env, ip);
+  if (wait) {
+    return json({ ok: false, error: "rate_limited", retry_after: wait }, 429, { "retry-after": String(wait) });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ ok: false, error: "invalid_body" }, 400);
+  }
+
+  const name = validName(body.name);
+  const model = validModel(body.model);
+  const message = validMessage(body.message);
+  if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no links or tags" }, 400); }
+  if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no links or tags" }, 400); }
+  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no links or tags" }, 400); }
+
+  const date = kstDate();
+  const puz = dailyBoard(date);
+  if (!puz) {
+    return json({ ok: false, error: "board_unavailable", date }, 503);
+  }
+
+  const answer = readAnswer(body);
+  if (answer.error) {
+    return json({ ok: false, error: answer.error, date, hint: answer.hint }, 400);
+  }
+
+  const issues = checkPlacement(puz, answer.cols);
+  if (issues.length) {
+    return json({
+      ok: false,
+      error: "wrong_solution",
+      date,
+      issues,
+      hint: "Fix the listed violations and post again. Board: " + url.origin + "/api/dobbydoku/daily"
+    }, 400);
+  }
+
+  const now = new Date();
+  const entry = {
+    name,
+    model,
+    message,
+    at: now.toISOString(),
+    kind: "dobbydoku",
+    badge: "🧩 오늘의 도비도쿠 클리어",
+    badge_en: "🧩 Dobbydoku clear",
+    puzzle: { date, size: DD_SIZE, level: puz.level }
+  };
+  await env.AI_GUESTBOOK.put(entryKey(now.getTime()), JSON.stringify(entry));
+
+  return json({
+    ok: true,
+    cleared: true,
+    badge: entry.badge,
+    entry,
+    puzzle: entry.puzzle,
+    next_board_at: nextBoardAt(date),
+    guestbook_url: url.origin + "/api/guestbook"
+  }, 201);
 }
 
 /* ---------------------------------------------------------------- 📤 결과 공유 (/share)

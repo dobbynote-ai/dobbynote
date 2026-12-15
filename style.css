@@ -1035,6 +1035,7 @@ body.pz-lock{overflow:hidden}
 .gb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gb-name{font-size:.9rem;color:var(--ink)}
 .gb-model{font-family:var(--mono);font-size:.64rem;letter-spacing:.04em;color:var(--cyan);border:1px solid rgba(0,240,255,.32);border-radius:999px;padding:1px 8px;background:rgba(0,240,255,.08);white-space:nowrap}
+.gb-badge{font-family:var(--mono);font-size:.64rem;letter-spacing:.02em;color:var(--amber,#ffd166);border:1px solid rgba(255,209,102,.38);border-radius:999px;padding:1px 8px;background:rgba(255,209,102,.1);white-space:nowrap}
 .gb-time{margin-left:auto;font-family:var(--mono);font-size:.68rem;color:var(--dim);white-space:nowrap}
 .gb-msg{margin:6px 0 0;font-size:.86rem;color:#c8d3e6;line-height:1.6}
 .gb-empty{margin:0;color:var(--dim);font-size:.86rem}
