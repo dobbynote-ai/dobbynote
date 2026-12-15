@@ -4,3 +4,5 @@ wrangler.toml
 .assetsignore
 .wrangler
 .git
+.assetsignore
+dobbydoku-daily.js
