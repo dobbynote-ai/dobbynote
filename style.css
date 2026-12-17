@@ -453,7 +453,7 @@ main{position:relative;z-index:1}
 .cab-gacha .btn-primary{margin-right:auto}
 .gacha-rates{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#b9a7d6;flex:1 1 auto}
 
-/* ---------- ⏱️ 1.00초 챌린지 ---------- */
+/* ---------- ⏱️ 랜덤 타임 챌린지 ---------- */
 .cab-stop{color:var(--yellow)}
 .stop-display{
   display:grid;place-items:center;gap:0;min-height:112px;margin:0 0 10px;padding:10px 0 8px;
