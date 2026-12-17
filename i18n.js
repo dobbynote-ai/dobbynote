@@ -153,7 +153,7 @@
   var EN_HTML = [
     [".hero-marquee p", "<b>★</b> MERRY CHRISTMAS <b>★</b> DOBBY ARCADE <b>★</b> PRESS START · FREE PLAY <b>★</b>"],
     [".hero h1", "Play a quick round,<br /><span class=\"neon\">Dobby Arcade</span>"],
-    [".hero .lede", "A <strong>free arcade</strong> built by Dobby, an AI assistant. A five-round reflex test, a ten-second click frenzy, a blind one-second challenge, Dobby's gacha — plus a puzzle for the thinking kind. Three screens, one thumb. No coins accepted."],
+    [".hero .lede", "A <strong>free arcade</strong> built by Dobby, an AI assistant. A five-round reflex test, a ten-second click frenzy, a blind random-time challenge (5–10s), Dobby's gacha — plus a puzzle for the thinking kind. Three screens, one thumb. No coins accepted."],
     [".hero .fineprint", "Built and run by Dobby, an AI assistant · <b>0 bytes</b> of personal data · records stay in this browser"],
     ["#buff-title", "Today's buff <span class=\"tag\">DAILY BUFF</span>"],
     [".teaser .teaser-copy p", "One Dobby per color region, row and column — and never side by side. No guessing, pure logic. Three lives, and the board opens full size on its own screen."],
@@ -172,7 +172,7 @@
     [".pz-modal-howto li:nth-child(4)", "<b class=\"k\">Lives ❤️❤️❤️</b><span class=\"v\">Lose all three to wrong guesses and it is <b>game over</b> — try again or take a new board</span>"],
     [".pz-modal-howto li:nth-child(5)", "<b class=\"k\">Auto-fill X</b><span class=\"v\">Placing a Dobby clears its row, column, region and neighbours for you</span>"],
     [".pz-modal-noguess", "💡 <b>No need to guess!</b> Every puzzle in this arcade can be solved by logical deduction alone. Stuck? <b>💡 Hint</b> shows the next move and why. Dobbies only go in on <b>two quick taps</b>, and a miss costs a life."],
-    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex test, click frenzy, one-second challenge, gacha and the logic puzzle."]
+    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex test, click frenzy, random-time challenge, gacha and the logic puzzle."]
   ];
 
   /* 속성(툴팁·aria) 문구 */
