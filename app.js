@@ -450,6 +450,7 @@
 
       /* 티어 칩 */
       var tier = tierOfInfo(info);
+      var artTop = 784;
       if (tier) {
         var label = tier.ico + " " + t(tier.name);
         g.font = font(52, 900);
@@ -466,19 +467,22 @@
         g.fillStyle = "rgba(200,215,235,.92)"; g.font = font(31, 600);
         var lines = wrap(g, t(tier.line), W - 240);
         for (var i = 0; i < lines.length && i < 2; i += 1) { g.fillText(lines[i], W / 2, 762 + i * 44); }
+        /* 두 줄짜리 티어 문구는 아래 도비 그림과 겹치므로 그림을 한 칸 내리고 조금 줄입니다 */
+        if (lines.length > 1) { artTop += 42; }
       }
 
       /* 8비트 도비 (있으면 그림, 없으면 배지 글자) */
       var img = loadHero();
       if (img && img.complete && img.naturalWidth) {
-        var hh = 402, hw = Math.round(hh * (img.naturalWidth / img.naturalHeight));
-        var halo = g.createRadialGradient(W / 2, 1000, 30, W / 2, 1000, 350);
+        var hh = artTop > 784 ? 364 : 402, hw = Math.round(hh * (img.naturalWidth / img.naturalHeight));
+        var haloY = artTop + hh * 0.55;
+        var halo = g.createRadialGradient(W / 2, haloY, 30, W / 2, haloY, 350);
         halo.addColorStop(0, "rgba(255,77,149,.15)"); halo.addColorStop(.55, "rgba(120,60,255,.09)"); halo.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = halo; g.beginPath(); g.arc(W / 2, 1000, 350, 0, Math.PI * 2); g.fill();
-        g.drawImage(img, Math.round((W - hw) / 2), 784, hw, hh);
+        g.fillStyle = halo; g.beginPath(); g.arc(W / 2, haloY, 350, 0, Math.PI * 2); g.fill();
+        g.drawImage(img, Math.round((W - hw) / 2), artTop, hw, hh);
       } else {
         g.fillStyle = "rgba(255,255,255,.92)"; g.font = font(150, 900);
-        g.fillText("👾", W / 2, 1010);
+        g.fillText("👾", W / 2, artTop + 226);
       }
 
       /* 주소 */
@@ -1281,7 +1285,7 @@
     var early = diff < 0;
     var tier = stopTierOf(abs);
     var isBest = S.bestStop === null || abs < S.bestStop;
-    st.last = { game: "stop", value: abs, early: early, tier: tier };
+    st.last = { game: "stop", value: abs, early: early, tier: tier, elapsed: ms };
 
     if (isBest) { S.bestStop = abs; }
     S.coins += tier.coin;
@@ -1328,6 +1332,9 @@
       var miss = stopFmt(st.last.value);
       setText("#stop-tier-name", t(tier.name));
       setText("#stop-tier-line", t(tier.line));
+      if (typeof st.last.elapsed === "number") {
+        stopNote(fmt("실제 {v}초 · 멈춘 순간", { v: stopFmt(st.last.elapsed) }));
+      }
       setText("#stop-diff-note", st.last.early
         ? fmt("1.00초보다 {d}초 빠르게", { d: miss })
         : fmt("1.00초보다 {d}초 늦게", { d: miss }));
