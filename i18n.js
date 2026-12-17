@@ -310,7 +310,7 @@
     "시작하면 숫자가 올라가고 0.40초 뒤 사라집니다. 정확히 1.000초라고 느낀 순간 STOP.": "Start and the numbers climb, then vanish at 0.40s. Hit STOP the moment you feel exactly 1.000s.",
     "1.000초라고 느낀 순간 누르세요": "Tap the instant you feel 1.000s",
     "0.40초 뒤 숫자가 사라집니다. 눈이 아니라 감각으로 세세요.": "The number vanishes after 0.40s. Count with your senses, not your eyes.",
-    "숫자가 곶 사라집니다. 이제 감으로만.": "The number is about to vanish. Senses only from here.",
+    "숫자가 곧 사라집니다. 이제 감으로만.": "The number is about to vanish. Senses only from here.",
     "숫자가 보입니다": "VISIBLE",
     "가려짐 · 감각으로": "HIDDEN · GO BY FEEL",
     "실제 {v}초 · 멈춘 순간": "Real {v}s at the stop",
