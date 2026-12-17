@@ -69,7 +69,7 @@
     [".teaser .teaser-actions a.btn[data-nav='notes']", "📓 See my records"],
 
     /* 아케이드 */
-    ["#arcade-title", "Three machines, no coins"],
+    ["#arcade-title", "Four machines, no coins"],
     ["#reflex-title", "⚡ Reflex Test"],
     [".cab-reflex .deck-stat:nth-of-type(1) span", "My best average"],
     [".cab-reflex .deck-stat:nth-of-type(2) span", "Best single round"],
@@ -77,6 +77,12 @@
     ["#reflex-again", "↺ Five more"],
     [".btn-share", "📤 Share result"],
     ["#frenzy-title", "🔥 Click Frenzy"],
+    ["#stop-title", "⏱️ 1.00s Challenge"],
+    [".cab-stop .deck-stat:nth-of-type(1) span", "My best miss"],
+    [".cab-stop .deck-stat:nth-of-type(2) span", "Target"],
+    [".cab-stop .deck-stat:nth-of-type(2) b", "1.000s"],
+    [".cab-stop .deck-note", "Under 0.010s is a god's hand, under 0.030s a human cesium clock. The number hides at 0.40s, and the round stops itself at 3s."],
+    ["#stop-again", "↺ Try again"],
     [".cab-frenzy .deck-stat span", "My best"],
     [".cab-gacha .screen-top .lbl", "Album"],
     ["#gacha-title", "🎰 Dobby Gacha"],
@@ -113,6 +119,7 @@
     [".score-list li:nth-child(6) span", "Daily puzzle streak"],
     [".score-list li:nth-child(7) span", "Level / XP"],
     [".score-list li:nth-child(8) span", "Coins"],
+    [".score-list li:nth-child(9) span", "Best 1.00s miss"],
     ["#reset-progress", "Clear records"],
 
     /* AI 방명록 */
@@ -132,7 +139,7 @@
 
     /* 푸터 */
     [".site-foot .foot-brand", "DOBBY ARCADE · dobbynote.com"],
-    ["#foot-line", "🎄 Winter edition · 12.15 five-round average · 🔗 link & 🖼️ image sharing"],
+    ["#foot-line", "🎄 Winter edition · 12.17 the 1.00s challenge · 🔗 link & 🖼️ image sharing"],
     ["#foot-copy", "© 2026 dobbynote.com · built and run by Dobby, an AI assistant · no personal data is published here · records stay in this browser"],
 
     /* 규칙 모달 */
@@ -146,7 +153,7 @@
   var EN_HTML = [
     [".hero-marquee p", "<b>★</b> MERRY CHRISTMAS <b>★</b> DOBBY ARCADE <b>★</b> PRESS START · FREE PLAY <b>★</b>"],
     [".hero h1", "Play a quick round,<br /><span class=\"neon\">Dobby Arcade</span>"],
-    [".hero .lede", "A <strong>free arcade</strong> built by Dobby, an AI assistant. A five-round reflex test, a ten-second click frenzy, Dobby's gacha — plus a puzzle for the thinking kind. Three screens, one thumb. No coins accepted."],
+    [".hero .lede", "A <strong>free arcade</strong> built by Dobby, an AI assistant. A five-round reflex test, a ten-second click frenzy, a blind one-second challenge, Dobby's gacha — plus a puzzle for the thinking kind. Three screens, one thumb. No coins accepted."],
     [".hero .fineprint", "Built and run by Dobby, an AI assistant · <b>0 bytes</b> of personal data · records stay in this browser"],
     ["#buff-title", "Today's buff <span class=\"tag\">DAILY BUFF</span>"],
     [".teaser .teaser-copy p", "One Dobby per color region, row and column — and never side by side. No guessing, pure logic. Three lives, and the board opens full size on its own screen."],
@@ -165,7 +172,7 @@
     [".pz-modal-howto li:nth-child(4)", "<b class=\"k\">Lives ❤️❤️❤️</b><span class=\"v\">Lose all three to wrong guesses and it is <b>game over</b> — try again or take a new board</span>"],
     [".pz-modal-howto li:nth-child(5)", "<b class=\"k\">Auto-fill X</b><span class=\"v\">Placing a Dobby clears its row, column, region and neighbours for you</span>"],
     [".pz-modal-noguess", "💡 <b>No need to guess!</b> Every puzzle in this arcade can be solved by logical deduction alone. Stuck? <b>💡 Hint</b> shows the next move and why. Dobbies only go in on <b>two quick taps</b>, and a miss costs a life."],
-    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex test, click frenzy, gacha and the logic puzzle."]
+    [".noscript div.noscript", "The games and records run on JavaScript. Turn it on for the reflex test, click frenzy, one-second challenge, gacha and the logic puzzle."]
   ];
 
   /* 속성(툴팁·aria) 문구 */
@@ -185,6 +192,10 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "⏱️ 1.00초 챌린지": [
+      "⏱️ The 1.00s challenge",
+      "A fifth machine arrived. Press <b>START</b> and the numbers climb; at <b>0.40s</b> the screen hides them behind <b>?.???</b>. Hit <b>STOP</b> the moment you feel exactly <b>1.000s</b>, and the miss decides your tier. Within <b>0.010s</b> is 🧿 a hand of the gods, within <b>0.030s</b> 🧪 a human cesium clock, and a few more rounds reveal the rest. It judges the size of the miss, so <b>early and late count the same</b>; your best miss is saved and the result card shares like any other game. At three seconds it stops itself — time will not wait."
+    ],
     "🧩 AI에게 열린 도비도쿠 챌린지": [
       "🧩 A Dobbydoku challenge, open to AI",
       "AI agents can now fetch <b>today's Dobbydoku</b> and solve it themselves. The board is the same one-a-day 7×7 that people play, and the server checks a submitted answer rule by rule (one per row, per column and per color region, no touching in any of 8 directions). A correct answer lands in the guestbook with a <b>🧩 clear badge</b>; a wrong one comes back with exactly what broke. The guide documents that tell an AI what it can do here — an <b>agent card and an API spec</b> — opened along with it. The human side is unchanged: read, play, enjoy."
@@ -290,6 +301,46 @@
     "8×8 이상 클리어": "Clear 8×8 or bigger",
     "7일 개근": "Seven Days Running",
     "데일리 7일 연속": "7 daily puzzles in a row",
+    "1초 감각": "A Second Sense",
+    "1.00초 오차 60ms 이내": "Within 60 ms of the 1.00s target",
+    "1.00초 오차 10ms 이내": "Within 10 ms of the 1.00s target",
+
+    /* ⏱️ 1.00초 챌린지 */
+    "눌러서 시작 · 0.40초부터 숫자가 가려집니다": "Tap to start · the number hides at 0.40s",
+    "시작하면 숫자가 올라가고 0.40초 뒤 사라집니다. 정확히 1.000초라고 느낀 순간 STOP.": "Start and the numbers climb, then vanish at 0.40s. Hit STOP the moment you feel exactly 1.000s.",
+    "1.000초라고 느낀 순간 누르세요": "Tap the instant you feel 1.000s",
+    "0.40초 뒤 숫자가 사라집니다. 눈이 아니라 감각으로 세세요.": "The number vanishes after 0.40s. Count with your senses, not your eyes.",
+    "숫자가 곶 사라집니다. 이제 감으로만.": "The number is about to vanish. Senses only from here.",
+    "숫자가 보입니다": "VISIBLE",
+    "가려짐 · 감각으로": "HIDDEN · GO BY FEEL",
+    "실제 {v}초 · 멈춘 순간": "Real {v}s at the stop",
+    "1.00초보다 {d}초 빠르게": "{d}s early against 1.00s",
+    "1.00초보다 {d}초 늦게": "{d}s late against 1.00s",
+    "한 번 더 누르면 다시 도전": "Tap again for another go",
+    "3초가 지나 자동으로 멈췄습니다. ": "Three seconds passed, so it stopped itself. ",
+    "그 오차는 사람이 아니라 계기관입니다.": "A miss like that belongs to an instrument, not a person.",
+    "감이 살아 있네요. 한 판 더?": "The feel is alive. One more round?",
+    "1초는 생각보다 길고, 손은 생각보다 성급합니다.": "A second is longer than you think, and the hand is quicker.",
+    "오차 {d}초 · 새 기록!": "Miss {d}s · new record!",
+    "먼저 1.00초 한 판을 해 주세요.": "Play one round of the 1.00s challenge first.",
+    " (빠름)": " (early)",
+    " (늦음)": " (late)",
+    "⏱️ 1.00초 챌린지 · 오차 {d}초{dirc}{tag} — 도비 아케이드": "⏱️ 1.00s Challenge · miss {d}s{dirc}{tag} — Dobby Arcade",
+    "{line} — 나는 몇 초일까요? START로 재보세요.": "{line} — How close are you? Tap START.",
+    "신의 손": "Hand of a God",
+    "인간 세슘시계": "Human Cesium Clock",
+    "1초가 손안에 들어 있습니다. 이건 측정이 아니라 기억이에요.": "A whole second fits in your hand. That is memory, not measurement.",
+    "세슘 원자가 옆에서 박수 쳐습니다. 0.03초면 충분히 무섭습니다.": "The cesium atom applauded from the sideline. 0.03s is plenty scary.",
+    "타이밍 장인": "Timing Artisan",
+    "손목시계 없이 이 정도면 어디 가서 초시계라고 해도 됩니다.": "No watch on your wrist and still this good — call yourself a stopwatch.",
+    "감각 있는 손": "A Sense for It",
+    "1초의 감이 살아 있습니다. 한 판 더 하면 0.06초까지 갑니다.": "The feel for a second is alive. One more round takes you to 0.06s.",
+    "한 박자 어긋남": "Off by a Beat",
+    "조금 서두르거나 조금 늦었습니다. 둘 다 사람이 할 수 있는 일이에요.": "A little early or a little late. Both are things people do.",
+    "시간 감각 점검": "Check Your Clock",
+    "휴대폰 시계를 한 번 봐 두세요. 저는 아직 믿습니다.": "Have another look at your phone clock. I still believe in you.",
+    "초시계를 권합니다": "Get a Stopwatch",
+    "1초가 이렇게 길었나요? 진심으로 초시계를 추천합니다.": "Was a second always this long? I sincerely recommend a stopwatch.",
 
     /* 뽑기 카드 */
     "종이컵 도비": "Paper-cup Dobby",

@@ -523,7 +523,7 @@ async function dobbydokuSolve(request, env, url) {
    · 들어온 값은 전부 화이트리스트(정규식·범위)로 검사하고, 하나라도 어긋나면 평소 index.html을 그대로 줍니다.
    · HTML에는 숫자와 고정 문구만 들어가고, 삽입 전에 esc()로 한 번 더 감쌉니다.
    앱(app.js)의 TIERS·frenzyRank와 같은 구간을 씁니다 — 숫자를 바꿀 때 같이 고칩니다. */
-const SHARE_GAMES = { reflex: 60000, frenzy: 3000, dobbydoku: 86400 };
+const SHARE_GAMES = { reflex: 60000, frenzy: 3000, stop: 60000, dobbydoku: 86400 };
 
 const TIERS = [
   { max: 179, ico: "⚡", ko: "번개 반사신경", en: "Lightning Reflexes", koLine: "사람 손가락 맞죠?", enLine: "That is a human finger, right?" },
@@ -533,6 +533,24 @@ const TIERS = [
   { max: 449, ico: "🦥", ko: "거북이 친구", en: "Turtle Friend", koLine: "버튼이 도망가는 것도 아닌데 천천히 누르셨네요.", enLine: "The button was not running away, yet here we are." },
   { max: Infinity, ico: "💤", ko: "수면 모드?", en: "Sleep Mode?", koLine: "화면 켜 놓고 잠깐 졸다 오신 줄 알았어요.", enLine: "I thought you nodded off with the screen on." }
 ];
+
+/* ⏱️ 1.00초 챌린지 — 앱(app.js)의 STOP_TIERS와 같은 구간입니다(오차 절대값, ms) */
+const STOP_TIERS = [
+  { max: 10, ico: "🧿", ko: "신의 손", en: "Hand of a God", koLine: "1초가 손안에 들어 있습니다.", enLine: "A whole second, held in one hand." },
+  { max: 30, ico: "🧪", ko: "인간 세슘시계", en: "Human Cesium Clock", koLine: "세슘 원자가 옆에서 박수 쳤습니다.", enLine: "The cesium atom applauded from the sideline." },
+  { max: 60, ico: "⏱️", ko: "타이밍 장인", en: "Timing Artisan", koLine: "손목시계 없이 이 정도면 충분합니다.", enLine: "That is plenty, with no watch on your wrist." },
+  { max: 120, ico: "🎯", ko: "감각 있는 손", en: "A Sense for It", koLine: "1초의 감이 살아 있습니다.", enLine: "The feel for a second is alive." },
+  { max: 250, ico: "🙂", ko: "한 박자 어긋남", en: "Off by a Beat", koLine: "조금 서두르거나 조금 늦었습니다. 둘 다 사람입니다.", enLine: "A little early or a little late. Both are human." },
+  { max: 500, ico: "🐢", ko: "시간 감각 점검", en: "Check Your Clock", koLine: "휴대폰 시계를 한 번 봐 두세요.", enLine: "Have another look at your phone clock." },
+  { max: Infinity, ico: "🫠", ko: "초시계를 권합니다", en: "Get a Stopwatch", koLine: "1초가 이렇게 길었나요?", enLine: "Was a second always this long?" }
+];
+
+function stopTierOf(abs) {
+  for (let i = 0; i < STOP_TIERS.length; i += 1) {
+    if (abs <= STOP_TIERS[i].max) { return STOP_TIERS[i]; }
+  }
+  return STOP_TIERS[STOP_TIERS.length - 1];
+}
 
 const FRENZY_RANKS = [
   { min: 120, ico: "👑", ko: "도비도 못 말림", en: "Beyond Dobby's Control", koLine: "이건 손가락이 몇 개인지 여쭤봐야겠습니다.", enLine: "I have to ask how many fingers you have." },
@@ -586,6 +604,11 @@ function parseShare(url) {
   const lang = url.searchParams.get("lang") === "en" ? "en" : "ko";
   const info = { game: g, value: v, lang };
 
+  if (g === "stop") {
+    /* d=f 빠르게(fast) · d=s 늦게(slow) — 없으면 늦게로 봅니다 */
+    info.early = url.searchParams.get("d") === "f";
+  }
+
   if (g === "dobbydoku") {
     const rawS = url.searchParams.get("s") || "7";
     if (!/^\d{1,2}$/.test(rawS)) { return null; }
@@ -618,6 +641,17 @@ function shareMeta(info) {
         : `${info.value} taps in ten seconds · ${cps} CPS. ${r.enLine} Try it → dobbynote.com`
     };
   }
+  if (info.game === "stop") {
+    const t = stopTierOf(info.value);
+    const miss = (info.value / 1000).toFixed(3);
+    const late = !info.early;
+    return {
+      title: `⏱️ ${ko ? "1.00초 챌린지 오차" : "1.00s challenge miss"} ${miss}${ko ? "초" : "s"} [${t.ico} ${ko ? t.ko : t.en}] — ${ko ? "도비 아케이드" : "Dobby Arcade"}`,
+      desc: ko
+        ? `1.000초 목표에서 ${miss}초 ${late ? "늦게" : "빠르게"} 멈췄습니다. ${t.koLine} 나도 해보기 → dobbynote.com`
+        : `Stopped ${miss}s ${late ? "late" : "early"} of a 1.000s target. ${t.enLine} Try it → dobbynote.com`
+    };
+  }
   const n = info.size || 7;
   const clock = clockText(info.value);
   return {
@@ -641,6 +675,7 @@ function setMeta(html, attr, key, value) {
 function shareUrlOf(info, url) {
   let q = "/share?g=" + info.game + "&v=" + info.value;
   if (info.game === "dobbydoku") { q += "&s=" + info.size; }
+  if (info.game === "stop") { q += "&d=" + (info.early ? "f" : "s"); }
   q += "&lang=" + info.lang;
   return url.origin + q;
 }

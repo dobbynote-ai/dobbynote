@@ -453,6 +453,43 @@ main{position:relative;z-index:1}
 .cab-gacha .btn-primary{margin-right:auto}
 .gacha-rates{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#b9a7d6;flex:1 1 auto}
 
+/* ---------- ⏱️ 1.00초 챌린지 ---------- */
+.cab-stop{color:var(--yellow)}
+.stop-display{
+  display:grid;place-items:center;gap:0;min-height:112px;margin:0 0 10px;padding:10px 0 8px;
+  border-radius:8px;border:1px solid rgba(255,230,0,.22);
+  background:radial-gradient(circle at 50% 42%, #1d1802 0%, #06070c 78%);
+}
+.stop-display b{
+  font-family:var(--mono);font-weight:900;line-height:1;letter-spacing:.04em;
+  font-size:clamp(2.3rem,9vw,3.4rem);color:var(--yellow);
+  text-shadow:0 0 26px rgba(255,230,0,.55);
+  font-variant-numeric:tabular-nums;
+}
+.stop-display small{
+  display:block;margin-top:7px;font-family:var(--mono);font-size:.58rem;
+  letter-spacing:.18em;color:var(--dim);
+}
+.stop-display.is-blind{border-color:rgba(255,46,136,.42);background:radial-gradient(circle at 50% 42%, #2a0517 0%, #07040a 78%)}
+.stop-display.is-blind b{color:var(--pink);text-shadow:0 0 26px rgba(255,46,136,.6)}
+.stop-display.is-blind small{color:var(--pink-dim)}
+.stop-display.is-done b{color:var(--lime);text-shadow:0 0 26px rgba(182,255,0,.5)}
+
+.cab-stop .reflex-arena{border-color:rgba(255,230,0,.45);background:radial-gradient(circle at 50% 40%, #241d04 0%, #07080d 72%)}
+.cab-stop .reflex-arena:hover{border-color:var(--yellow);box-shadow:inset 0 0 40px -10px var(--yellow)}
+.cab-stop .reflex-arena:focus-visible{outline-color:rgba(255,230,0,.7)}
+.cab-stop .reflex-label{color:var(--yellow)}
+.cab-stop .stop-arena.is-running{
+  border-color:#4dff9b;
+  background:radial-gradient(circle at 50% 45%, #b6ff00 0%, #00d97a 100%);
+  box-shadow:0 0 70px -6px rgba(182,255,0,.85);
+}
+.cab-stop .stop-arena.is-running .reflex-label{color:#04210f;text-shadow:none;font-size:clamp(2rem,7vw,2.8rem)}
+.cab-stop .stop-arena.is-running .reflex-sub{color:#04361c}
+.cab-stop .stop-arena.is-blind{border-color:var(--pink);background:radial-gradient(circle at 50% 45%, #3a0a22 0%, #0a0309 74%)}
+.cab-stop .stop-arena.is-blind .reflex-label{color:var(--pink)}
+.cab-stop .stop-arena.is-done{border-color:var(--lime);box-shadow:inset 0 0 50px -16px var(--lime)}
+
 /* ---------- 🧩 도비도쿠 ---------- */
 .pz-layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px;align-items:start}
 .pz-main{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0}

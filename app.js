@@ -17,8 +17,8 @@
   /* ---------------------------------------------------------------- 저장소 */
   var KEY = "dobbynote.arcade.v1";
   var FRESH = {
-    xp: 0, coins: 3, bestMs: null, bestAvg: null, bestRound: null, bestClicks: 0, streak: 0, bestStreak: 0,
-    badges: [], cards: [], plays: { reflex: 0, frenzy: 0, gacha: 0, puzzle: 0 }, sound: true,
+    xp: 0, coins: 3, bestMs: null, bestAvg: null, bestRound: null, bestClicks: 0, bestStop: null, streak: 0, bestStreak: 0,
+    badges: [], cards: [], plays: { reflex: 0, frenzy: 0, stop: 0, gacha: 0, puzzle: 0 }, sound: true,
     puzzle: { autoX: true, best: {}, dailyDate: "", dailyStreak: 0, bestStreak: 0, clears: 0, seenRules: false }
   };
 
@@ -39,12 +39,13 @@
         /* 예전(1회 대결 시절) 기록은 '최고 한 판'으로 이어받습니다 */
         if (s.bestRound === null && typeof p.bestMs === "number") { s.bestRound = p.bestMs; }
         if (typeof p.bestClicks === "number") { s.bestClicks = p.bestClicks; }
+        if (typeof p.bestStop === "number") { s.bestStop = p.bestStop; }
         if (typeof p.streak === "number") { s.streak = p.streak; }
         if (typeof p.bestStreak === "number") { s.bestStreak = p.bestStreak; }
         if (Array.isArray(p.badges)) { s.badges = p.badges.slice(0, 40); }
         if (Array.isArray(p.cards)) { s.cards = p.cards.slice(0, 40); }
         if (p.plays && typeof p.plays === "object") {
-          ["reflex", "frenzy", "gacha", "puzzle"].forEach(function (k) {
+          ["reflex", "frenzy", "stop", "gacha", "puzzle"].forEach(function (k) {
             if (typeof p.plays[k] === "number") { s.plays[k] = p.plays[k]; }
           });
         }
@@ -142,7 +143,9 @@
     { id: "queens", ico: "🧩", name: "DOBBYDOKU", desc: "퍼즐 1판 클리어" },
     { id: "perfect", ico: "🎯", name: "무결점", desc: "힌트·실수 없이 퍼즐 클리어" },
     { id: "hard8", ico: "👑", name: "8×8 정복", desc: "8×8 이상 클리어" },
-    { id: "daily7", ico: "📅", name: "7일 개근", desc: "데일리 7일 연속" }
+    { id: "daily7", ico: "📅", name: "7일 개근", desc: "데일리 7일 연속" },
+    { id: "onesec", ico: "⏱️", name: "1초 감각", desc: "1.00초 오차 60ms 이내" },
+    { id: "cesium", ico: "🧪", name: "인간 세슘시계", desc: "1.00초 오차 10ms 이내" }
   ];
 
   /* ---------------------------------------------------------------- 뽑기 카드 */
@@ -280,6 +283,7 @@
     var NAME = {
       reflex: { ko: "반응속도 테스트", en: "REFLEX TEST" },
       frenzy: { ko: "10초 광클", en: "CLICK FRENZY" },
+      stop: { ko: "1.00초 챌린지", en: "1.00s CHALLENGE" },
       dobbydoku: { ko: "도비도쿠", en: "DOBBYDOKU" }
     };
 
@@ -287,15 +291,25 @@
 
     function cpsOf(info) { return (info.value / 10).toFixed(1); }
 
+    /* 1.00초 챌린지 — value는 목표와의 오차(ms, 절댓값), early면 일찍 멈춘 것 */
+    function missOf(info) { return (info.value / 1000).toFixed(3); }
+    function signOf(info) { return info.early ? "-" : "+"; }
+
     function scoreText(info) {
       if (info.game === "reflex") { return Math.round(info.value) + "ms"; }
       if (info.game === "frenzy") { return String(Math.round(info.value)); }
+      if (info.game === "stop") { return signOf(info) + missOf(info) + "s"; }
       return clockText(info.value);
     }
 
     function subText(info) {
       if (info.game === "reflex") { return t("5회 평균"); }
       if (info.game === "frenzy") { return fmt("10초 · {cps} CPS", { cps: cpsOf(info) }); }
+      if (info.game === "stop") {
+        return info.early
+          ? fmt("1.00초보다 {d}초 빠르게", { d: missOf(info) })
+          : fmt("1.00초보다 {d}초 늦게", { d: missOf(info) });
+      }
       return fmt("{n}×{n} · 클리어", { n: info.size || 7 });
     }
 
@@ -315,6 +329,11 @@
       if (info.game === "frenzy") {
         return fmt("🔥 10초 광클 {n}회 ({cps} CPS){tag} — 도비 아케이드", { n: Math.round(info.value), cps: cpsOf(info), tag: tag });
       }
+      if (info.game === "stop") {
+        return fmt("⏱️ 1.00초 챌린지 · 오차 {d}초{dirc}{tag} — 도비 아케이드", {
+          d: missOf(info), dirc: t(info.early ? " (빠름)" : " (늦음)"), tag: tag
+        });
+      }
       return fmt("🧩 도비도쿠 {n}×{n} · {clock} 클리어{tag} — 도비 아케이드", { n: info.size || 7, clock: clockText(info.value), tag: tag });
     }
 
@@ -322,6 +341,7 @@
     function urlOf(info) {
       var q = "?g=" + encodeURIComponent(info.game) + "&v=" + encodeURIComponent(String(Math.round(info.value)));
       if (info.game === "dobbydoku") { q += "&s=" + encodeURIComponent(String(info.size || 7)); }
+      if (info.game === "stop") { q += "&d=" + (info.early ? "f" : "s"); }
       q += "&lang=" + lang();
       return "https://dobbynote.com/share" + q;
     }
@@ -738,10 +758,15 @@
       var q = null;
       try { q = new window.URLSearchParams(window.location.search || ""); } catch (e) { return null; }
       var g = String(q.get("g") || "");
-      if (["reflex", "frenzy", "dobbydoku"].indexOf(g) < 0) { return null; }
+      if (["reflex", "frenzy", "stop", "dobbydoku"].indexOf(g) < 0) { return null; }
       var v = parseInt(q.get("v") || "", 10);
       if (!isFinite(v) || v < 0 || v > 86400) { return null; }
       var info = { game: g, value: v, shared: true };
+      if (g === "stop") {
+        if (v > 60000) { return null; }
+        info.early = q.get("d") === "f";
+        info.tier = stopTierOf(v);
+      }
       if (g === "dobbydoku") {
         var s = parseInt(q.get("s") || "", 10);
         if (!(s >= 6 && s <= 12)) { return null; }
@@ -764,6 +789,10 @@
         /* 끝의 "— 도비 아케이드"를 떼고 한 문장으로 */
         var short = line.replace(/\s—\s[^—]*$/, "");
         msgEl.textContent = fmt("{line} — 나는 몇 ms일까요? START로 5회 재보세요.", { line: short });
+      }
+      var stopMsgEl = $("#stop-msg");
+      if (info.game === "stop" && stopMsgEl) {
+        stopMsgEl.textContent = fmt("{line} — 나는 몇 초일까요? START로 재보세요.", { line: line.replace(/\s—\s[^—]*$/, "") });
       }
       return info;
     }
@@ -827,6 +856,9 @@
     setText("#reflex-best", S.bestAvg ? msInt(S.bestAvg) : "--");
     setText("#reflex-best-round", S.bestRound ? msInt(S.bestRound) : "--");
     setText("#frenzy-best", S.bestClicks + t("회"));
+    setText("#stop-best", stopBestText());
+    setText("#stop-best-deck", stopBestText());
+    setText("#rec-stop", stopBestText());
     setText("#badge-counter", S.badges.length + "/" + total);
 
     var snd = $("#sound-toggle");
@@ -1140,6 +1172,190 @@
   }
   if (reflexAgainBtn) {
     reflexAgainBtn.addEventListener("click", function () { AudioFX.go(); rxStart(); });
+  }
+
+  /* ---------------------------------------------------------------- ⏱️ 1.00초 챌린지 (블라인드 스톱워치)
+     START를 누르면 타이머가 올라가고, 0.40초부터 숫자가 ?.???로 가려집니다.
+     정확히 1.000초라고 느낀 순간 STOP — 실제 경과와의 오차(ms)로 티어·기록을 매깁니다.
+     빠르든 없든 절댓값으로 평가하고, 3초가 지나면 자동으로 멈춥니다. */
+  var BLIND_AT = 400;
+  var STOP_LIMIT = 3000;
+
+  var stopArena = $("#stop-arena");
+  var stopLabel = $("#stop-label");
+  var stopSub = $("#stop-sub");
+  var stopDisplay = $("#stop-display");
+  var stopMsg = $("#stop-msg");
+  var stopResult = $("#stop-result");
+  var stopShareBtn = $("#stop-share");
+  var stopAgainBtn = $("#stop-again");
+  var st = { phase: "idle", start: 0, raf: null, blind: false, last: null };
+
+  /* worker.js(/share)의 STOP_TIERS와 같은 구간입니다 — 숫자를 바꿀 때 같이 고칩니다. */
+  var STOP_TIERS = [
+    { max: 10, ico: "🧿", name: "신의 손", line: "1초가 손안에 들어 있습니다. 이건 측정이 아니라 기억이에요.", xp: 80, coin: 2 },
+    { max: 30, ico: "🧪", name: "인간 세슘시계", line: "세슘 원자가 옆에서 박수 쳤습니다. 0.03초면 충분히 무섭습니다.", xp: 60, coin: 2 },
+    { max: 60, ico: "⏱️", name: "타이밍 장인", line: "손목시계 없이 이 정도면 어디 가서 초시계라고 해도 됩니다.", xp: 45, coin: 1 },
+    { max: 120, ico: "🎯", name: "감각 있는 손", line: "1초의 감이 살아 있습니다. 한 판 더 하면 0.06초까지 갑니다.", xp: 30, coin: 1 },
+    { max: 250, ico: "🙂", name: "한 박자 어긋남", line: "조금 서두르거나 조금 늦었습니다. 둘 다 사람이 할 수 있는 일이에요.", xp: 18, coin: 1 },
+    { max: 500, ico: "🐢", name: "시간 감각 점검", line: "휴대폰 시계를 한 번 봐 두세요. 저는 아직 믿습니다.", xp: 10, coin: 1 },
+    { max: Infinity, ico: "🫠", name: "초시계를 권합니다", line: "1초가 이렇게 길었나요? 진심으로 초시계를 추천합니다.", xp: 6, coin: 1 }
+  ];
+
+  function stopTierOf(abs) {
+    for (var i = 0; i < STOP_TIERS.length; i += 1) { if (abs <= STOP_TIERS[i].max) { return STOP_TIERS[i]; } }
+    return STOP_TIERS[STOP_TIERS.length - 1];
+  }
+
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function stopFmt(ms) { return (Math.max(0, ms) / 1000).toFixed(3); }
+  function stopSigned(ms) { return (ms < 0 ? "-" : "+") + stopFmt(Math.abs(ms)); }
+  function stopBestText() { return S.bestStop === null ? "--" : "±" + stopFmt(S.bestStop); }
+
+  function stopNote(text) { setText("#stop-note", text); }
+
+  function stopArenaState(cls, label, sub) {
+    if (!stopArena) { return; }
+    stopArena.className = "reflex-arena stop-arena" + (cls ? " " + cls : "");
+    if (stopLabel) { stopLabel.textContent = label; }
+    if (stopSub) { stopSub.textContent = sub || ""; }
+  }
+
+  function stopIdle() {
+    if (st.raf) { window.cancelAnimationFrame(st.raf); st.raf = null; }
+    st = { phase: "idle", start: 0, raf: null, blind: false, last: st.last };
+    if (stopDisplay) { stopDisplay.className = "stop-display"; }
+    setText("#stop-num", "0.000");
+    stopNote("READY");
+    if (stopResult) { stopResult.hidden = true; }
+    setText("#stop-diff", "--");
+    stopArenaState("", t("START"), t("눌러서 시작 · 0.40초부터 숫자가 가려집니다"));
+    if (stopMsg) { stopMsg.textContent = t("시작하면 숫자가 올라가고 0.40초 뒤 사라집니다. 정확히 1.000초라고 느낀 순간 STOP."); }
+  }
+
+  function stopStart() {
+    if (st.raf) { window.cancelAnimationFrame(st.raf); st.raf = null; }
+    st.phase = "running";
+    st.start = nowMs();
+    st.blind = false;
+    if (stopResult) { stopResult.hidden = true; }
+    playCount("stop");
+    if (stopDisplay) { stopDisplay.className = "stop-display is-live"; }
+    setText("#stop-num", "0.000");
+    stopNote(t("숫자가 보입니다"));
+    setText("#stop-diff", "--");
+    stopArenaState("is-running", t("STOP!"), t("1.000초라고 느낀 순간 누르세요"));
+    if (stopMsg) { stopMsg.textContent = t("0.40초 뒤 숫자가 사라집니다. 눈이 아니라 감각으로 세세요."); }
+    setMood("smug", "숫자가 곷 사라집니다. 이제 감으로만.");
+    AudioFX.go();
+    st.raf = window.requestAnimationFrame(stopTick);
+  }
+
+  function stopTick() {
+    if (st.phase !== "running") { return; }
+    var elapsed = nowMs() - st.start;
+    if (elapsed < BLIND_AT) {
+      setText("#stop-num", stopFmt(elapsed));
+    } else {
+      if (!st.blind) {
+        st.blind = true;
+        if (stopDisplay) { stopDisplay.className = "stop-display is-blind"; }
+        stopNote(t("가려짐 · 감각으로"));
+        AudioFX.tap();
+      }
+      setText("#stop-num", "?.???");
+    }
+    if (elapsed >= STOP_LIMIT) { stopFinish(elapsed, true); return; }
+    st.raf = window.requestAnimationFrame(stopTick);
+  }
+
+  function stopFinish(elapsed, auto) {
+    if (st.phase !== "running") { return; }
+    if (st.raf) { window.cancelAnimationFrame(st.raf); st.raf = null; }
+    st.phase = "done";
+    st.blind = false;
+
+    var ms = Math.round(elapsed);
+    var diff = ms - 1000;
+    var abs = Math.abs(diff);
+    var early = diff < 0;
+    var tier = stopTierOf(abs);
+    var isBest = S.bestStop === null || abs < S.bestStop;
+    st.last = { game: "stop", value: abs, early: early, tier: tier };
+
+    if (isBest) { S.bestStop = abs; }
+    S.coins += tier.coin;
+    save();
+
+    if (stopDisplay) { stopDisplay.className = "stop-display is-done"; }
+    setText("#stop-num", stopFmt(ms));
+    stopNote(fmt("실제 {v}초 · 멈춘 순간", { v: stopFmt(ms) }));
+    setText("#stop-diff", stopSigned(diff));
+    setText("#stop-tier-ico", tier.ico);
+    setText("#stop-tier-name", t(tier.name));
+    setText("#stop-tier-line", t(tier.line));
+    setText("#stop-diff-big", stopSigned(diff));
+    setText("#stop-diff-note", early
+      ? fmt("1.00초보다 {d}초 빠르게", { d: stopFmt(abs) })
+      : fmt("1.00초보다 {d}초 늦게", { d: stopFmt(abs) }));
+    if (stopResult) { stopResult.hidden = false; }
+    stopArenaState("is-done", stopSigned(diff), t("한 번 더 누르면 다시 도전"));
+    if (stopMsg) {
+      var line = fmt("<b>{diff}</b> · {ico} {tier} — {tierLine}", {
+        diff: stopSigned(diff), ico: tier.ico, tier: t(tier.name), tierLine: t(tier.line)
+      });
+      if (auto) { line = t("3초가 지나 자동으로 멈췄습니다. ") + line; }
+      stopMsg.innerHTML = line;
+    }
+    if (abs <= 30) { setMood("happy", "그 오차는 사람이 아니라 계기판입니다."); }
+    else if (abs <= 120) { setMood("happy", "감이 살아 있네요. 한 판 더?"); }
+    else { setMood("smug", "1초는 생각보다 길고, 손은 생각보다 성급합니다."); }
+    AudioFX[abs <= 60 ? "win" : "coin"]();
+    shake(stopArena);
+    addXP(tier.xp, stopArena);
+    if (abs <= 60) { unlock("onesec"); }
+    if (abs <= 10) { unlock("cesium"); }
+    if (isBest) { toast("⏱️", "NEW BEST", fmt("오차 {d}초 · 새 기록!", { d: stopFmt(abs) })); }
+    render();
+  }
+
+  /* 언어를 바꾸면 가려진 숫자·결과 문구만 지금 언어로 다시 씁니다(기록은 그대로) */
+  function stopRelabel() {
+    if (st.phase === "running") { return; }
+    if (st.phase === "done" && st.last) {
+      var tier = st.last.tier;
+      var sign = st.last.early ? "-" : "+";
+      var miss = stopFmt(st.last.value);
+      setText("#stop-tier-name", t(tier.name));
+      setText("#stop-tier-line", t(tier.line));
+      setText("#stop-diff-note", st.last.early
+        ? fmt("1.00초보다 {d}초 빠르게", { d: miss })
+        : fmt("1.00초보다 {d}초 늦게", { d: miss }));
+      stopArenaState("is-done", sign + miss, t("한 번 더 누르면 다시 도전"));
+      if (stopMsg) {
+        stopMsg.innerHTML = fmt("<b>{diff}</b> · {ico} {tier} — {tierLine}", {
+          diff: sign + miss, ico: tier.ico, tier: t(tier.name), tierLine: t(tier.line)
+        });
+      }
+      return;
+    }
+    if (st.phase === "idle") { stopIdle(); }
+  }
+
+  if (stopArena) {
+    stopArena.addEventListener("click", function () {
+      if (st.phase === "running") { stopFinish(nowMs() - st.start, false); return; }
+      if (st.phase === "idle" || st.phase === "done") { stopStart(); return; }
+    });
+  }
+  if (stopShareBtn) {
+    stopShareBtn.addEventListener("click", function () {
+      if (!st.last) { toast("📤", t("결과 공유"), t("먼저 1.00초 한 판을 해 주세요.")); return; }
+      Share.open(st.last);
+    });
+  }
+  if (stopAgainBtn) {
+    stopAgainBtn.addEventListener("click", function () { AudioFX.go(); stopStart(); });
   }
 
   /* ---------------------------------------------------------------- 🔥 10초 광클 */
@@ -2700,6 +2916,7 @@
   function baseTexts() {
     if (bubbleLine) { bubbleLine.textContent = t(LINES.idle[idleIndex]); }
     reflexRelabel();
+    stopRelabel();
     if (frenzyResult) { frenzyResult.textContent = t("10초 안에 몇 번 누를 수 있나요? 손가락이 곧 성적표입니다."); }
     if (frenzyPadLabel && !frenzyRunning) { frenzyPadLabel.innerHTML = t("준비됐으면<br />START"); }
     if (frenzyStart && !frenzyRunning) { frenzyStart.textContent = t("▶ 10초 시작"); }
@@ -2726,6 +2943,7 @@
       baseTexts();
       if (Puzzle && Puzzle.relabel) { Puzzle.relabel(); }
       reflexRelabel();
+      stopRelabel();
       Share.relabel();
       Router.refresh();
       if (Guestbook) { Guestbook.render(); }
