@@ -192,6 +192,10 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "🛠️ 공유·도비도쿠 6가지 손질": [
+      "🛠️ Six small fixes for sharing and Dobbydoku",
+      "Six small bugs are fixed. The <b>rules</b> window no longer cuts off its title when it opens, cancelling the share sheet no longer flashes a <b>“sent”</b> toast first, a record opened through <b>/share</b> no longer vanishes with the three-second toast (a <b>shared-record banner</b> stays on the game screen), the daily puzzle's <b>🎲 New game</b> button is now <b>🔄 Restart</b> to match what it does, switching <b>KO | EN</b> keeps the random-time target instead of rolling a new one, and a typo in the share note is gone."
+    ],
     "⏱️ 랜덤 타임 챌린지": [
       "⏱️ The random time challenge",
       "The fifth machine became a <b>5–10 second random target</b>. Every round picks a target between <b>5.00 and 10.00 seconds</b> in hundredths, and shows it at the top as <b>TARGET 7.42</b>. Press <b>START</b> and the numbers climb; at <b>1.2s</b> the screen hides them behind <b>?.???</b> — catch the rhythm from the visible part, then count by feel. Hit <b>STOP</b> when you feel the target, and the miss decides your tier. Within <b>0.05s</b> is 🧿 a hand of the gods, within <b>0.15s</b> 🧪 a human cesium clock. It judges the size of the miss, so <b>early and late count the same</b>; your best miss is saved and the result card shares like any other game. Five seconds past the target it stops itself."
@@ -504,7 +508,7 @@
     "이미지 공유": "Share image",
     "닫기": "Close",
     "🔗 링크 공유는 카톡·스레드에 기록 카드 미리보기로, 🖼️ 이미지 공유는 인스타·사진 앱에 PNG로 갑니다.": "🔗 Share link sends the card preview to KakaoTalk or Threads; 🖼️ Share image sends the PNG itself to Instagram or your photo apps.",
-    "링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜽니다.": "Link sent. KakaoTalk or Threads will show the result card preview.",
+    "링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜹니다.": "Link sent. KakaoTalk or Threads will show the result card preview.",
     "기록 카드 링크를 보냈습니다.": "The result card link is on its way.",
     "이 브라우저에는 공유 시트가 없어 링크를 복사했어요. 붙여넣어 보세요.": "This browser has no share sheet, so the link is copied. Try pasting it.",
     "이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요.": "Image sent. Pick it in Instagram or your photo app.",
@@ -530,6 +534,8 @@
     "링크 복사": "Copy link",
     "복사가 막혔어요. 주소를 직접 선택해 주세요.": "Copying was blocked. Please select the address yourself.",
     "공유받은 기록": "Shared result",
+    "🎲 새 게임": "🎲 New game",
+    "🔄 다시 풀기": "🔄 Restart",
     "{line} — 나는 몇 ms일까요? START로 5회 재보세요.": "{line} — how fast are you? Press START and take five rounds.",
     "10초 · {cps} CPS": "10 seconds · {cps} CPS",
     "{n}×{n} · 클리어": "{n}×{n} · cleared",

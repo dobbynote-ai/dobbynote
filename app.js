@@ -278,7 +278,7 @@
     var W = 1080, H = 1350;
     var modal = null, canvas = null, closeBtn = null, titleEl = null, hintEl = null, urlEl = null;
     var linkBtn = null, imageBtn = null, saveBtn = null, copyBtn = null;
-    var built = false, blob = null, last = null, hero = null, pending = null;
+    var built = false, blob = null, last = null, hero = null, pending = null, landed = null;
 
     var NAME = {
       reflex: { ko: "반응속도 테스트", en: "REFLEX TEST" },
@@ -571,26 +571,39 @@
     }
 
     /* 공유 시트를 여는 곳은 여기 하나뿐입니다.
-       성공하면 true, 시트를 못 열면 false(호출한 버튼이 복사·저장으로 대신합니다). */
+       약속이 끝나면 결과를 돌려줍니다 — "shared" 보냄 · "aborted" 사용자가 시트를 닫음 ·
+       "failed" 시트를 못 엶 · "unsupported" 이 브라우저에 시트 자체가 없음(호출한 버튼이 복사·저장으로 대신합니다).
+       성공 안내와 토스트는 "shared"로 끝났을 때만 띄웁니다 — 취소했는데 보냈다고 하지 않도록. */
     function callShare(payload) {
-      if (!(window.navigator && typeof navigator.share === "function")) { return false; }
+      if (!(window.navigator && typeof navigator.share === "function")) { return Promise.resolve("unsupported"); }
       try {
         var p = navigator.share(payload);
         if (p && typeof p.then === "function") {
-          p.then(null, function (err) {
-            /* 사용자가 시트를 닫은 것과 브라우저가 못 여는 것을 구분합니다 */
-            if (err && err.name === "AbortError") {
-              setHint(t("공유를 취소했어요. 다른 버튼을 눌러도 됩니다."));
-              return;
+          return p.then(
+            function () { return "shared"; },
+            function (err) {
+              /* 사용자가 시트를 닫은 것과 브라우저가 못 여는 것을 구분합니다 */
+              return (err && err.name === "AbortError") ? "aborted" : "failed";
             }
-            setHint(t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요."));
-          });
+          );
         }
-        return true;
-      } catch (e) { return false; }
+        return Promise.resolve("shared");
+      } catch (e) { return Promise.resolve("unsupported"); }
     }
 
     function setHint(text) { if (hintEl) { hintEl.textContent = text; } }
+
+    /* 공유 시트 약속의 결과에 맞춰 안내 문구와 토스트를 띄웁니다 */
+    function shareResultHint(status) {
+      if (status === "aborted") {
+        setHint(t("공유를 취소했어요. 다른 버튼을 눌러도 됩니다."));
+        return;
+      }
+      if (status === "failed") {
+        setHint(t("공유 시트를 열지 못했어요. 이미지 저장이나 링크 복사를 써 주세요."));
+        return;
+      }
+    }
 
     /* 🔗 링크 공유 — 주소·문구만 넘깁니다. files를 섞으면 안드로이드·카톡이
        text/url을 버리고 이미지만 보내기 때문에 이 버튼에는 파일을 절대 넣지 않습니다. */
@@ -598,13 +611,16 @@
       var info = last;
       if (!info) { return false; }
       var payload = { title: textOf(info), text: textOf(info), url: urlOf(info) };
-      setHint(t("링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜽니다."));
-      if (callShare(payload)) {
-        toast("🔗", t("링크 공유"), t("기록 카드 링크를 보냈습니다."));
-        return true;
-      }
-      copyLink(info, t("이 브라우저에는 공유 시트가 없어 링크를 복사했어요. 붙여넣어 보세요."));
-      return false;
+      callShare(payload).then(function (status) {
+        if (status === "shared") {
+          setHint(t("링크를 보냈습니다. 카톡·스레드에 기록 카드 미리보기가 뜹니다."));
+          toast("🔗", t("링크 공유"), t("기록 카드 링크를 보냈습니다."));
+          return;
+        }
+        if (status === "aborted" || status === "failed") { shareResultHint(status); return; }
+        copyLink(info, t("이 브라우저에는 공유 시트가 없어 링크를 복사했어요. 붙여넣어 보세요."));
+      });
+      return true;
     }
 
     /* 🖼️ 이미지 공유 — PNG 한 장만 넘깁니다(파일 공유가 되는 기기).
@@ -618,18 +634,25 @@
         if (f) {
           try { okFiles = canShareFiles() && navigator.canShare({ files: [f] }); } catch (e) { okFiles = false; }
         }
-        if (okFiles && callShare({ files: [f] })) {
-          setHint(t("이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요."));
-          toast("🖼️", t("이미지 공유"), t("결과 카드 이미지를 보냈습니다."));
-          return;
+        function saveInstead() {
+          if (download(b, info)) {
+            setHint(t("이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요."));
+            toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
+            return;
+          }
+          setHint(t("이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요."));
+          toast("🖼️", t("이미지 공유"), t("이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요."));
         }
-        if (download(b, info)) {
-          setHint(t("이 브라우저에는 이미지 공유가 없어 카드 PNG를 저장했어요."));
-          toast("💾", t("이미지 저장"), t("카드 PNG를 저장했어요."));
-          return;
-        }
-        setHint(t("이미지 공유를 열지 못했어요. 미리보기를 길게 눌러 저장해 주세요."));
-        toast("🖼️", t("이미지 공유"), t("이 브라우저에서는 공유 시트가 없어요. 미리보기를 길게 눌러 저장해 주세요."));
+        if (!okFiles) { saveInstead(); return; }
+        callShare({ files: [f] }).then(function (status) {
+          if (status === "shared") {
+            setHint(t("이미지를 보냈습니다. 인스타·사진 앱에서 골라 주세요."));
+            toast("🖼️", t("이미지 공유"), t("결과 카드 이미지를 보냈습니다."));
+            return;
+          }
+          if (status === "aborted" || status === "failed") { shareResultHint(status); return; }
+          saveInstead();
+        });
       });
       return true;
     }
@@ -756,7 +779,43 @@
     /* 도비도쿠가 클리어할 때마다 넘겨 주는 결과 */
     function stash(info) { pending = info; return info; }
 
+    /* ----- /share 로 들어온 기록 — 3초 토스트가 사라진 뒤에도 화면에 남는 배너 -----
+       그 게임 기계의 CRT 화면 맨 위에 끼워 넣고, 언어를 바꾸면 같은 기록을 그 언어로 다시 씁니다. */
+    function paintLanded() {
+      if (!landed) { return false; }
+      var tEl = document.getElementById("share-landed-title");
+      var lEl = document.getElementById("share-landed-line");
+      var xEl = document.getElementById("share-landed-x");
+      if (tEl) { tEl.textContent = t("공유받은 기록"); }
+      if (lEl) { lEl.textContent = textOf(landed); }
+      if (xEl) { xEl.setAttribute("aria-label", t("닫기")); }
+      return true;
+    }
+
+    function showLanded(info) {
+      var card = $(info.game === "dobbydoku" ? "#puzzle .cab-screen" : "#" + info.game + " .cab-screen");
+      if (!card) { return null; }
+      var box = document.getElementById("share-landed");
+      if (!box) {
+        box = document.createElement("aside");
+        box.className = "share-landed";
+        box.id = "share-landed";
+        box.setAttribute("role", "status");
+        box.innerHTML =
+          '<span class="sl-ico" aria-hidden="true">📤</span>' +
+          '<div class="sl-copy"><b id="share-landed-title"></b><span id="share-landed-line"></span></div>' +
+          '<button type="button" class="sl-x" id="share-landed-x">✕</button>';
+        var x = box.querySelector("#share-landed-x");
+        if (x) { x.addEventListener("click", function () { box.hidden = true; }); }
+      }
+      if (box.parentNode !== card) { card.insertBefore(box, card.firstChild); }
+      box.hidden = false;
+      paintLanded();
+      return box;
+    }
+
     function relabel() {
+      paintLanded();
       if (!modal) { return; }
       paintChrome();
       if (!modal.hidden && last) { draw(last); }
@@ -794,7 +853,11 @@
       if (!info) { return null; }
       var line = textOf(info);
       if (info.game === "dobbydoku") { Router.go("dobbydoku"); }
-      else { Router.go("home"); Router.jump(info.game); }
+      else { Router.go("home"); }
+      /* 받은 기록은 토스트와 별도로 그 게임 기계 화면에 배너로 남겨 둡니다 */
+      landed = info;
+      showLanded(info);
+      if (info.game !== "dobbydoku") { Router.jump(info.game); }
       toast("📤", t("공유받은 기록"), line);
       /* 문서 제목도 받은 기록으로 (라우터가 화면 이름으로 덮어쓴 뒤라 여기서 다시 씁니다) */
       try { document.title = line; } catch (e) { /* 무시 */ }
@@ -1250,10 +1313,16 @@
     if (stopSub) { stopSub.textContent = sub || ""; }
   }
 
-  function stopIdle() {
+  function stopIdle(keepTarget) {
     if (st.raf) { window.cancelAnimationFrame(st.raf); st.raf = null; }
-    st = { phase: "idle", start: 0, raf: null, blind: false, last: st.last, target: st.target, fresh: false };
-    stopNewTarget();
+    st = { phase: "idle", start: 0, raf: null, blind: false, last: st.last, target: st.target, fresh: st.fresh };
+    if (keepTarget && st.target) {
+      /* 언어만 바꾼 경우 — 보여 주던 목표를 그대로 두고 문구만 새 언어로 다시 씁니다 */
+      st.fresh = true;
+      stopPaintTarget();
+    } else {
+      stopNewTarget();
+    }
     if (stopDisplay) { stopDisplay.className = "stop-display"; }
     setText("#stop-num", "0.000");
     stopNote("READY");
@@ -1379,7 +1448,7 @@
       }
       return;
     }
-    if (st.phase === "idle") { stopIdle(); }
+    if (st.phase === "idle") { stopIdle(true); }
   }
 
   if (stopArena) {
@@ -1953,6 +2022,9 @@
         el.practice.classList.toggle("is-on", Q.mode === "practice");
         el.practice.setAttribute("aria-pressed", Q.mode === "practice" ? "true" : "false");
       }
+      /* 데일리는 같은 날 같은 판을 처음부터 다시 풀고, 무한 랜덤은 새 판을 냅니다 —
+         그래서 데일리에서는 버튼 이름이 '새 게임'이 아니라 '다시 풀기'입니다. */
+      if (el.newBtn) { el.newBtn.textContent = Q.mode === "daily" ? t("🔄 다시 풀기") : t("🎲 새 게임"); }
       if (el.autox) { el.autox.checked = !!st.autoX; }
     }
 
@@ -2455,7 +2527,16 @@
       lastFocus = document.activeElement;
       el.modal.hidden = false;
       document.body.classList.add("pz-lock");
-      if (el.modalOk) { el.modalOk.focus(); }
+      /* 하단 '알겠어요' 버튼에 포커스를 주면 브라우저가 스크롤되는 모달 카드를
+         아래로 내려 제목이 잘립니다. 스크롤 없이 포커스만 주고, 열 때는 맨 위부터 보여 줍니다. */
+      var card = el.modal.querySelector(".pz-modal-card");
+      if (card) { card.scrollTop = 0; }
+      if (el.modal.scrollTop) { el.modal.scrollTop = 0; }
+      if (el.modalOk) {
+        try { el.modalOk.focus({ preventScroll: true }); }
+        catch (e) { try { el.modalOk.focus(); } catch (e2) { /* 무시 */ } }
+      }
+      if (card) { card.scrollTop = 0; }
       if (!store().seenRules) { store().seenRules = true; save(); }
     }
     function closeRules() {

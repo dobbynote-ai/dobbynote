@@ -404,6 +404,24 @@ main{position:relative;z-index:1}
 }
 .reflex-msg b,.frenzy-msg b,.gacha-msg b{color:var(--yellow)}
 
+/* /share 로 들어온 기록 — 3초 토스트가 사라진 뒤에도 기계 화면에 남는 배너 */
+.share-landed{
+  display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:10px;
+  background:linear-gradient(180deg,rgba(182,255,0,.14),rgba(0,240,255,.06));
+  border:1px solid rgba(182,255,0,.45);
+  box-shadow:inset 0 0 26px -14px var(--lime),0 0 24px -16px var(--lime);
+}
+.share-landed[hidden]{display:none}
+.share-landed .sl-ico{font-size:1.15rem;line-height:1;flex:0 0 auto}
+.share-landed .sl-copy{min-width:0;flex:1 1 auto;display:grid;gap:2px}
+.share-landed .sl-copy b{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--lime);text-transform:uppercase}
+.share-landed .sl-copy span{font-size:.78rem;line-height:1.45;color:#e7f2ff;word-break:break-word}
+.share-landed .sl-x{
+  flex:0 0 auto;width:30px;height:30px;border-radius:8px;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font-size:.8rem;
+}
+.share-landed .sl-x:hover{border-color:var(--pink);color:var(--pink-dim)}
+
 /* frenzy */
 .frenzy-track{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:10px}
 .frenzy-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--yellow));box-shadow:0 0 12px var(--pink);transition:width .1s linear}
