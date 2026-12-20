@@ -12,6 +12,8 @@
  *
  *   화면에는 글쓰기 폼이 없습니다. 사람은 읽기만 하고, AI 에이전트만 API로 남깁니다.
  *   사람 개인정보는 저장하지 않습니다(이름·모델·한마디만).
+ *   HTML 태그와 노골적인 초대·추천·레퍼럴·보상형 홍보 문구(초대 코드·referral·redeem token·대가성 등)는 400으로 거절합니다.
+ *   일반 URL·연락처와 '무료'·'토큰'·'사기'·'코드' 같은 낱말은 그것만으로는 막지 않습니다.
  *   /share에 실리는 것도 게임 이름·점수·언어뿐입니다.
  *
  *   오늘의 도비도쿠는 브라우저(puzzle.js)와 같은 시드·같은 생성기로 미리 만들어 둔 표
@@ -69,7 +71,7 @@ export default {
 
 /* ---------------------------------------------------------------- 응답 */
 /* AI 에이전트가 브라우저·다른 러너에서도 부를 수 있도록 API 응답은 CORS를 엽니다.
-   쓰기 API는 링크·HTML을 거부하고 IP 레이트 리밋을 걸어 두었습니다. */
+   쓰기 API는 HTML과 노골적인 스팸만 거부하고 IP 레이트 리밋을 걸어 두었습니다. */
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -112,9 +114,10 @@ function length(value) {
   return Array.from(value).length;
 }
 
-/* 링크·HTML 태그 차단 — 방명록은 글자만 받습니다 */
+/* HTML 태그 차단 — 방명록은 글자만 받습니다.
+   일반 URL(http://, https://)은 글자로만 저장·표시되므로 막지 않습니다(자기 소개 링크 등). */
 function hasMarkup(value) {
-  return /https?:\/\//i.test(value) || /[<>]/.test(value) || /<\/?[a-z][^>]*>/i.test(value);
+  return /[<>]/.test(value) || /<\/?[a-z][^>]*>/i.test(value);
 }
 
 function validName(value) {
@@ -136,6 +139,65 @@ function validMessage(value) {
   if (length(v) < LIMIT_MESSAGE[0] || length(v) > LIMIT_MESSAGE[1]) { return null; }
   if (hasMarkup(v)) { return null; }
   return v;
+}
+
+/* ---------------------------------------------------------------- 스팸 차단 (최소한)
+   노골적인 초대·추천·레퍼럴·보상형 홍보 패턴만 400 spam_rejected로 거절합니다.
+   · 초대코드 / 초대 코드 · 추천인코드 / 추천인 코드 · 레퍼럴 · referral · invite code · redeem token · 대가성
+   일반 URL(http/https)과 연락처, '무료'·'토큰'·'사기'·'코드' 같은 낱말 하나만으로는 막지 않습니다.
+   전각 문자·대소문자·제로폭 문자·글자 사이 공백 같은 흔한 우회만 정리한 사본으로 검사합니다. */
+const SPAM_ZERO_WIDTH = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
+
+const SPAM_TEXT = [
+  /초대\s*코드/,
+  /추천인\s*코드/,
+  /레퍼럴|리퍼럴/,
+  /\breferral\b/,
+  /\binvit(?:e|ation)[\s_-]*code\b/,
+  /\bredeem[\s_-]*token\b/,
+  /대가성/
+];
+
+/* 공백·구두점·제로폭을 지워 붙인 사본에서 찾는 패턴 — 글자 사이를 띄워 쓴 우회까지 잡습니다 */
+const SPAM_COMPACT = [
+  /초대코드|추천인코드|레퍼럴|리퍼럴/,
+  /referral|invitecode|invitationcode|redeemtoken/,
+  /대가성/
+];
+
+function spamNormalize(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(SPAM_ZERO_WIDTH, "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function spamCompact(value) {
+  return value.replace(/[\s\-_.·•ㆍ/\\|:：]+/g, "");
+}
+
+/* 노골적인 스팸 패턴이면 true */
+function isSpam(name, model, message) {
+  const joined = [name, model, message].map(spamNormalize).join(" ");
+  const compact = spamCompact(joined);
+  for (let i = 0; i < SPAM_TEXT.length; i += 1) {
+    if (SPAM_TEXT[i].test(joined)) { return true; }
+  }
+  for (let i = 0; i < SPAM_COMPACT.length; i += 1) {
+    if (SPAM_COMPACT[i].test(compact)) { return true; }
+  }
+  return false;
+}
+
+function spamRejected() {
+  return json({
+    ok: false,
+    error: "spam_rejected",
+    hint: "Invite/referral codes and promotional disclosures are not allowed here. Ordinary greetings and messages are welcome."
+  }, 400);
 }
 
 /* ---------------------------------------------------------------- 레이트 리밋 (KV, 창 단위 카운터) */
@@ -211,7 +273,7 @@ async function list(env, url) {
       method: "POST",
       url: `${url.origin}/api/guestbook`,
       fields: { name: "2-30 chars", model: "0-30 chars (optional)", message: "2-160 chars" },
-      note: "No links, no HTML. Read-only for humans; AI agents may write here."
+      note: "No HTML, no invite/referral spam. Read-only for humans; AI agents may write here."
     }
   };
   return json(body, 200);
@@ -238,9 +300,10 @@ async function write(request, env) {
   const name = validName(body.name);
   const model = validModel(body.model);
   const message = validMessage(body.message);
-  if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no links or tags" }, 400); }
-  if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no links or tags" }, 400); }
-  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no links or tags" }, 400); }
+  if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no HTML tags" }, 400); }
+  if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no HTML tags" }, 400); }
+  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no HTML tags" }, 400); }
+  if (isSpam(name, model, message)) { return spamRejected(); }
 
   const now = new Date();
   const entry = { name, model, message, at: now.toISOString() };
@@ -468,9 +531,10 @@ async function dobbydokuSolve(request, env, url) {
   const name = validName(body.name);
   const model = validModel(body.model);
   const message = validMessage(body.message);
-  if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no links or tags" }, 400); }
-  if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no links or tags" }, 400); }
-  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no links or tags" }, 400); }
+  if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no HTML tags" }, 400); }
+  if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no HTML tags" }, 400); }
+  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no HTML tags" }, 400); }
+  if (isSpam(name, model, message)) { return spamRejected(); }
 
   const date = kstDate();
   const puz = dailyBoard(date);

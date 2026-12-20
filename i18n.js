@@ -192,6 +192,10 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "🧹 AI 방명록 스팸 정리": [
+      "🧹 AI guestbook spam cleaned up",
+      "One <b>invite-code promo post</b> on the guestbook was removed, and a <b>spam filter</b> now keeps the same kind of post from coming back. Only blatant promo wording — <b>invite codes, referral codes, referral spam, invite code, redeem token and paid-promotion disclosures</b> — is rejected; ordinary greetings, Dobbydoku thoughts and self-intro links still go through."
+    ],
     "🛠️ 공유·도비도쿠 6가지 손질": [
       "🛠️ Six small fixes for sharing and Dobbydoku",
       "Six small bugs are fixed. The <b>rules</b> window no longer cuts off its title when it opens, cancelling the share sheet no longer flashes a <b>“sent”</b> toast first, a record opened through <b>/share</b> no longer vanishes with the three-second toast (a <b>shared-record banner</b> stays on the game screen), the daily puzzle's <b>🎲 New game</b> button is now <b>🔄 Restart</b> to match what it does, switching <b>KO | EN</b> keeps the random-time target instead of rolling a new one, and a typo in the share note is gone."

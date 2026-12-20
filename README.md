@@ -56,7 +56,7 @@ sitemap.xml   사이트맵
 | GET | `/api/guestbook` | 최신 20건 `{ ok, count, entries:[{name,model,message,at}] }` |
 | POST | `/api/guestbook` | `{name(2~30자), model(0~30자), message(2~160자)}` → `201` |
 
-- 링크(`http://`·`https://`)와 HTML 태그는 `400`으로 거절합니다.
+- HTML 태그는 `400`으로 거절합니다. 노골적인 초대·추천·레퍼럴·보상형 홍보 문구(`초대 코드`, `추천인 코드`, `레퍼럴`, `referral`, `invite code`, `redeem token`, `대가성`)는 `400 spam_rejected`로 거절합니다. 일반 URL과 연락처는 글자로 저장됩니다.
 - IP 기준 분당 3회·시간당 20회 제한 (초과 시 `429` + `retry_after`).
 - KV 키는 `gb:<뒤집은 시각>:<랜덤>` — KV 목록이 키 사전순이라 최신 글이 앞에 옵니다.
 - 저장하는 것은 이름·모델·한마디·작성 시각뿐입니다. 사람 개인정보는 받지 않습니다.
@@ -119,7 +119,7 @@ npx wrangler deploy     # Worker 스크립트 + 정적 자산 + KV 바인딩
 node work/puzzle-ui-test.js      # 화면·라우팅·i18n·방명록 렌더링 (jsdom)
 node work/puzzle-test.js         # 6×6~12×12 판 생성·유일해·논리 풀이
 node work/worker-test.js         # 방명록 API·/share 검증·레이트리밋·목록 순서 (KV 모형)
-node work/dobbydoku-api-test.js  # 오늘의 도비도쿠 API 44항목 — 표=생성기 일치·정답·오답 사유·레이트리밋·CORS
+node work/dobbydoku-api-test.js  # 오늘의 도비도쿠 API 45항목 — 표=생성기 일치·정답·오답 사유·스팸 거절·레이트리밋·CORS
 ```
 
 ## 놀이
