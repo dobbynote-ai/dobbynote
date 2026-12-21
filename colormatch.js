@@ -30,7 +30,7 @@
       "sound.off": "소리 꺼짐",
       "hero.eyebrow": "🎨 COLOR MATCH · 물감 감산혼합",
       "hero.h1": "물감을 섞어, <span class=\"neon\">목표 색</span>에 맞춰라",
-      "hero.lede": "빨강·노랑·파랑·흰색·검정 다섯 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 파랑+노랑은 물리(Kubelka-Munk)대로 진짜 초록이 되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
+      "hero.lede": "옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
       "landed.title": "공유받은 기록",
       "landed.line": "목표 {th} vs 내 색 {mh} · {p}% [{ico} {tier}]",
       "close": "닫기",
@@ -44,6 +44,8 @@
       "msg.undoEmpty": "되돌릴 동작이 없어요.",
       "msg.undone": "방금 동작을 되돌렸어요.",
       "msg.cleared": "캔버스를 비웠어요. 같은 목표 색으로 다시 섞어 보세요.",
+      "msg.half": "물감 절반을 덜어냈어요. 비율은 그대로라 색은 유지되고, 이제 한 방울이 두 배로 세게 작용해요.",
+      "msg.halfEmpty": "덜어낼 물감이 없어요. 먼저 물감을 짜 보세요.",
       "msg.retry": "캔버스를 비웠어요. 같은 목표 색에 다시 도전!",
       "msg.newTarget": "새 목표 색이 나왔어요! 이번엔 어떤 색일까요?",
       "msg.scored": "채점 완료! 결과를 확인해 보세요.",
@@ -54,17 +56,18 @@
       "action.undo": "↩ 되돌리기",
       "action.clear": "🧽 비우기",
       "action.new": "🎲 새 색상",
+      "action.half": "½ 절반 덜어내기",
       "tip.label": "💡 팁",
       "how.title": "🎨 컬러매칭 — 노는 법",
-      "how.lede": "물감은 실제 잉크처럼 감산혼합됩니다. 섞을수록 어두워지고, 파랑+노랑은 초록이 돼요.",
+      "how.lede": "물감은 실제 잉크처럼 감산혼합됩니다. 섞을수록 어두워지고, 옐로우+틸은 초록이 돼요.",
       "how.1.t": "1. 물감 짜기",
       "how.1.p": "물감 튜브를 누르면 캔버스에 한 방울 짜지고, 캔버스의 원하는 곳을 톡 눌러도 그 자리에 짜집니다.",
       "how.2.t": "2. 나이프로 섞기",
-      "how.2.p": "캔버스를 드래그하면 손가락을 따라 물감이 밀리고 번지며 섞입니다. 한 겹씩 겹쳐 칠해 보세요.",
+      "how.2.p": "캔버스를 드래그하면 손가락이 지나가는 곳을 따라 물감이 퍼지고 섞입니다. 빈 곳으로 번져도 물감 비율은 그대로 유지되고, 오래 문질러도 옅어지지 않아요.",
       "how.3.t": "3. 감산혼합의 법칙",
-      "how.3.p": "파랑+노랑=초록, 빨강+노랑=주황, 빨강+파랑=보라. 흰색은 밝고 연하게, 검정은 어둡게 만들고, 셋 다 섞으면 탁해집니다.",
+      "how.3.p": "옐로우+틸=선명한 초록, 옐로우+코발트=모스 그린, 레드+골드=주황, 마젠타+코발트=보라. 화이트는 밝고 연하게, 블랙은 어둡게 만들고, 셋 이상 섞으면 탁해집니다.",
       "how.4.t": "4. 채점",
-      "how.4.p": "가운데 점선 사각형 안의 평균 색을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. 결과는 카드 PNG와 링크로 공유할 수 있어요.",
+      "how.4.p": "가운데 점선 사각형 안에 묻은 물감의 평균 비율을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. ½ 절반 덜어내기는 비율을 유지한 채 총량만 줄여 다음 한 방울을 더 세게 만들어요. 결과는 카드 PNG와 링크로 공유할 수 있어요.",
       "how.foot": "기록은 이 브라우저에만 저장됩니다. 사람 개인정보는 싣지 않습니다.",
       "foot.home": "← 도비 아케이드 홈으로",
       "foot.line": "🎨 컬러매칭 · Kubelka-Munk 감산혼합 · OKLab ΔE 채점",
@@ -135,7 +138,7 @@
       "sound.off": "Sound off",
       "hero.eyebrow": "🎨 COLOR MATCH · KUBELKA-MUNK PIGMENTS",
       "hero.h1": "Mix the paints, <span class=\"neon\">match the target</span>",
-      "hero.lede": "Squeeze five paints — red, yellow, blue, white and black — onto the canvas and smear them with your finger. Blue plus yellow really turns green by Kubelka-Munk physics, and your score comes from an OKLab colour difference (ΔE). No coins accepted.",
+      "hero.lede": "Squeeze nine paints — yellow, gold, red, magenta, violet, cobalt, teal, white and black — onto the canvas and smear them with your finger. Yellow plus teal turns vivid green, yellow plus cobalt makes moss green, and your score comes from an OKLab colour difference (ΔE). No coins accepted.",
       "landed.title": "Shared result",
       "landed.line": "Target {th} vs my mix {mh} · {p}% [{ico} {tier}]",
       "close": "Close",
@@ -149,6 +152,8 @@
       "msg.undoEmpty": "Nothing to undo.",
       "msg.undone": "Undid the last move.",
       "msg.cleared": "Canvas cleared. Mix again for the same target.",
+      "msg.half": "Tossed half the paint. The ratio is unchanged, so the colour stays — and each new drop now counts double.",
+      "msg.halfEmpty": "There is no paint to toss. Squeeze a drop first.",
       "msg.retry": "Canvas cleared. Give the same target another go!",
       "msg.newTarget": "A new target colour! What will you mix this time?",
       "msg.scored": "Scored! Have a look at your result.",
@@ -159,17 +164,18 @@
       "action.undo": "↩ Undo",
       "action.clear": "🧽 Clear",
       "action.new": "🎲 New color",
+      "action.half": "½ Toss half",
       "tip.label": "💡 Tip",
       "how.title": "🎨 Color Match — how to play",
-      "how.lede": "Paints mix subtractively like real ink. The more you mix, the darker it gets — and blue plus yellow makes green.",
+      "how.lede": "Paints mix subtractively like real ink. The more you mix, the darker it gets — and yellow plus teal makes green.",
       "how.1.t": "1. Squeeze paint",
       "how.1.p": "Press a paint tube to squeeze one drop onto the canvas, or tap any spot on the canvas to squeeze it there.",
       "how.2.t": "2. Mix with a knife",
-      "how.2.p": "Drag across the canvas and the paint pushes and smears along your finger. Build it up in layers.",
+      "how.2.p": "Drag across the canvas and the paint spreads and blends along your finger's path. Spreading into an empty spot keeps the pigment ratio and never fades toward white.",
       "how.3.t": "3. The rules of subtraction",
-      "how.3.p": "Blue + yellow = green, red + yellow = orange, red + blue = violet. White lightens; black darkens; all three together go muddy.",
+      "how.3.p": "Yellow + teal = vivid green, yellow + cobalt = moss green, red + gold = orange, magenta + cobalt = violet. White lightens; black darkens; three or more tend to go muddy.",
       "how.4.t": "4. Scoring",
-      "how.4.p": "The average colour inside the dashed square is compared with the target in OKLab ΔE, giving a match % and a joke tier. Share the result as a card PNG or a link.",
+      "how.4.p": "The average ratio of the paint inside the dashed square is compared with the target in OKLab ΔE, giving a match % and a joke tier. ½ Toss half keeps the ratio and halves the total, so each following drop moves the mix twice as far. Share the result as a card PNG or a link.",
       "how.foot": "Records stay in this browser only. No personal data is published.",
       "foot.home": "← Back to Dobby Arcade",
       "foot.line": "🎨 Color Match · Kubelka-Munk subtractive mixing · OKLab ΔE scoring",
@@ -231,18 +237,20 @@
   var TIPS = {
     ko: [
       "튜브를 누르면 물감이 한 방울 짜지고, 캔버스를 드래그하면 나이프처럼 밀리고 섞입니다.",
-      "파랑 + 노랑 = 초록. 빨강을 조금 넣으면 탁해지니 한 방울씩 넣어 보세요.",
-      "흰색은 색을 밝고 연하게, 검정은 어둡게 만듭니다. 한 번에 조금씩!",
-      "가운데 점선 사각형 안의 평균 색으로 채점합니다. 그 안을 고르게 펴 바르세요.",
-      "목표 색과 내 색을 보며 조금씩 더하고, 마음에 들면 채점하기를 누르세요.",
+      "옐로우 + 틸 = 선명한 초록, 옐로우 + 코발트 = 모스 그린. 한 방울씩 넣어 보세요.",
+      "화이트는 색을 밝고 연하게, 블랙은 어둡게 만듭니다. 한 번에 조금씩!",
+      "가운데 점선 사각형 안에 묻은 물감의 평균 비율로 채점합니다. 그 안을 고르게 펴 바르세요.",
+      "½ 절반 덜어내기는 비율을 유지한 채 총량만 절반으로 줄여요. 다음 한 방울이 두 배로 세게 작용합니다.",
+      "오래 문질러도 물감이 흰 종이 쪽으로 옅어지지 않아요. 마음껏 섞어 보세요.",
       "되돌리기는 방금 한 동작을 통째로 되돌립니다. 실수해도 괜찮아요."
     ],
     en: [
       "Press a tube to squeeze one drop; drag on the canvas to push and mix it like a knife.",
-      "Blue + yellow = green. A little red turns it muddy, so add it drop by drop.",
+      "Yellow + teal = vivid green, yellow + cobalt = moss green. Add a drop at a time.",
       "White makes a colour lighter and paler; black makes it darker. A little at a time!",
-      "The average inside the dashed square is scored. Spread your mix evenly across it.",
-      "Compare target and my mix, add a little at a time, and press Check when it feels right.",
+      "The average ratio of paint inside the dashed square is scored. Spread your mix evenly across it.",
+      "½ Toss half keeps the ratio and halves the total — each following drop moves the mix twice as far.",
+      "Long smearing never fades the paint toward white. Mix as much as you like.",
       "Undo reverts your last whole move. Mistakes are fine."
     ]
   };
@@ -250,11 +258,11 @@
   var PAGE = {
     ko: {
       title: "🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드",
-      desc: "물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합으로 파랑+노랑은 진짜 초록, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드."
+      desc: "물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합으로 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드."
     },
     en: {
       title: "🎨 Color Match — mix paints to hit the target · Dobby Arcade",
-      desc: "A free colour-matching game: squeeze paints and smear them with your finger to hit the target colour. Real Kubelka-Munk subtractive mixing turns blue plus yellow into green, and OKLab ΔE scores your match."
+      desc: "A free colour-matching game: squeeze paints and smear them with your finger to hit the target colour. Real Kubelka-Munk subtractive mixing turns yellow plus teal into vivid green and yellow plus cobalt into moss green, and OKLab ΔE scores your match."
     }
   };
 
@@ -352,7 +360,7 @@
     [
       "cm-canvas", "cm-wrap", "cm-target-hex", "cm-target-code", "cm-target-swatch",
       "cm-my-hex", "cm-my-code", "cm-my-swatch", "cm-best", "cm-round", "cm-tubes",
-      "cm-undo", "cm-clear", "cm-new", "cm-score", "cm-msg", "cm-tip",
+      "cm-undo", "cm-clear", "cm-new", "cm-half", "cm-score", "cm-msg", "cm-tip",
       "cm-result", "cm-result-x", "cm-result-pct", "cm-result-de", "cm-result-chip", "cm-result-tier",
       "cm-result-line", "cm-result-target", "cm-result-target-hex", "cm-result-mine", "cm-result-mine-hex",
       "cm-result-share", "cm-result-retry", "cm-result-new",
@@ -377,15 +385,18 @@
   }
 
   /* ================================================================ 캔버스 모델 */
+  var P = C.PIGMENTS.length;           /* 물감 9색 */
   var N = 144;                         /* 내부 시뮬레이션 해상도 */
   var S0 = Math.floor(N * 0.25);       /* 채점 구역: 가운데 50% 사각형 */
   var S1 = Math.ceil(N * 0.75);
-  var field = new Float32Array(N * N * 5);
+  var field = new Float32Array(N * N * P);
   var undoStack = [];
   var MAX_UNDO = 14;
   var BRUSH_R = Math.round(N * 0.082);  /* 나이프 반경 ~12px */
   var DOLLOP_R = Math.round(N * 0.088);
   var MAX_CONC = 6;
+  var REF_CONC = C.REF_CONC || 2.0;    /* 색 비율 → RGB 기준 농도 (물감 한 방울) */
+  var PAINT_EPS = 1e-4;                /* 이보다 적으면 빈 칸으로 봄 */
 
   /* 오프스크린(시뮬레이션 해상도) → 화면 캔버스 */
   var off = document.createElement("canvas");
@@ -396,8 +407,8 @@
   var vctx = null;
 
   var AUTO_SPOTS = [
-    [0.5, 0.5], [0.5, 0.35], [0.65, 0.43], [0.63, 0.58],
-    [0.5, 0.65], [0.35, 0.58], [0.37, 0.43], [0.42, 0.35]
+    [0.50, 0.50], [0.50, 0.36], [0.62, 0.42], [0.64, 0.55], [0.56, 0.66],
+    [0.42, 0.64], [0.36, 0.54], [0.38, 0.42], [0.47, 0.32]
   ];
   var autoSpot = 0;
 
@@ -411,7 +422,6 @@
     landed: null,
     shareInfo: null
   };
-  var undoPushedForGesture = false;
 
   function clampInt(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smooth(x) { return x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x)); }
@@ -425,13 +435,15 @@
     for (var y = y0; y < y1; y += 1) {
       var row = y * N;
       for (var x = x0; x < x1; x += 1) {
-        var ci = (row + x) * 5;
+        var ci = (row + x) * P;
         var pi = (row + x) * 4;
-        var a = field[ci], b = field[ci + 1], c = field[ci + 2], d = field[ci + 3], e = field[ci + 4];
-        if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0) {
+        var total = 0;
+        for (var k = 0; k < P; k += 1) { total += field[ci + k]; }
+        if (total <= PAINT_EPS) {
           pixels[pi] = 250; pixels[pi + 1] = 250; pixels[pi + 2] = 248;
         } else {
-          C.mixRGBFrom(field, ci, out);
+          /* 묻은 픽셀의 농도 '비율'을 REF_CONC로 정규화 → 문질러 펴도 옅어지지 않음 */
+          C.mixRGBFrom(field, ci, out, REF_CONC / total);
           pixels[pi] = out[0]; pixels[pi + 1] = out[1]; pixels[pi + 2] = out[2];
         }
         pixels[pi + 3] = 255;
@@ -469,6 +481,21 @@
     AudioFX.undo();
   }
 
+  /* ---------- ½ 절반 덜어내기: 비율은 유지, 총량만 절반 ---------- */
+  function doTossHalf() {
+    var any = false;
+    for (var i = 0; i < field.length; i += 1) {
+      if (field[i] > PAINT_EPS) { any = true; break; }
+    }
+    if (!any) { setMsg(t("msg.halfEmpty")); return; }
+    pushUndo();
+    for (var j = 0; j < field.length; j += 1) { field[j] *= 0.5; }
+    renderAll();
+    updateLive();
+    setMsg(t("msg.half"));
+    AudioFX.tap();
+  }
+
   /* ---------- 물감 짜기 ---------- */
   function stampDollop(cx, cy, pig, strength) {
     var R = DOLLOP_R;
@@ -481,96 +508,111 @@
         var d = Math.sqrt(dx * dx + dy * dy);
         if (d >= R) { continue; }
         var fall = Math.pow(1 - d / R, 0.72);
-        /* 가장자리는 살짝 번지도록 이웃 농도도 한 김 섞습니다 */
-        var ci = (y * N + x) * 5 + pig;
+        var ci = (y * N + x) * P + pig;
         field[ci] = Math.min(MAX_CONC, field[ci] + dose * fall);
       }
     }
     return [Math.max(0, x0), Math.max(0, y0), Math.min(N, x1), Math.min(N, y1)];
   }
 
-  /* ---------- 나이프로 문지르기 (밀기 + 번짐) ---------- */
-  var MAX_R = BRUSH_R + 2;
-  var tmpBuf = new Float32Array((MAX_R * 2 + 3) * (MAX_R * 2 + 3) * 5);
-
-  function sampleAt(x, y, out) {
-    x = x < 0 ? 0 : (x > N - 1.001 ? N - 1.001 : x);
-    y = y < 0 ? 0 : (y > N - 1.001 ? N - 1.001 : y);
-    var xi = Math.floor(x), yi = Math.floor(y);
-    var fx = x - xi, fy = y - yi;
-    var i00 = (yi * N + xi) * 5, i10 = i00 + 5, i01 = i00 + N * 5, i11 = i01 + 5;
-    var w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
-    for (var k = 0; k < 5; k += 1) {
-      out[k] = field[i00 + k] * w00 + field[i10 + k] * w10 + field[i01 + k] * w01 + field[i11 + k] * w11;
-    }
-    return out;
-  }
-
-  var sSample = [0, 0, 0, 0, 0];
+  /* ---------- 나이프로 문지르기 (질량·비율 보존 확산 혼합) ----------
+     · 빈 칸(농도 0)을 평균에 섞지 않습니다.
+     · 브러시 원 안의 물감 있는/빈 이웃 픽셀끼리 농도 벡터를 대칭 교환합니다.
+       (빈 칸은 받은 물감의 색 비율을 그대로 얻고, 준 쪽은 같은 양만큼 줄어듦)
+     · 두 픽셀을 교환하는 방식이라 전체 농도 총량이 정확히 보존되고,
+       빈 캔버스가 색을 희석하지 않으며, 반복해서 문질러도 흰색으로 옅어지지 않습니다. */
+  var SM_MARGIN = 1;
+  var SM_W = (BRUSH_R * 2 + 1) + SM_MARGIN * 2;
+  var smOld = new Float32Array(SM_W * SM_W * P);
+  var smNew = new Float32Array(SM_W * SM_W * P);
+  var smFall = new Float32Array(SM_W * SM_W);
+  var SM_DIFF = 0.22;
 
   function stampSmear(cx, cy, ux, uy, strength) {
-    var R = BRUSH_R, size = R * 2 + 1;
-    var push = 4.4 * (strength || 1);
-    var bx = cx - ux * push, by = cy - uy * push;
+    var R = BRUSH_R, st = strength || 1;
     var x0 = Math.floor(cx - R), y0 = Math.floor(cy - R);
-    var x1 = x0 + size, y1 = y0 + size;
-    /* 1) 이웃 평균·밀려온 농도를 임시 버퍼에 계산 (원본은 아직 유지) */
-    for (var sy = 0; sy < size; sy += 1) {
-      var gy = y0 + sy;
-      for (var sx = 0; sx < size; sx += 1) {
-        var ti = (sy * size + sx) * 5;
-        var gx = x0 + sx;
-        var dx = gx - cx, dy = gy - cy;
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d >= R || gx < 1 || gy < 1 || gx >= N - 1 || gy >= N - 1) {
-          tmpBuf[ti] = tmpBuf[ti + 1] = tmpBuf[ti + 2] = tmpBuf[ti + 3] = tmpBuf[ti + 4] = -1;
-          continue;
+    var wx0 = Math.max(1, Math.min(N - 1 - SM_W, x0 - SM_MARGIN));
+    var wy0 = Math.max(1, Math.min(N - 1 - SM_W, y0 - SM_MARGIN));
+    var W = SM_W, lx, ly, gx, gy, k, dx, dy, d;
+    /* 1) 창(브러시 + 1px 여유) 복사 + 브러시 가중치 */
+    for (ly = 0; ly < W; ly += 1) {
+      gy = wy0 + ly;
+      for (lx = 0; lx < W; lx += 1) {
+        gx = wx0 + lx;
+        var src = (gy * N + gx) * P, dst = (ly * W + lx) * P;
+        dx = gx - cx; dy = gy - cy; d = Math.sqrt(dx * dx + dy * dy);
+        smFall[ly * W + lx] = d < R ? smooth(1 - d / R) : 0;
+        for (k = 0; k < P; k += 1) { var val = field[src + k]; smOld[dst + k] = val; smNew[dst + k] = val; }
+      }
+    }
+    /* 2) 섞기: 브러시 안 픽셀끼리 4-이웃 대칭 교환 (질량 정확히 보존) */
+    var dr = SM_DIFF * st;
+    for (var sy2 = 0; sy2 < W; sy2 += 1) {
+      for (var sx2 = 0; sx2 < W; sx2 += 1) {
+        var f0 = smFall[sy2 * W + sx2];
+        if (f0 <= 0) { continue; }
+        var pidx = (sy2 * W + sx2) * P;
+        if (sx2 + 1 < W) {
+          var f1 = smFall[sy2 * W + sx2 + 1];
+          if (f1 > 0) {
+            var r1 = dr * Math.min(f0, f1), q1 = pidx + P;
+            for (k = 0; k < P; k += 1) {
+              var delta1 = (smOld[pidx + k] - smOld[q1 + k]) * r1;
+              smNew[pidx + k] -= delta1; smNew[q1 + k] += delta1;
+            }
+          }
         }
-        var fall = smooth(1 - d / R);
-        var w = 0.90 * (strength || 1) * fall;
-        var ci = (gy * N + gx) * 5;
-        /* 뒤쪽에서 밀려오는 물감 (쌍선형) */
-        sampleAt(bx + dx, by + dy, sSample);
-        for (var k = 0; k < 5; k += 1) {
-          var self = field[ci + k];
-          var cross = self * 0.40 + (field[ci - 5 + k] + field[ci + 5 + k] + field[ci - N * 5 + k] + field[ci + N * 5 + k]) * 0.15;
-          var src = sSample[k] * 0.70 + cross * 0.30;
-          tmpBuf[ti + k] = self + (src - self) * w;
+        if (sy2 + 1 < W) {
+          var f2 = smFall[(sy2 + 1) * W + sx2];
+          if (f2 > 0) {
+            var r2 = dr * Math.min(f0, f2), q2 = pidx + W * P;
+            for (k = 0; k < P; k += 1) {
+              var delta2 = (smOld[pidx + k] - smOld[q2 + k]) * r2;
+              smNew[pidx + k] -= delta2; smNew[q2 + k] += delta2;
+            }
+          }
         }
       }
     }
-    /* 2) 반영 */
-    var tx0 = Math.max(1, x0), tx1 = Math.min(N - 1, x1);
-    var ty0 = Math.max(1, y0), ty1 = Math.min(N - 1, y1);
-    for (var gy2 = ty0; gy2 < ty1; gy2 += 1) {
-      var sy2 = gy2 - y0;
-      for (var gx2 = tx0; gx2 < tx1; gx2 += 1) {
-        var sx2 = gx2 - x0;
-        var ti2 = (sy2 * size + sx2) * 5;
-        if (tmpBuf[ti2] < 0) { continue; }
-        var ci2 = (gy2 * N + gx2) * 5;
-        for (var k2 = 0; k2 < 5; k2 += 1) { field[ci2 + k2] = tmpBuf[ti2 + k2]; }
+    /* 3) 창을 필드에 반영 */
+    for (ly = 0; ly < W; ly += 1) {
+      gy = wy0 + ly;
+      for (lx = 0; lx < W; lx += 1) {
+        gx = wx0 + lx;
+        var dst2 = (gy * N + gx) * P, src2 = (ly * W + lx) * P;
+        for (k = 0; k < P; k += 1) { field[dst2 + k] = smNew[src2 + k]; }
       }
     }
-    return [tx0, ty0, tx1, ty1];
+    return [wx0, wy0, wx0 + W, wy0 + W];
   }
 
-  /* ---------- 채점 구역 평균 색 ---------- */
+  /* ---------- 채점 구역 평균 색 (묻은 픽셀의 비율만) ---------- */
   function sampleColor() {
-    var sum = [0, 0, 0, 0, 0], count = 0;
-    var touch = false;
+    var sum = new Array(P), touch = false, painted = 0, k;
+    for (k = 0; k < P; k += 1) { sum[k] = 0; }
     for (var y = S0; y < S1; y += 1) {
       for (var x = S0; x < S1; x += 1) {
-        var ci = (y * N + x) * 5;
-        var a = field[ci], b = field[ci + 1], c = field[ci + 2], d = field[ci + 3], e = field[ci + 4];
-        if (a > 0.0001 || b > 0.0001 || c > 0.0001 || d > 0.0001 || e > 0.0001) { touch = true; }
-        sum[0] += a; sum[1] += b; sum[2] += c; sum[3] += d; sum[4] += e;
-        count += 1;
+        var ci = (y * N + x) * P;
+        var total = 0;
+        for (k = 0; k < P; k += 1) { total += field[ci + k]; }
+        /* 빈 캔버스 바탕(농도 0)은 평균에 섞지 않습니다 */
+        if (total > PAINT_EPS) {
+          touch = true; painted += 1;
+          for (k = 0; k < P; k += 1) { sum[k] += field[ci + k]; }
+        }
       }
     }
-    for (var k = 0; k < 5; k += 1) { sum[k] /= count; }
-    var rgb = C.mixRGB(sum);
-    return { rgb: rgb, hex: C.rgbToHex(rgb), touch: touch };
+    if (!touch) {
+      var white = C.mixRGB(sum);
+      return { rgb: white, hex: C.rgbToHex(white), touch: false, painted: 0 };
+    }
+    var totalSum = 0;
+    for (k = 0; k < P; k += 1) { totalSum += sum[k]; }
+    /* 실제 물감이 묻은 픽셀들의 평균 색 비율을 REF_CONC로 정규화 */
+    var conc = new Array(P);
+    for (k = 0; k < P; k += 1) { conc[k] = sum[k] / totalSum * REF_CONC; }
+    var rgb = C.mixRGB(conc);
+    return { rgb: rgb, hex: C.rgbToHex(rgb), touch: true, painted: painted };
   }
 
   function updateLive() {
@@ -742,13 +784,15 @@
     if (!box) { return; }
     box.innerHTML = "";
     C.PIGMENTS.forEach(function (pig, i) {
-      var c = [0, 0, 0, 0, 0];
+      var c = new Array(P);
+      for (var z = 0; z < P; z += 1) { c[z] = 0; }
       c[i] = pig.dose;
-      var hex = C.mixHex(c);
+      var hex = pig.hex || C.mixHex(c);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cm-tube" + (i === state.selectedPig ? " is-on" : "");
       b.setAttribute("data-pig", String(i));
+      b.setAttribute("data-hex", pig.hex);
       b.setAttribute("aria-pressed", i === state.selectedPig ? "true" : "false");
       b.innerHTML = '<span class="cm-tube-dot" aria-hidden="true"></span><span class="cm-tube-name"></span>';
       b.querySelector(".cm-tube-dot").style.backgroundColor = hex;
@@ -1460,6 +1504,7 @@
     el["cm-canvas"].addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
     el["cm-undo"].addEventListener("click", function () { AudioFX.tap(); doUndo(); });
+    el["cm-half"].addEventListener("click", function () { doTossHalf(); });
     el["cm-clear"].addEventListener("click", function () {
       pushUndo();
       field.fill(0);

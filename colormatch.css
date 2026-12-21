@@ -178,6 +178,7 @@
   gap:10px;
   padding:12px 4px 2px;
 }
+/* 9색 물감: 5 + 4 두 줄 그리드 (모바일 390px에서도 가로 넘침 없음) */
 .cm-tubes{
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
@@ -414,11 +415,12 @@
   .cab-colormatch{padding:8px;margin-left:-2px;margin-right:-2px}
   .cab-colormatch .cab-screen{padding:7px}
   .cm-canvas-wrap{border-width:1px}
-  .cm-tubes{gap:5px}
-  .cm-tube{min-height:68px;padding:6px 2px 5px;border-radius:9px}
-  .cm-tube .cm-tube-dot{width:26px;height:26px}
-  .cm-tube .cm-tube-name{font-size:.66rem}
-  .cm-act{min-width:0;padding:8px 6px;font-size:.76rem}
+  .cm-tubes{gap:4px}
+  .cm-tube{min-height:64px;padding:5px 1px 4px;border-radius:9px}
+  .cm-tube .cm-tube-dot{width:24px;height:24px}
+  .cm-tube .cm-tube-name{font-size:.6rem}
+  .cm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .cm-act{min-width:0;padding:8px 4px;font-size:.74rem;min-height:40px}
   .cm-msg{font-size:.78rem}
   .cm-tip{font-size:.74rem}
   .cm-swatch-label{font-size:.56rem;letter-spacing:.08em}

@@ -97,13 +97,15 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 ## 🎨 컬러매칭 (`/colormatch`)
 
 - 전용 경로 `/colormatch` (정적 `colormatch.html` + `colormatch-core.js` · `colormatch.js` · `colormatch.css`). 기존 `#home`·`#dobbydoku`·`#notes` 해시 라우팅은 그대로.
-- 물감 5종: 빨강 · 노랑 · 파랑 · 흰색 · 검정. 튜브를 누르면 가운데 점선 구역 안에 한 방울 짜지고, 캔버스를 **톡** 누르면 그 자리에, **드래그**하면 나이프처럼 밀리고 번지며 섞입니다(`stampSmear`: 뒤쪽 쌍선형 샘플링 + 이웃 평균).
-- 색 계산: 물감별 순수 반사율 곡선(380~730nm, 10nm 36대역) → Kubelka-Munk `K/S` 합성 → CIE XYZ(Wyman 2013 근사 CMF) → sRGB. 파랑+노랑 = 초록.
-- 채점: 가운데 50% 정사각형(채점 구역)의 평균 농도 → 색 → OKLab. `일치율(%) = 100 · exp(-(ΔE_OK / 0.35)^1.6)`, 반올림 정수로 7단계 유머 티어(98 신의 손 · 94 절대색감 · 88 매서운 눈 · 78 괜찮은 감각 · 65 비슷한 느낌 · 45 다른 색인데요? · 그 아래 눈 감고 하셨나요?).
-- 목표 색 18종은 같은 엔진으로 미리 섞은 배합표(`TARGETS`)라서 5개 물감 안에서 항상 만들 수 있습니다.
+- 물감 9종: 옐로우 `#FFDA00` · 골드 `#E3A62A` · 레드 `#DC2A1E` · 마젠타 `#D91F7A` · 바이올렛 `#5A2FC8` · 코발트 `#1D4EC6` · 틸 `#16BFA3` · 화이트 `#F6F3EE` · 블랙 `#2A2A30`. 튜브를 누르면 가운데 점선 구역 안에 한 방울 짜지고, 캔버스를 **톡** 누르면 그 자리에, **드래그**하면 나이프처럼 문질러지며 섞입니다. 모바일 390px에서 5+4 두 줄 그리드, 조작 버튼 2×2.
+- 색 섞기(`stampSmear`): 브러시 원 안 이웃 픽셀끼리 농도 벡터를 **대칭 교환(질량 보존 확산)** 합니다. 빈 캔버스(농도 0)를 평균에 섞지 않아, 빈 칸으로 번질 때는 인접 물감의 색 비율을 그대로 옮기고 반복해서 문질러도 흰색으로 옅어지지 않습니다. 픽셀·채점 색은 묻은 픽셀의 농도 비율을 `REF_CONC=2.0`으로 정규화해 계산합니다.
+- `½ 절반 덜어내기`: 캔버스 위 모든 물감 농도를 0.5배(비율 유지, 총량만 절반). 색은 그대로이고, 다음에 넣는 한 방울이 두 배로 세게 작용합니다. 되돌리기 가능.
+- 색 계산: 물감별 36대역 반사율 스펙트럼(380~730nm, 10nm) → Kubelka-Munk `K/S` 합성 → CIE XYZ(Wyman 2013 근사 CMF) → sRGB. 옐로우+틸=선명한 초록(`#00bb29`), 옐로우+코발트=모스 그린(`#4e7942`).
+- 채점: 가운데 50% 정사각형(채점 구역)에 **물감이 묻은 픽셀들의 평균 비율** → 색 → OKLab. `일치율(%) = 100 · exp(-(ΔE_OK / 0.35)^1.6)`, 반올림 정수로 7단계 유머 티어(98 신의 손 · 94 절대색감 · 88 매서운 눈 · 78 괜찮은 감각 · 65 비슷한 느낌 · 45 다른 색인데요? · 그 아래 눈 감고 하셨나요?).
+- 목표 색 24종은 같은 엔진으로 미리 섞은 9색 배합표(`TARGETS`, 합=2.0)라서 항상 100% 만들 수 있습니다.
 - 결과: 1080×1350 PNG 카드(저장 · 클립보드 복사 · 이미지 공유 · 링크 공유 · 링크 복사) + `/share?g=color&v=일치율&t=목표hex&y=내hex&lang=ko|en` 동적 OG.
 - 모바일: 캔버스·랩퍼에 `touch-action:none`, 포인터 캡처. `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`.
-- 검사: `node work/colormatch-core-test.js` (51 checks) · `python3 work/colormatch-ui-test.py http://127.0.0.1:8791` (wrangler dev 대상 Playwright 67 checks) · `node work/worker-test.js`의 `12c` /share 컬러매칭 케이스.
+- 검사: `node work/colormatch-core-test.js` (74 checks) · `python3 work/colormatch-ui-test.py http://127.0.0.1:8791` (wrangler dev 대상 Playwright 92 checks · 9색·½덜어내기·378회 반복 문지름 유지 포함) · `node work/worker-test.js`의 `12c` /share·`16` 9색 정적 검증 케이스.
 
 ## 발견 문서 (AI 에이전트용)
 
