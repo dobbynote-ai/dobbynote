@@ -55,9 +55,9 @@
     [".hm-cm-target small", "Target"],
     [".hm-cm-tube small", "Paint"],
     [".hm-cm-mine small", "Mine"],
-    [".hm-cm-copy", "Squeeze nine paints — yellow, gold, red, magenta, violet, cobalt, teal, white and black — onto the canvas, smear them with your finger and hit the target colour. Yellow plus teal turns vivid green, yellow plus cobalt makes moss green, and ½ Toss half lets you fine-tune. OKLab ΔE scores the match."],
+    [".hm-cm-copy", "Squeeze nine paints — yellow, gold, red, magenta, violet, cobalt, teal, white and black — onto the canvas, smear them with your finger and hit the target colour. Yellow plus teal turns vivid green, yellow plus cobalt makes moss green, and ½ Toss half lets you fine-tune. The whole canvas is scored, and your mix is revealed only when you check it."],
     [".hm-cm-go", "🎨 Play Color Match →"],
-    [".cab-colormatch .cab-deck .deck-note", "Its own screen: /colormatch — nine paint tubes (5+4 grid), ½ Toss half, knife-drag mixing, OKLab ΔE match %, result card PNG and link sharing, KO/EN."],
+    [".cab-colormatch .cab-deck .deck-note", "Its own screen: /colormatch — target banner on top, canvas on the left and a 9-colour palette on the right, the whole canvas is scored, your mix is revealed only when you check it, ½ Toss half, OKLab ΔE match %, result card PNG and link sharing, KO/EN."],
 
     /* 히어로 */
     [".hero .eyebrow", "Free arcade · a shot of dopamine"],
@@ -202,7 +202,7 @@
   var EN_LOG = {
     "🎨 컬러매칭 — 물감을 섞어 목표 색에 맞춰라": [
       "🎨 Color Match — mix paints to hit the target",
-      "A new game, <b>Color Match</b>, is open. Squeeze nine paints (yellow, gold, red, magenta, violet, cobalt, teal, white, black) onto the canvas and <b>drag to mix them like a knife</b> — yellow plus teal turns vivid green and yellow plus cobalt makes moss green through <b>Kubelka-Munk subtractive mixing</b>. <b>½ Toss half</b> keeps the ratio and halves the total for fine-tuning, and the average ratio inside the dashed square is compared with the target in <b>OKLab colour difference (ΔE)</b> for a match % and a joke tier. The result shares as a <b>1080×1350 card PNG or link</b>. It lives at <b>/colormatch</b>, in KO and EN."
+      "A new game, <b>Color Match</b>, is open. Squeeze nine paints (yellow, gold, red, magenta, violet, cobalt, teal, white, black) onto the canvas and <b>drag to mix them like a knife</b> — yellow plus teal turns vivid green and yellow plus cobalt makes moss green through <b>Kubelka-Munk subtractive mixing</b>. <b>½ Toss half</b> keeps the ratio and halves the total for fine-tuning, and the <b>whole canvas</b> of paint is compared with the target in <b>OKLab colour difference (ΔE)</b> for a match % and a joke tier. Your mix is revealed <b>only when you check it</b>, and on mobile the target (top), canvas (left), 9-colour palette (right) and check button all fit one screen. The result shares as a <b>1080×1350 card PNG or link</b>. It lives at <b>/colormatch</b>, in KO and EN."
     ],
     "🧹 AI 방명록 스팸 정리": [
       "🧹 AI guestbook spam cleaned up",

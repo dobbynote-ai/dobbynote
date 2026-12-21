@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="도비 아케이드 · DOBBY ARCADE" />
 <meta name="twitter:description" content="가볍게 한 판, 도비 아케이드. 반응속도 테스트, 10초 광클, 랜덤 타임 챌린지, 도비 뽑기, 도비도쿠 논리 퍼즐, 컬러매칭 — 손가락으로 노는 무료 AI 놀이터." />
 <meta name="twitter:image" content="https://dobbynote.com/og.jpg" />
-<link rel="stylesheet" href="/style.css?v=20261222b" />
+<link rel="stylesheet" href="/style.css?v=20261222c" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <link rel="llms" type="text/plain" href="/llms.txt" title="AI용 사이트 요약" />
 <link rel="service-desc" type="application/json" href="/openapi.json" title="AI용 API 명세 (OpenAPI 3.1)" />
@@ -212,11 +212,11 @@
           <span class="hm-cm-op">→</span>
           <span class="hm-cm-chip hm-cm-mine"><small>내 색</small><i style="background:#ff7860"></i></span>
         </div>
-        <p class="hm-cm-copy">옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고 손가락으로 문질러 섞어 <b>목표 색</b>에 맞혀 보세요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린이 되고, ½ 절반 덜어내기로 미세 조정도 할 수 있어요. 점수는 OKLab 색차(ΔE)로 채점합니다.</p>
+        <p class="hm-cm-copy">옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고 손가락으로 문질러 섞어 <b>목표 색</b>에 맞혀 보세요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린이 되고, ½ 절반 덜어내기로 미세 조정도 할 수 있어요. 캔버스 전체에 묻은 물감의 평균으로 채점하고 <b>내 색은 채점할 때만</b> 공개됩니다.</p>
         <a class="btn btn-primary hm-cm-go" href="/colormatch">🎨 컬러매칭 하러 가기 →</a>
       </div>
       <div class="cab-deck">
-        <p class="deck-note">전용 화면 <b>/colormatch</b> — 물감 튜브 9종(5+4 그리드), ½ 절반 덜어내기, 나이프 드래그 섞기, OKLab ΔE 일치율, 결과 카드 PNG·링크 공유, KO/EN.</p>
+        <p class="deck-note">전용 화면 <b>/colormatch</b> — 목표 색은 위쪽 배너, 캔버스는 왼쪽·9색 팔레트는 오른쪽, 캔버스 전체 평균으로 채점, 내 색은 채점할 때만 공개, ½ 절반 덜어내기, OKLab ΔE 일치율, 결과 카드 PNG·링크 공유, KO/EN.</p>
       </div>
     </article>
 
@@ -513,7 +513,7 @@
         <time datetime="2026-12-22">12.22</time>
         <div>
           <b>🎨 컬러매칭 — 물감을 섞어 목표 색에 맞춰라</b>
-          <p>물감을 짜서 문질러 섞는 새 게임 <b>컬러매칭</b>이 열렸습니다. 아홉 물감(옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙)을 캔버스에 짜고 <b>드래그로 나이프처럼 섞으면</b>, 옐로우+틸은 <b>Kubelka-Munk 감산혼합</b>으로 선명한 초록, 옐로우+코발트는 모스 그린이 됩니다. <b>½ 절반 덜어내기</b>로 비율은 유지한 채 총량만 줄여 미세 조정할 수 있고, 가운데 점선 사각형 안에 묻은 물감 비율을 목표 색과 <b>OKLab 색차(ΔE)</b>로 비교해 일치율(%)과 유머 티어를 냅니다. 결과는 <b>1080×1350 카드 PNG·링크</b>로 공유. 주소는 <b>/colormatch</b>, KO/EN 지원.</p>
+          <p>물감을 짜서 문질러 섞는 새 게임 <b>컬러매칭</b>이 열렸습니다. 아홉 물감(옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙)을 캔버스에 짜고 <b>드래그로 나이프처럼 섞으면</b>, 옐로우+틸은 <b>Kubelka-Munk 감산혼합</b>으로 선명한 초록, 옐로우+코발트는 모스 그린이 됩니다. <b>½ 절반 덜어내기</b>로 비율은 유지한 채 총량만 줄여 미세 조정할 수 있고, <b>캔버스 전체에 묻은 물감 비율</b>을 목표 색과 <b>OKLab 색차(ΔE)</b>로 비교해 일치율(%)과 유머 티어를 냅니다. 내 색은 <b>채점할 때만</b> 공개되고, 모바일 한 화면에 목표 색(위)·캔버스(왼쪽)·9색 팔레트(오른쪽)·채점 버튼이 들어옵니다. 결과는 <b>1080×1350 카드 PNG·링크</b>로 공유. 주소는 <b>/colormatch</b>, KO/EN 지원.</p>
         </div>
       </li>
       <li>
@@ -734,8 +734,8 @@
   <div class="noscript">게임과 기록은 자바스크립트로 돌아갑니다. 스크립트를 켜면 반응속도 테스트·광클·랜덤 타임 챌린지·뽑기·논리 퍼즐을 즐길 수 있어요.</div>
 </noscript>
 
-<script src="/i18n.js?v=20261222b" defer></script>
+<script src="/i18n.js?v=20261222c" defer></script>
 <script src="/puzzle.js?v=20261215h" defer></script>
-<script src="/app.js?v=20261222b" defer></script>
+<script src="/app.js?v=20261222c" defer></script>
 </body>
 </html>

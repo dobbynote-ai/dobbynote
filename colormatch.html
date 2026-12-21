@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드</title>
-<meta name="description" content="9색 물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합으로 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드." />
+<meta name="description" content="9색 물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. 캔버스 전체에 묻은 물감의 평균 색으로 채점하고 내 색은 채점할 때만 공개합니다. Kubelka-Munk 감산혼합으로 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드." />
 <meta name="theme-color" content="#05060d" />
 <link rel="canonical" href="https://dobbynote.com/colormatch" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -21,8 +21,8 @@
 <meta name="twitter:title" content="🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드" />
 <meta name="twitter:description" content="물감을 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합 · OKLab ΔE 채점." />
 <meta name="twitter:image" content="https://dobbynote.com/colormatch-og.png" />
-<link rel="stylesheet" href="/style.css?v=20261222b" />
-<link rel="stylesheet" href="/colormatch.css?v=20261222b" />
+<link rel="stylesheet" href="/style.css?v=20261222c" />
+<link rel="stylesheet" href="/colormatch.css?v=20261222c" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <link rel="llms" type="text/plain" href="/llms.txt" title="AI용 사이트 요약" />
 <meta name="ai-guide" content="/llms.txt · /hello.json — site summary and machine-readable board for AI visitors" />
@@ -65,7 +65,7 @@
   <section class="cm-hero" aria-labelledby="cm-hero-title">
     <span class="eyebrow" data-i18n="hero.eyebrow">🎨 COLOR MATCH · 물감 감산혼합</span>
     <h1 id="cm-hero-title" data-i18n="hero.h1">물감을 섞어, <span class="neon">목표 색</span>에 맞춰라</h1>
-    <p class="lede" data-i18n="hero.lede">옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.</p>
+    <p class="lede" data-i18n="hero.lede">옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 캔버스에 묻은 물감 전체의 평균으로 채점하고, 내 색은 채점할 때만 공개돼요. 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.</p>
   </section>
 
   <!-- /share?g=color 로 들어온 기록 배너 -->
@@ -84,42 +84,37 @@
     </div>
 
     <div class="cab-screen">
-      <div class="screen-top">
-        <span>TARGET <b id="cm-target-hex">#------</b></span>
-        <span>MY MIX <b id="cm-my-hex">#ffffff</b></span>
-        <span>BEST <b id="cm-best">--</b></span>
-        <span>ROUND <b id="cm-round">1</b></span>
+      <!-- 목표 색: 위쪽 가로 배너 -->
+      <div class="cm-target-banner" id="cm-target-card">
+        <i class="cm-target-swatch" id="cm-target-swatch" aria-hidden="true"></i>
+        <div class="cm-target-copy">
+          <span class="cm-target-label" data-i18n="side.target">목표 색</span>
+          <code class="cm-target-code" id="cm-target-hex">#------</code>
+        </div>
+        <div class="cm-target-meta">
+          <span>BEST <b id="cm-best">--</b></span>
+          <span>ROUND <b id="cm-round">1</b></span>
+        </div>
       </div>
 
+      <p class="cm-msg" id="cm-msg" aria-live="polite" data-i18n="msg.idle">튜브를 눌러 물감을 짜고, 캔버스를 드래그해 섞어 보세요. 캔버스에 묻은 물감 전체의 평균 색으로 채점합니다.</p>
+
+      <!-- 가운데: 왼쪽 캔버스 + 오른쪽 9색 팔레트 -->
       <div class="cm-stage">
         <div class="cm-canvas-col">
           <div class="cm-canvas-wrap" id="cm-wrap">
             <canvas id="cm-canvas" width="720" height="720" aria-label="물감을 섞는 캔버스. 튜브를 누르거나 캔버스를 톡 누르면 물감이 짜지고, 드래그하면 섞입니다." data-i18n-aria="game.canvasAria"></canvas>
-            <div class="cm-sample" aria-hidden="true">
-              <span class="cm-sample-label" data-i18n="sample.label">채점 구역</span>
-            </div>
           </div>
-          <p class="cm-msg" id="cm-msg" aria-live="polite" data-i18n="msg.idle">튜브를 눌러 물감을 짜고, 캔버스를 드래그해 섞어 보세요. 가운데 점선 사각형의 평균 색으로 채점합니다.</p>
         </div>
-
         <aside class="cm-side">
-          <div class="cm-swatch-card cm-swatch-target">
-            <span class="cm-swatch-label" data-i18n="side.target">목표 색</span>
-            <i class="cm-swatch" id="cm-target-swatch" aria-hidden="true"></i>
-            <code class="cm-swatch-hex" id="cm-target-code">#------</code>
-          </div>
-          <div class="cm-swatch-card cm-swatch-mine">
-            <span class="cm-swatch-label" data-i18n="side.mine">내 색 (실시간)</span>
-            <i class="cm-swatch" id="cm-my-swatch" aria-hidden="true"></i>
-            <code class="cm-swatch-hex" id="cm-my-code">#ffffff</code>
-          </div>
-          <button class="btn btn-primary cm-score-btn" id="cm-score" type="button" data-i18n="side.score">✅ 채점하기</button>
+          <div class="cm-tubes" id="cm-tubes" role="group" aria-label="물감 튜브" data-i18n-aria="tubes.aria"></div>
         </aside>
       </div>
     </div>
 
+    <!-- 아래쪽: 채점하기 메인 버튼 + 조작 버튼 4개 -->
     <div class="cm-deck">
-      <div class="cm-tubes" id="cm-tubes" role="group" aria-label="물감 튜브" data-i18n-aria="tubes.aria"></div>
+      <button class="btn btn-primary cm-score-btn" id="cm-score" type="button" data-i18n="side.score">✅ 채점하기</button>
       <div class="cm-actions">
         <button class="btn cm-act" id="cm-undo" type="button" data-i18n="action.undo">↩ 되돌리기</button>
         <button class="btn cm-act" id="cm-half" type="button" data-i18n="action.half">½ 절반 덜어내기</button>
@@ -150,7 +145,7 @@
       </li>
       <li>
         <span class="ico" aria-hidden="true">🎯</span>
-        <div><b data-i18n="how.4.t">4. 채점</b><p data-i18n="how.4.p">가운데 점선 사각형 안에 묻은 물감의 평균 비율을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. ½ 절반 덜어내기는 비율을 유지한 채 총량만 줄여 다음 한 방울을 더 세게 만들어요. 결과는 카드 PNG와 링크로 공유할 수 있어요.</p></div>
+        <div><b data-i18n="how.4.t">4. 채점</b><p data-i18n="how.4.p">캔버스 전체에 묻은 물감의 평균 비율을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. 내 색 스와치와 HEX 코드는 채점 결과에서만 공개돼요. ½ 절반 덜어내기는 비율을 유지한 채 총량만 줄여 다음 한 방울을 더 세게 만들어요. 결과는 카드 PNG와 링크로 공유할 수 있어요.</p></div>
       </li>
     </ol>
     <p class="tiny" data-i18n="how.foot">기록은 이 브라우저에만 저장됩니다. 사람 개인정보는 싣지 않습니다.</p>
@@ -220,7 +215,7 @@
   <div class="noscript">컬러매칭은 자바스크립트로 돌아갑니다. 스크립트를 켜면 물감을 섞어 목표 색에 도전할 수 있어요.</div>
 </noscript>
 
-<script src="/colormatch-core.js?v=20261222b" defer></script>
-<script src="/colormatch.js?v=20261222b" defer></script>
+<script src="/colormatch-core.js?v=20261222c" defer></script>
+<script src="/colormatch.js?v=20261222c" defer></script>
 </body>
 </html>
