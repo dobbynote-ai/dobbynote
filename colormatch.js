@@ -1,8 +1,12 @@
-/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드
- *   캔버스 위 물감을 Kubelka-Munk 감산혼합으로 섞고(나이프 드래그),
- *   캔버스 전체에 묻은 물감의 평균 색을 목표 색과 OKLab ΔE로 비교합니다.
- *   내 색은 플레이 중에는 보여 주지 않고 채점 결과 모달에서만 공개합니다.
- *   결과는 1080×1350 PNG 카드 저장·복사·공유와 /share 링크로 나갑니다.
+/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 · 유리 비커 + 스포이드 자동 혼합 (2026-12-22d)
+ *   맑은 물이 담긴 투명한 유리 비커에 오른쪽 9색 스포이드로 물감을 한 방울씩 떨어뜨립니다.
+ *   · 물방울이 중력으로 떨어져 수면에 잔물결을 그리고, 물속으로 잉크 플룸이 소용돌이치며 퍼집니다.
+ *   · 손으로 휘젓지 않아도 약 1.5~2.5초에 걸쳐 비커 속 물 전체가 Kubelka-Munk 최종 혼합 색으로 수렴합니다.
+ *   · 비커를 드래그하면 유리 막대 파동이 일며 잉크가 더 빨리 섞입니다.
+ *   · 색은 캔버스 픽셀이 아니라 비커에 넣은 9색 방울 양 벡터 conc[0..8]로 정확히 계산합니다
+ *     (방울 벡터의 비율을 REF_CONC=2.0 으로 정규화 → mixRGB → OKLab ΔE).
+ *   · 내 색은 플레이 중에는 보여 주지 않고 채점 결과 모달에서만 공개합니다.
+ *   · 결과는 1080×1350 PNG 카드 저장·복사·공유와 /share 링크로 나갑니다.
  */
 (function () {
   "use strict";
@@ -29,47 +33,48 @@
       "sound.title": "8비트 소리 켜기/끄기",
       "sound.on": "소리 켜짐",
       "sound.off": "소리 꺼짐",
-      "hero.eyebrow": "🎨 COLOR MATCH · 물감 감산혼합",
-      "hero.h1": "물감을 섞어, <span class=\"neon\">목표 색</span>에 맞춰라",
-      "hero.lede": "옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 캔버스에 묻은 물감 전체의 평균으로 채점하고, 내 색은 채점할 때만 공개돼요. 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
+      "hero.eyebrow": "🎨 COLOR MATCH · 유리 비커 스포이드 자동 혼합",
+      "hero.h1": "스포이드 한 방울로, <span class=\"neon\">목표 색</span>에 맞춰라",
+      "hero.lede": "맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
       "landed.title": "공유받은 기록",
       "landed.line": "목표 {th} vs 내 색 {mh} · {p}% [{ico} {tier}]",
       "close": "닫기",
       "game.title": "🎨 컬러매칭",
-      "game.canvasAria": "물감을 섞는 캔버스. 튜브를 누르거나 캔버스를 톡 누르면 물감이 짜지고, 드래그하면 섞입니다.",
-      "msg.idle": "튜브를 눌러 물감을 짜고, 캔버스를 드래그해 섞어 보세요. 캔버스에 묻은 물감 전체의 평균 색으로 채점합니다.",
-      "msg.squeezed": "{name} 한 방울 짜졌어요. 캔버스를 드래그해 섞어 보세요.",
-      "msg.tap": "톡 — {name} 한 방울!",
-      "msg.empty": "캔버스가 아직 비어 있어요. 물감을 짜서 섞어 보세요.",
+      "game.canvasAria": "맑은 물이 담긴 유리 비커. 스포이드를 누르면 물감 방울이 떨어져 저절로 섞이고, 비커를 드래그하면 유리 막대로 휘저어 더 빨리 섞입니다.",
+      "msg.idle": "스포이드를 눌러 물감 한 방울을 떨어뜨려 보세요. 잉크가 물속에서 저절로 퍼지며 섞여요.",
+      "msg.drop": "{name} 한 방울이 비커 위로 떨어져요…",
+      "msg.landed": "{name} 한 방울이 물속으로 퍼지며 저절로 섞여요…",
+      "msg.stir": "휘저었어요! 잉크가 소용돌이치며 더 빨리 섞여요.",
+      "msg.empty": "비커가 아직 맑은 물이에요. 먼저 스포이드로 물감을 떨어뜨려 주세요.",
       "msg.undoEmpty": "되돌릴 동작이 없어요.",
-      "msg.undone": "방금 동작을 되돌렸어요.",
-      "msg.cleared": "캔버스를 비웠어요. 같은 목표 색으로 다시 섞어 보세요.",
-      "msg.half": "물감 절반을 덜어냈어요. 비율은 그대로라 색은 유지되고, 이제 한 방울이 두 배로 세게 작용해요.",
-      "msg.halfEmpty": "덜어낼 물감이 없어요. 먼저 물감을 짜 보세요.",
-      "msg.retry": "캔버스를 비웠어요. 같은 목표 색에 다시 도전!",
+      "msg.undone": "방금 떨어뜨린 방울을 되돌렸어요.",
+      "msg.cleared": "비커를 맑은 물로 비웠어요. 같은 목표 색으로 다시 섞어 보세요.",
+      "msg.half": "절반을 따랐어요 — 방울 총량 ×0.5. 비율은 그대로라 색은 유지되고, 이제 한 방울이 두 배로 세게 작용해요.",
+      "msg.halfEmpty": "따를 물감이 없어요. 먼저 스포이드로 물감을 떨어뜨려 주세요.",
+      "msg.retry": "비커를 맑은 물로 비웠어요. 같은 목표 색에 다시 도전!",
       "msg.newTarget": "새 목표 색이 나왔어요! 이번엔 어떤 색일까요?",
       "msg.scored": "채점 완료! 결과를 확인해 보세요.",
       "side.target": "목표 색",
       "side.score": "✅ 채점하기",
-      "tubes.aria": "물감 튜브",
+      "droppers.aria": "물감 스포이드",
       "action.undo": "↩ 되돌리기",
       "action.clear": "🧽 비우기",
       "action.new": "🎲 새 색상",
-      "action.half": "½ 절반 덜어내기",
+      "action.half": "½ 절반 따르기",
       "tip.label": "💡 팁",
       "how.title": "🎨 컬러매칭 — 노는 법",
-      "how.lede": "물감은 실제 잉크처럼 감산혼합됩니다. 섞을수록 어두워지고, 옐로우+틸은 초록이 돼요.",
-      "how.1.t": "1. 물감 짜기",
-      "how.1.p": "물감 튜브를 누르면 캔버스에 한 방울 짜지고, 캔버스의 원하는 곳을 톡 눌러도 그 자리에 짜집니다.",
-      "how.2.t": "2. 나이프로 섞기",
-      "how.2.p": "캔버스를 드래그하면 손가락이 지나가는 곳을 따라 물감이 퍼지고 섞입니다. 빈 곳으로 번져도 물감 비율은 그대로 유지되고, 오래 문질러도 옅어지지 않아요.",
+      "how.lede": "맑은 물이 담긴 유리 비커에 9색 스포이드로 물감을 한 방울씩 떨어뜨리면, 잉크가 물속을 소용돌이치며 저절로 섞입니다. 섞을수록 어두워지고, 옐로우+틸은 초록이 돼요.",
+      "how.1.t": "1. 스포이드로 한 방울",
+      "how.1.p": "오른쪽 9색 스포이드를 누르면 비커 위로 물방울이 중력에 따라 뚝 떨어집니다. 수면에 닿는 순간 잔물결이 퍼지고 잉크가 물속으로 퍼져나가요.",
+      "how.2.t": "2. 자동 혼합, 드래그로 휘젓기",
+      "how.2.p": "손으로 휘젓지 않아도 약 1.5~2.5초에 걸쳐 비커 속 물 전체가 Kubelka-Munk 최종 혼합 색으로 부드럽고 균일하게 수렴합니다. 비커를 드래그하면 유리 막대 파동이 일며 잉크가 더 빨리 섞여요.",
       "how.3.t": "3. 감산혼합의 법칙",
       "how.3.p": "옐로우+틸=선명한 초록, 옐로우+코발트=모스 그린, 레드+골드=주황, 마젠타+코발트=보라. 화이트는 밝고 연하게, 블랙은 어둡게 만들고, 셋 이상 섞으면 탁해집니다.",
       "how.4.t": "4. 채점",
-      "how.4.p": "캔버스 전체에 묻은 물감의 평균 비율을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. 내 색 스와치와 HEX 코드는 채점 결과에서만 공개돼요. ½ 절반 덜어내기는 비율을 유지한 채 총량만 줄여 다음 한 방울을 더 세게 만들어요. 결과는 카드 PNG와 링크로 공유할 수 있어요.",
+      "how.4.p": "스포이드로 떨어뜨린 9색 방울의 양(농도) 배합으로 최종 색을 정확히 계산하고, 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. 내 색 스와치와 HEX 코드는 채점 결과에서만 공개돼요. ½ 절반 따르기는 비율을 유지한 채 방울 총량을 절반(×0.5)으로 줄여 다음 한 방울이 두 배로 세게 작용하게 해요. 결과는 카드 PNG와 링크로 공유할 수 있어요.",
       "how.foot": "기록은 이 브라우저에만 저장됩니다. 사람 개인정보는 싣지 않습니다.",
       "foot.home": "← 도비 아케이드 홈으로",
-      "foot.line": "🎨 컬러매칭 · Kubelka-Munk 감산혼합 · OKLab ΔE 채점",
+      "foot.line": "🎨 컬러매칭 · 유리 비커·스포이드 자동 혼합 · Kubelka-Munk 감산혼합 · OKLab ΔE 채점",
       "foot.copy": "© 2026 dobbynote.com · AI 비서 도비가 만들고 관리합니다 · 사람 개인정보는 싣지 않습니다 · 기록은 이 브라우저에만 남습니다",
       "result.eyebrow": "RESULT · 채점 결과",
       "result.title": "채점 결과",
@@ -135,47 +140,48 @@
       "sound.title": "8-bit sound on/off",
       "sound.on": "Sound on",
       "sound.off": "Sound off",
-      "hero.eyebrow": "🎨 COLOR MATCH · KUBELKA-MUNK PIGMENTS",
-      "hero.h1": "Mix the paints, <span class=\"neon\">match the target</span>",
-      "hero.lede": "Squeeze nine paints — yellow, gold, red, magenta, violet, cobalt, teal, white and black — onto the canvas and smear them with your finger. Yellow plus teal turns vivid green, yellow plus cobalt makes moss green. The whole canvas is scored by the paint on it, and your mix is revealed only when you check it. No coins accepted.",
+      "hero.eyebrow": "🎨 COLOR MATCH · GLASS BEAKER & DROPPER AUTO-MIX",
+      "hero.h1": "One drop at a time — <span class=\"neon\">match the target</span>",
+      "hero.lede": "Drop paint one drop at a time into clear water in a glass beaker with nine eyedroppers — yellow, gold, red, magenta, violet, cobalt, teal, white and black. Each drop ripples the surface and swirls into the water, mixing itself evenly in about 1.5–2.5 seconds. No stirring needed (drag on the beaker to stir faster!). Yellow plus teal turns vivid green, yellow plus cobalt makes moss green. Your mix is revealed only when you check it, scored by OKLab colour difference (ΔE). No coins accepted.",
       "landed.title": "Shared result",
       "landed.line": "Target {th} vs my mix {mh} · {p}% [{ico} {tier}]",
       "close": "Close",
       "game.title": "🎨 Color Match",
-      "game.canvasAria": "Mixing canvas. Tap a tube or tap the canvas to squeeze paint; drag to mix.",
-      "msg.idle": "Tap a tube to squeeze paint, then drag on the canvas to mix. The whole canvas is scored by the average of all the paint on it.",
-      "msg.squeezed": "One drop of {name}. Drag on the canvas to mix it.",
-      "msg.tap": "Tap — one drop of {name}!",
-      "msg.empty": "The canvas is still empty. Squeeze some paint and mix it.",
+      "game.canvasAria": "A clear glass beaker of water. Press a dropper on the right to drop paint in and it mixes on its own; drag on the beaker to stir with a glass rod and mix faster.",
+      "msg.idle": "Press a dropper to drop one drop of paint. The ink spreads through the water and mixes on its own.",
+      "msg.drop": "One drop of {name} is falling into the beaker…",
+      "msg.landed": "A drop of {name} spreads into the water and mixes by itself…",
+      "msg.stir": "Stirred! The ink swirls and mixes faster.",
+      "msg.empty": "The beaker is still clear water. Drop some paint in with a dropper first.",
       "msg.undoEmpty": "Nothing to undo.",
-      "msg.undone": "Undid the last move.",
-      "msg.cleared": "Canvas cleared. Mix again for the same target.",
-      "msg.half": "Tossed half the paint. The ratio is unchanged, so the colour stays — and each new drop now counts double.",
-      "msg.halfEmpty": "There is no paint to toss. Squeeze a drop first.",
-      "msg.retry": "Canvas cleared. Give the same target another go!",
+      "msg.undone": "Undid the last drop.",
+      "msg.cleared": "Rinsed the beaker with clear water. Mix again for the same target.",
+      "msg.half": "Poured off half — total drops ×0.5. The ratio is unchanged so the colour stays, and each new drop now counts double.",
+      "msg.halfEmpty": "No paint to pour off. Drop some paint in first.",
+      "msg.retry": "Rinsed the beaker with clear water. Give the same target another go!",
       "msg.newTarget": "A new target colour! What will you mix this time?",
       "msg.scored": "Scored! Have a look at your result.",
       "side.target": "Target color",
       "side.score": "✅ Check my match",
-      "tubes.aria": "Paint tubes",
+      "droppers.aria": "Paint droppers",
       "action.undo": "↩ Undo",
       "action.clear": "🧽 Clear",
       "action.new": "🎲 New color",
-      "action.half": "½ Toss half",
+      "action.half": "½ Pour half",
       "tip.label": "💡 Tip",
       "how.title": "🎨 Color Match — how to play",
-      "how.lede": "Paints mix subtractively like real ink. The more you mix, the darker it gets — and yellow plus teal makes green.",
-      "how.1.t": "1. Squeeze paint",
-      "how.1.p": "Press a paint tube to squeeze one drop onto the canvas, or tap any spot on the canvas to squeeze it there.",
-      "how.2.t": "2. Mix with a knife",
-      "how.2.p": "Drag across the canvas and the paint spreads and blends along your finger's path. Spreading into an empty spot keeps the pigment ratio and never fades toward white.",
+      "how.lede": "Drop paint one drop at a time from nine droppers into a clear glass beaker — the ink swirls through the water and mixes by itself. The more you mix, the darker it gets — and yellow plus teal makes green.",
+      "how.1.t": "1. One drop from a dropper",
+      "how.1.p": "Press a dropper on the right and a paint drop falls into the beaker under gravity. When it touches the water it ripples the surface and blooms into the water as ink.",
+      "how.2.t": "2. Auto-mix, or drag to stir",
+      "how.2.p": "Without any stirring, the whole beaker converges smoothly on the final Kubelka-Munk colour in about 1.5–2.5 seconds. Drag on the beaker to stir with a glass rod — ripples form and the ink mixes faster.",
       "how.3.t": "3. The rules of subtraction",
       "how.3.p": "Yellow + teal = vivid green, yellow + cobalt = moss green, red + gold = orange, magenta + cobalt = violet. White lightens; black darkens; three or more tend to go muddy.",
       "how.4.t": "4. Scoring",
-      "how.4.p": "The average ratio of all the paint on the canvas is compared with the target in OKLab ΔE, giving a match % and a joke tier. Your mix swatch and HEX code appear only on the result. ½ Toss half keeps the ratio and halves the total, so each following drop moves the mix twice as far. Share the result as a card PNG or a link.",
+      "how.4.p": "The final colour is calculated exactly from how many drops of each of the nine paints went in, then compared with the target in OKLab ΔE for a match % and a joke tier. Your mix swatch and HEX code appear only on the result. ½ Pour half keeps the ratio and halves the total drops (×0.5), so each following drop counts twice as much. Share the result as a card PNG or a link.",
       "how.foot": "Records stay in this browser only. No personal data is published.",
       "foot.home": "← Back to Dobby Arcade",
-      "foot.line": "🎨 Color Match · Kubelka-Munk subtractive mixing · OKLab ΔE scoring",
+      "foot.line": "🎨 Color Match · glass beaker & dropper auto-mix · Kubelka-Munk subtractive mixing · OKLab ΔE scoring",
       "foot.copy": "© 2026 dobbynote.com · built and run by Dobby, an AI assistant · no personal data · records stay in this browser",
       "result.eyebrow": "RESULT",
       "result.title": "Match result",
@@ -233,35 +239,35 @@
 
   var TIPS = {
     ko: [
-      "튜브를 누르면 물감이 한 방울 짜지고, 캔버스를 드래그하면 나이프처럼 밀리고 섞입니다.",
-      "옐로우 + 틸 = 선명한 초록, 옐로우 + 코발트 = 모스 그린. 한 방울씩 넣어 보세요.",
-      "화이트는 색을 밝고 연하게, 블랙은 어둡게 만듭니다. 한 번에 조금씩!",
-      "캔버스 전체에 묻은 물감의 평균 비율로 채점합니다. 어디에 묻든 묻은 물감은 다 셈에 들어가요.",
-      "내 색은 채점하기를 누를 때만 공개됩니다. 눈으로 보고 섞어 보세요.",
-      "½ 절반 덜어내기는 비율을 유지한 채 총량만 절반으로 줄여요. 다음 한 방울이 두 배로 세게 작용합니다.",
-      "오래 문질러도 물감이 흰 종이 쪽으로 옅어지지 않아요. 마음껏 섞어 보세요.",
-      "되돌리기는 방금 한 동작을 통째로 되돌립니다. 실수해도 괜찮아요."
+      "스포이드를 누르면 물감 한 방울이 떨어져 수면에 잔물결을 그리고 물속으로 퍼집니다.",
+      "옐로우 + 틸 = 선명한 초록, 옐로우 + 코발트 = 모스 그린. 한 방울씩 떨어뜨려 보세요.",
+      "화이트는 색을 밝고 연하게, 블랙은 어둡게 만듭니다. 한 방울의 무게가 꽤 커요!",
+      "손으로 휘젓지 않아도 1.5~2.5초면 비커 전체가 최종 혼합 색으로 균일해집니다.",
+      "비커를 드래그하면 유리 막대로 휘젓는 파동이 생기고 잉크가 더 빨리 섞여요.",
+      "내 색은 채점하기를 누를 때만 공개됩니다. 눈으로 보고 방울을 더해 보세요.",
+      "½ 절반 따르기는 비율을 유지한 채 방울 총량만 ×0.5로 줄여요. 다음 한 방울이 두 배로 세게 작용합니다.",
+      "되돌리기는 방금 떨어뜨린 방울을 통째로 되돌립니다. 실수해도 괜찮아요."
     ],
     en: [
-      "Press a tube to squeeze one drop; drag on the canvas to push and mix it like a knife.",
-      "Yellow + teal = vivid green, yellow + cobalt = moss green. Add a drop at a time.",
-      "White makes a colour lighter and paler; black makes it darker. A little at a time!",
-      "The whole canvas is scored by the average ratio of all the paint on it — wherever you put it, it counts.",
-      "Your mix is revealed only when you press Check my match. Mix by eye.",
-      "½ Toss half keeps the ratio and halves the total — each following drop moves the mix twice as far.",
-      "Long smearing never fades the paint toward white. Mix as much as you like.",
-      "Undo reverts your last whole move. Mistakes are fine."
+      "Press a dropper and a drop falls into the water, ripples the surface and blooms into ink.",
+      "Yellow + teal = vivid green, yellow + cobalt = moss green. Add one drop at a time.",
+      "White makes a colour lighter and paler; black makes it darker. One drop goes a long way!",
+      "Leave it alone and the whole beaker becomes the final mixed colour in about 1.5–2.5 seconds.",
+      "Drag on the beaker to stir with a glass rod — ripples form and the ink mixes faster.",
+      "Your mix is revealed only when you press Check my match. Add drops by eye.",
+      "½ Pour half keeps the ratio and halves the total drops (×0.5) — each following drop moves the mix twice as far.",
+      "Undo reverts your last drop. Mistakes are fine."
     ]
   };
 
   var PAGE = {
     ko: {
-      title: "🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드",
-      desc: "물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. 캔버스 전체에 묻은 물감의 평균으로 채점하고 내 색은 채점할 때만 공개합니다. Kubelka-Munk 감산혼합으로 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드."
+      title: "🎨 컬러매칭 — 스포이드로 물감을 떨어뜨려 목표 색 맞히기 · 도비 아케이드",
+      desc: "맑은 물이 담긴 유리 비커에 9색 스포이드로 물감을 한 방울씩 떨어뜨리면 저절로 섞여 목표 색에 도전하는 무료 컬러매칭 게임. 물방울 낙하·잔물결·잉크 확산과 자동 혼합, Kubelka-Munk 감산혼합(옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린), OKLab 색차(ΔE) 채점, 내 색은 채점할 때만 공개합니다. 도비 아케이드."
     },
     en: {
-      title: "🎨 Color Match — mix paints to hit the target · Dobby Arcade",
-      desc: "A free colour-matching game: squeeze paints and smear them with your finger to hit the target colour. The whole canvas is scored and your mix is revealed only when you check it. Real Kubelka-Munk subtractive mixing turns yellow plus teal into vivid green and yellow plus cobalt into moss green, and OKLab ΔE scores your match."
+      title: "🎨 Color Match — drop paint into a glass beaker to hit the target · Dobby Arcade",
+      desc: "A free colour-matching game: drop paint one drop at a time from nine droppers into clear water in a glass beaker and watch it auto-mix into the target colour. Drops fall, ripple the surface and bloom into ink; real Kubelka-Munk subtractive mixing turns yellow plus teal into vivid green and yellow plus cobalt into moss green, scored with OKLab ΔE."
     }
   };
 
@@ -296,6 +302,11 @@
   function tierLabel(tier) { return tier.ico + " " + (isEN() ? tier.en : tier.ko); }
   function tierName(tier) { return isEN() ? tier.en : tier.ko; }
   function tierLine(tier) { return isEN() ? tier.enLine : tier.koLine; }
+  function pigName(i) {
+    var pig = C.PIGMENTS[i];
+    if (!pig) { return ""; }
+    return lang === "ko" ? pig.ko : pig.en;
+  }
 
   /* ================================================================ 소리 */
   var AudioFX = (function () {
@@ -338,7 +349,13 @@
         return on;
       },
       tap: function () { tone(620, 0.04, { vol: 0.03 }); },
-      squeeze: function () { tone(260, 0.07, { to: 420, type: "triangle", vol: 0.05 }); },
+      drop: function () { tone(880, 0.06, { to: 420, type: "sine", vol: 0.05 }); },
+      bloop: function (pig) {
+        tone(300 + (pig % 5) * 26, 0.09, { to: 540 + (pig % 5) * 26, type: "sine", vol: 0.055 });
+        tone(190, 0.12, { to: 130, type: "triangle", vol: 0.03, delay: 0.03 });
+      },
+      toss: function () { tone(340, 0.16, { to: 150, type: "sine", vol: 0.05 }); },
+      stir: function () { tone(520, 0.04, { to: 380, type: "sine", vol: 0.025 }); },
       undo: function () { tone(380, 0.06, { to: 250, vol: 0.03 }); },
       clear: function () { tone(300, 0.12, { to: 120, type: "sawtooth", vol: 0.035 }); },
       score: function (pct) {
@@ -357,8 +374,8 @@
   var el = {};
   function grab() {
     [
-      "cm-canvas", "cm-wrap", "cm-target-hex", "cm-target-swatch",
-      "cm-best", "cm-round", "cm-tubes",
+      "cm-canvas", "cm-beaker-wrap", "cm-target-hex", "cm-target-swatch",
+      "cm-best", "cm-round", "cm-droppers",
       "cm-undo", "cm-clear", "cm-new", "cm-half", "cm-score", "cm-msg", "cm-tip",
       "cm-result", "cm-result-x", "cm-result-pct", "cm-result-de", "cm-result-chip", "cm-result-tier",
       "cm-result-line", "cm-result-target", "cm-result-target-hex", "cm-result-mine", "cm-result-mine-hex",
@@ -383,31 +400,35 @@
     window.setTimeout(function () { if (node.parentNode) { node.parentNode.removeChild(node); } }, 3200);
   }
 
-  /* ================================================================ 캔버스 모델 */
-  var P = C.PIGMENTS.length;           /* 물감 9색 */
-  var N = 144;                         /* 내부 시뮬레이션 해상도 (캔버스 전체가 채점 영역) */
-  var field = new Float32Array(N * N * P);
-  var undoStack = [];
-  var MAX_UNDO = 14;
-  var BRUSH_R = Math.round(N * 0.082);  /* 나이프 반경 ~12px */
-  var DOLLOP_R = Math.round(N * 0.088);
-  var MAX_CONC = 6;
-  var REF_CONC = C.REF_CONC || 2.0;    /* 색 비율 → RGB 기준 농도 (물감 한 방울) */
-  var PAINT_EPS = 1e-4;                /* 이보다 적으면 빈 칸으로 봄 */
+  /* ================================================================ 비커 모델 (방울 벡터) */
+  var P = C.PIGMENTS.length;             /* 물감 9색 */
+  var MAX_UNDO = 30;
+  var conc = new Array(P);               /* 방울 양 벡터: 한 방울 = 1.0 */
+  for (var ci0 = 0; ci0 < P; ci0 += 1) { conc[ci0] = 0; }
+  var history = [];                      /* 되돌리기 스택 (conc 스냅샷) */
 
-  /* 오프스크린(시뮬레이션 해상도) → 화면 캔버스 */
-  var off = document.createElement("canvas");
-  off.width = N; off.height = N;
-  var octx = off.getContext("2d");
-  var imgData = octx.createImageData(N, N);
-  var pixels = imgData.data;
+  var droplets = [];                     /* 떨어지는 물방울 {pig,x,y,y0,vy,t} */
+  var particles = [];                    /* 물속 잉크 플룸 입자 */
+  var ripples = [];                      /* 수면 잔물결 {x,age,dur,amp,phase} */
+  var bubbles = [];                      /* 미세 기포 */
+  var stir = null;                       /* 드래그 휘젓기 상태 */
+  var rod = { x: 0, y: 0, alpha: 0 };    /* 유리 막대 표시 */
+  var blobSprites = [];                  /* 물감별 잉크 블롭 스프라이트 */
+
+  var anim = {
+    level: 0.68, levelTo: 0.68,          /* 수위 (0~1) */
+    tint: 0,                             /* 물에 든 색 농도(alpha) 0=맑은 물 */
+    display: [255, 255, 255],            /* 화면에 그리는 현재 혼합 색 (자동 혼합 보간) */
+    mix: null,                           /* {fromRGB,toRGB,fromTint,toTint,t,dur} */
+    toss: null,                          /* ½ 절반 따르기 수위 출렁임 {t,dur} */
+    stirBoost: 0                         /* 휘젓기 속도 부스트 */
+  };
+
+  var view = { w: 0, h: 0, dpr: 1 };
   var vctx = null;
-
-  var AUTO_SPOTS = [
-    [0.50, 0.50], [0.50, 0.36], [0.62, 0.42], [0.64, 0.55], [0.56, 0.66],
-    [0.42, 0.64], [0.36, 0.54], [0.38, 0.42], [0.47, 0.32]
-  ];
-  var autoSpot = 0;
+  var lastTs = 0;
+  var nowSec = 0;
+  var cutoutTimer = 0;
 
   var state = {
     targetIndex: -1,
@@ -420,274 +441,879 @@
     shareInfo: null
   };
 
-  function clampInt(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function smooth(x) { return x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x)); }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
-  /* ---------- 픽셀 렌더 ---------- */
-  function renderRegion(x0, y0, x1, y1) {
-    x0 = clampInt(x0, 0, N); y0 = clampInt(y0, 0, N);
-    x1 = clampInt(x1, 0, N); y1 = clampInt(y1, 0, N);
-    if (x1 <= x0 || y1 <= y0) { return; }
-    var out = [0, 0, 0];
-    for (var y = y0; y < y1; y += 1) {
-      var row = y * N;
-      for (var x = x0; x < x1; x += 1) {
-        var ci = (row + x) * P;
-        var pi = (row + x) * 4;
-        var total = 0;
-        for (var k = 0; k < P; k += 1) { total += field[ci + k]; }
-        if (total <= PAINT_EPS) {
-          pixels[pi] = 250; pixels[pi + 1] = 250; pixels[pi + 2] = 248;
-        } else {
-          /* 묻은 픽셀의 농도 '비율'을 REF_CONC로 정규화 → 문질러 펴도 옅어지지 않음 */
-          C.mixRGBFrom(field, ci, out, REF_CONC / total);
-          pixels[pi] = out[0]; pixels[pi + 1] = out[1]; pixels[pi + 2] = out[2];
-        }
-        pixels[pi + 3] = 255;
-      }
-    }
-    octx.putImageData(imgData, 0, 0, x0, y0, x1 - x0, y1 - y0);
+  function totalConc() {
+    var s = 0;
+    for (var k = 0; k < P; k += 1) { s += conc[k]; }
+    return s;
   }
-
-  function renderAll() {
-    renderRegion(0, 0, N, N);
-    present();
+  /* 방울 벡터의 '비율'을 REF_CONC(2.0)로 정규화 → 한 방울=2.0, 두 색 1:1 이면 1.0씩.
+     옐로우+틸 = #00bb29, 옐로우+코발트 = #4e7942 (9색 팔레트 이전 모델과 동일한 기준). */
+  function normalizedConc() {
+    var s = totalConc(), out = new Array(P), k = s > 0 ? C.REF_CONC / s : 0;
+    for (var i = 0; i < P; i += 1) { out[i] = conc[i] * k; }
+    return out;
   }
+  function mixRGBNow() { return C.mixRGB(normalizedConc()); }
 
-  function present() {
-    if (!vctx) { return; }
-    vctx.imageSmoothingEnabled = true;
-    vctx.imageSmoothingQuality = "high";
-    vctx.clearRect(0, 0, el["cm-canvas"].width, el["cm-canvas"].height);
-    vctx.drawImage(off, 0, 0, el["cm-canvas"].width, el["cm-canvas"].height);
-  }
-
-  /* ---------- 되돌리기 ---------- */
-  function pushUndo() {
-    undoStack.push(field.slice());
-    if (undoStack.length > MAX_UNDO) { undoStack.shift(); }
-    if (el["cm-undo"]) { el["cm-undo"].disabled = false; }
-  }
-  function doUndo() {
-    if (!undoStack.length) { setMsg(t("msg.undoEmpty")); return; }
-    field.set(undoStack.pop());
-    if (!undoStack.length && el["cm-undo"]) { el["cm-undo"].disabled = true; }
-    renderAll();
-    setMsg(t("msg.undone"));
-    AudioFX.undo();
-  }
-
-  /* ---------- ½ 절반 덜어내기: 비율은 유지, 총량만 절반 ---------- */
-  function doTossHalf() {
-    var any = false;
-    for (var i = 0; i < field.length; i += 1) {
-      if (field[i] > PAINT_EPS) { any = true; break; }
-    }
-    if (!any) { setMsg(t("msg.halfEmpty")); return; }
-    pushUndo();
-    for (var j = 0; j < field.length; j += 1) { field[j] *= 0.5; }
-    renderAll();
-    setMsg(t("msg.half"));
-    AudioFX.tap();
-  }
-
-  /* ---------- 물감 짜기 ---------- */
-  function stampDollop(cx, cy, pig, strength) {
-    var R = DOLLOP_R;
-    var dose = C.PIGMENTS[pig].dose * (strength || 1);
-    var x0 = Math.floor(cx - R), x1 = Math.ceil(cx + R) + 1;
-    var y0 = Math.floor(cy - R), y1 = Math.ceil(cy + R) + 1;
-    for (var y = Math.max(1, y0); y < Math.min(N - 1, y1); y += 1) {
-      for (var x = Math.max(1, x0); x < Math.min(N - 1, x1); x += 1) {
-        var dx = x - cx, dy = y - cy;
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d >= R) { continue; }
-        var fall = Math.pow(1 - d / R, 0.72);
-        var ci = (y * N + x) * P + pig;
-        field[ci] = Math.min(MAX_CONC, field[ci] + dose * fall);
-      }
-    }
-    return [Math.max(0, x0), Math.max(0, y0), Math.min(N, x1), Math.min(N, y1)];
-  }
-
-  /* ---------- 나이프로 문지르기 (질량·비율 보존 확산 혼합) ----------
-     · 빈 칸(농도 0)을 평균에 섞지 않습니다.
-     · 브러시 원 안의 물감 있는/빈 이웃 픽셀끼리 농도 벡터를 대칭 교환합니다.
-       (빈 칸은 받은 물감의 색 비율을 그대로 얻고, 준 쪽은 같은 양만큼 줄어듦)
-     · 두 픽셀을 교환하는 방식이라 전체 농도 총량이 정확히 보존되고,
-       빈 캔버스가 색을 희석하지 않으며, 반복해서 문질러도 흰색으로 옅어지지 않습니다. */
-  var SM_MARGIN = 1;
-  var SM_W = (BRUSH_R * 2 + 1) + SM_MARGIN * 2;
-  var smOld = new Float32Array(SM_W * SM_W * P);
-  var smNew = new Float32Array(SM_W * SM_W * P);
-  var smFall = new Float32Array(SM_W * SM_W);
-  var SM_DIFF = 0.22;
-
-  function stampSmear(cx, cy, ux, uy, strength) {
-    var R = BRUSH_R, st = strength || 1;
-    var x0 = Math.floor(cx - R), y0 = Math.floor(cy - R);
-    var wx0 = Math.max(1, Math.min(N - 1 - SM_W, x0 - SM_MARGIN));
-    var wy0 = Math.max(1, Math.min(N - 1 - SM_W, y0 - SM_MARGIN));
-    var W = SM_W, lx, ly, gx, gy, k, dx, dy, d;
-    /* 1) 창(브러시 + 1px 여유) 복사 + 브러시 가중치 */
-    for (ly = 0; ly < W; ly += 1) {
-      gy = wy0 + ly;
-      for (lx = 0; lx < W; lx += 1) {
-        gx = wx0 + lx;
-        var src = (gy * N + gx) * P, dst = (ly * W + lx) * P;
-        dx = gx - cx; dy = gy - cy; d = Math.sqrt(dx * dx + dy * dy);
-        smFall[ly * W + lx] = d < R ? smooth(1 - d / R) : 0;
-        for (k = 0; k < P; k += 1) { var val = field[src + k]; smOld[dst + k] = val; smNew[dst + k] = val; }
-      }
-    }
-    /* 2) 섞기: 브러시 안 픽셀끼리 4-이웃 대칭 교환 (질량 정확히 보존) */
-    var dr = SM_DIFF * st;
-    for (var sy2 = 0; sy2 < W; sy2 += 1) {
-      for (var sx2 = 0; sx2 < W; sx2 += 1) {
-        var f0 = smFall[sy2 * W + sx2];
-        if (f0 <= 0) { continue; }
-        var pidx = (sy2 * W + sx2) * P;
-        if (sx2 + 1 < W) {
-          var f1 = smFall[sy2 * W + sx2 + 1];
-          if (f1 > 0) {
-            var r1 = dr * Math.min(f0, f1), q1 = pidx + P;
-            for (k = 0; k < P; k += 1) {
-              var delta1 = (smOld[pidx + k] - smOld[q1 + k]) * r1;
-              smNew[pidx + k] -= delta1; smNew[q1 + k] += delta1;
-            }
-          }
-        }
-        if (sy2 + 1 < W) {
-          var f2 = smFall[(sy2 + 1) * W + sx2];
-          if (f2 > 0) {
-            var r2 = dr * Math.min(f0, f2), q2 = pidx + W * P;
-            for (k = 0; k < P; k += 1) {
-              var delta2 = (smOld[pidx + k] - smOld[q2 + k]) * r2;
-              smNew[pidx + k] -= delta2; smNew[q2 + k] += delta2;
-            }
-          }
-        }
-      }
-    }
-    /* 3) 창을 필드에 반영 */
-    for (ly = 0; ly < W; ly += 1) {
-      gy = wy0 + ly;
-      for (lx = 0; lx < W; lx += 1) {
-        gx = wx0 + lx;
-        var dst2 = (gy * N + gx) * P, src2 = (ly * W + lx) * P;
-        for (k = 0; k < P; k += 1) { field[dst2 + k] = smNew[src2 + k]; }
-      }
-    }
-    return [wx0, wy0, wx0 + W, wy0 + W];
-  }
-
-  /* ---------- 캔버스 전체 평균 색 (묻은 픽셀의 비율만) ----------
-     가운데 점선 구역 없이 캔버스에 물감이 묻은 모든 픽셀을 합산합니다.
-     빈 바탕(농도 0)은 평균에 섞지 않아 흰 종이 쪽으로 옅어지지 않습니다. */
   function sampleColor() {
-    var sum = new Array(P), touch = false, painted = 0, k;
-    for (k = 0; k < P; k += 1) { sum[k] = 0; }
-    for (var y = 0; y < N; y += 1) {
-      for (var x = 0; x < N; x += 1) {
-        var ci = (y * N + x) * P;
-        var total = 0;
-        for (k = 0; k < P; k += 1) { total += field[ci + k]; }
-        /* 빈 캔버스 바탕(농도 0)은 평균에 섞지 않습니다 */
-        if (total > PAINT_EPS) {
-          touch = true; painted += 1;
-          for (k = 0; k < P; k += 1) { sum[k] += field[ci + k]; }
-        }
+    if (totalConc() <= 1e-9) {
+      return { rgb: [255, 255, 255], hex: "#ffffff", touch: false };
+    }
+    var rgb = mixRGBNow();
+    return { rgb: rgb, hex: C.rgbToHex(rgb), touch: true };
+  }
+
+  /* ---------- 잉크 블롭 스프라이트 (radial gradient 1장을 물감별로 미리 그려 둔다) ---------- */
+  function makeBlobSprite(hex) {
+    var cv = document.createElement("canvas");
+    cv.width = 96; cv.height = 96;
+    var g = cv.getContext("2d");
+    if (!g) { return cv; }
+    var rgb = C.hexToRgb(hex) || [255, 255, 255];
+    var gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    gr.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.95)");
+    gr.addColorStop(0.42, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.60)");
+    gr.addColorStop(0.78, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.18)");
+    gr.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 96, 96);
+    return cv;
+  }
+
+  /* ---------- 비커 기하 (캔버스 CSS px 기준) ---------- */
+  function geom() {
+    var w = view.w, h = view.h;
+    var cx = w / 2;
+    var rimY = h * 0.205;
+    var botY = h * 0.935;
+    var topHalf = w * 0.295;
+    var botHalf = w * 0.250;
+    var rimRY = w * 0.052;
+    var wallT = Math.max(1.6, w * 0.008);
+    var innerTop = rimY + rimRY * 0.55;
+    var innerH = botY - innerTop;
+    var corner = botHalf * 0.55;
+    return {
+      w: w, h: h, cx: cx, rimY: rimY, botY: botY,
+      topHalf: topHalf, botHalf: botHalf, rimRY: rimRY, wallT: wallT,
+      innerTop: innerTop, innerH: innerH, corner: corner
+    };
+  }
+  function halfAtY(g, y) {
+    var tt = (y - g.rimY) / (g.botY - g.rimY);
+    if (tt < 0) { tt = 0; } else if (tt > 1) { tt = 1; }
+    return g.topHalf + (g.botHalf - g.topHalf) * tt;
+  }
+  function levelNow(g) {
+    var base = anim.level;
+    if (!anim.toss) { return base; }
+    var k = anim.toss.t / anim.toss.dur;
+    if (k <= 0.34) { return base * (1 - 0.58 * smooth(k / 0.34)); }
+    return base * (0.42 + 0.58 * smooth((k - 0.34) / 0.66));
+  }
+  function surfaceBaseY(g, level) { return g.botY - level * g.innerH; }
+
+  /* 수면 높이 (잔물결·출렁임·기본 파동) */
+  function surfaceY(g, x, t, level) {
+    var y0 = surfaceBaseY(g, level);
+    var rel = (x - g.cx) / g.topHalf;
+    var y = y0;
+    y += Math.sin(rel * 2.3 + t * 1.55) * g.h * 0.0024;
+    y += Math.sin(rel * 4.9 - t * 2.05 + 1.3) * g.h * 0.0013;
+    if (anim.toss) {
+      var k = anim.toss.t / anim.toss.dur;
+      var env = Math.exp(-k * 2.8) * Math.sin(k * Math.PI * 5 + 0.3);
+      y += rel * env * g.h * 0.030;
+    }
+    for (var i = 0; i < ripples.length; i += 1) {
+      var rp = ripples[i];
+      if (rp.age < 0) { continue; }
+      var dx = x - rp.x;
+      var spread = g.topHalf * (0.30 + rp.age * 0.55);
+      var fall = Math.exp(-(dx * dx) / (spread * spread));
+      var envR = Math.max(0, 1 - rp.age / rp.dur);
+      y += Math.cos(dx * 0.10 - rp.phase - rp.age * 16) * rp.amp * fall * envR * envR;
+    }
+    return y;
+  }
+
+  /* 비커 안쪽(물 영역) 경로 */
+  function traceInner(g, level, t, full) {
+    var ctx = vctx;
+    var yS = surfaceBaseY(g, level);
+    var hw = halfAtY(g, yS);
+    var i, x;
+    ctx.beginPath();
+    if (full) {
+      var hwT = halfAtY(g, g.rimY);
+      ctx.moveTo(g.cx - hwT, g.rimY);
+      ctx.lineTo(g.cx + hwT, g.rimY);
+    } else {
+      x = g.cx - hw;
+      ctx.moveTo(x, surfaceY(g, x, t, level));
+      for (i = 1; i <= 30; i += 1) {
+        x = g.cx - hw + (2 * hw) * i / 30;
+        ctx.lineTo(x, surfaceY(g, x, t, level));
       }
     }
-    if (!touch) {
-      var white = C.mixRGB(sum);
-      return { rgb: white, hex: C.rgbToHex(white), touch: false, painted: 0 };
+    var ys = g.botY - g.corner;
+    var hwr = halfAtY(g, ys);
+    ctx.lineTo(g.cx + hwr, ys);
+    ctx.quadraticCurveTo(g.cx + hwr, g.botY, g.cx + hwr - g.corner * 0.78, g.botY);
+    ctx.lineTo(g.cx - hwr + g.corner * 0.78, g.botY);
+    ctx.quadraticCurveTo(g.cx - hwr, g.botY, g.cx - hwr, ys);
+    ctx.lineTo(g.cx - hw, yS);
+    ctx.closePath();
+  }
+  function traceInnerBody(g) {
+    var ctx = vctx;
+    var ys = g.botY - g.corner;
+    var hwT = halfAtY(g, g.rimY);
+    var hwr = halfAtY(g, ys);
+    ctx.beginPath();
+    ctx.moveTo(g.cx - hwT, g.rimY);
+    ctx.lineTo(g.cx + hwT, g.rimY);
+    ctx.lineTo(g.cx + hwr, ys);
+    ctx.quadraticCurveTo(g.cx + hwr, g.botY, g.cx + hwr - g.corner * 0.78, g.botY);
+    ctx.lineTo(g.cx - hwr + g.corner * 0.78, g.botY);
+    ctx.quadraticCurveTo(g.cx - hwr, g.botY, g.cx - hwr, ys);
+    ctx.closePath();
+  }
+  function traceOuter(g) {
+    var ctx = vctx;
+    var ys = g.botY - g.corner;
+    var half = g.wallT * 0.5;
+    var topHalf = halfAtY(g, g.rimY) + half;
+    var hwr = halfAtY(g, ys) + half;
+    var bot = g.botY + half;
+    ctx.beginPath();
+    ctx.moveTo(g.cx - topHalf, g.rimY);
+    ctx.lineTo(g.cx - hwr, ys);
+    ctx.quadraticCurveTo(g.cx - hwr, bot, g.cx - hwr + g.corner * 0.78, bot);
+    ctx.lineTo(g.cx + hwr - g.corner * 0.78, bot);
+    ctx.quadraticCurveTo(g.cx + hwr, bot, g.cx + hwr, ys);
+    ctx.lineTo(g.cx + topHalf, g.rimY);
+  }
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    if (typeof ctx.roundRect === "function") { ctx.roundRect(x, y, w, h, rr); return; }
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr); ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr); ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /* ---------- 그리기: 배경 ---------- */
+  function drawBackdrop(g) {
+    var ctx = vctx;
+    // 비커 뒤 은은한 청록 빛기둥
+    var beam = ctx.createLinearGradient(g.cx - g.w * 0.42, 0, g.cx + g.w * 0.42, 0);
+    beam.addColorStop(0, "rgba(0,220,255,0)");
+    beam.addColorStop(0.5, "rgba(0,220,255,0.085)");
+    beam.addColorStop(1, "rgba(0,220,255,0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(g.cx - g.w * 0.42, g.h * 0.08, g.w * 0.84, g.h * 0.84);
+    // 바닥 청록 글로우
+    var gr = ctx.createRadialGradient(g.cx, g.botY + g.h * 0.012, g.w * 0.04, g.cx, g.botY + g.h * 0.012, g.w * 0.50);
+    gr.addColorStop(0, "rgba(0,200,255,0.20)");
+    gr.addColorStop(0.55, "rgba(0,140,255,0.06)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, g.botY - g.h * 0.12, g.w, g.h * 0.24);
+    // 바닥 그림자 타원
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.botY + g.h * 0.014, g.w * 0.32, g.h * 0.020, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.fill();
+  }
+
+  /* ---------- 그리기: 유리 뒤벽 ---------- */
+  function drawGlassBack(g) {
+    var ctx = vctx;
+    traceInnerBody(g);
+    ctx.fillStyle = "rgba(140,210,255,0.055)";
+    ctx.fill();
+  }
+
+  /* ---------- 그리기: 물 ---------- */
+  function drawWater(g, t, level) {
+    var ctx = vctx;
+    var alpha = clamp(anim.tint, 0, 1);
+    var yS = surfaceBaseY(g, level);
+    var waterH = g.botY - yS;
+    ctx.save();
+    traceInner(g, level, t, false);
+    ctx.clip();
+
+    /* 1) 색이 든 물 — 혼합 색으로 채운다. 가운데 색은 정확히 이 RGB. */
+    if (alpha > 0.001) {
+      var c = anim.display;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
+      ctx.fillRect(0, 0, g.w, g.h);
+      ctx.globalAlpha = 1;
     }
-    var totalSum = 0;
-    for (k = 0; k < P; k += 1) { totalSum += sum[k]; }
-    /* 실제 물감이 묻은 픽셀들의 평균 색 비율을 REF_CONC로 정규화 */
-    var conc = new Array(P);
-    for (k = 0; k < P; k += 1) { conc[k] = sum[k] / totalSum * REF_CONC; }
-    var rgb = C.mixRGB(conc);
-    return { rgb: rgb, hex: C.rgbToHex(rgb), touch: true, painted: painted };
+    /* 2) 맑은 물 — 초기 빈 비커의 반투명 물빛 그라데이션 */
+    if (alpha < 0.999) {
+      var keep = 1 - alpha;
+      var wg = ctx.createLinearGradient(0, yS, 0, g.botY);
+      wg.addColorStop(0, "rgba(150,228,255," + (0.20 * keep).toFixed(3) + ")");
+      wg.addColorStop(0.5, "rgba(90,190,250," + (0.13 * keep).toFixed(3) + ")");
+      wg.addColorStop(1, "rgba(40,120,220," + (0.17 * keep).toFixed(3) + ")");
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, g.w, g.h);
+    }
+
+    /* 3) 깊이감 — 위쪽 반짝임(수면 아래 16%)과 바닥 어둠(아래 16%)만. 가운데는 손대지 않는다. */
+    var topG = ctx.createLinearGradient(0, yS, 0, yS + waterH * 0.16);
+    topG.addColorStop(0, "rgba(255,255,255,0.15)");
+    topG.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = topG;
+    ctx.fillRect(0, yS, g.w, waterH * 0.16);
+    var botG = ctx.createLinearGradient(0, g.botY - waterH * 0.16, 0, g.botY);
+    botG.addColorStop(0, "rgba(0,0,0,0)");
+    botG.addColorStop(1, "rgba(0,0,0,0.26)");
+    ctx.fillStyle = botG;
+    ctx.fillRect(0, g.botY - waterH * 0.16, g.w, waterH * 0.16);
+
+    /* 4) 벽 쪽 유리 반사 띠 (왼쪽·오른쪽 가장자리만) */
+    var hwS = halfAtY(g, yS);
+    var lx = g.cx - hwS + g.wallT * 1.6;
+    var streak = ctx.createLinearGradient(lx, 0, lx + g.w * 0.085, 0);
+    streak.addColorStop(0, "rgba(255,255,255,0.20)");
+    streak.addColorStop(0.55, "rgba(255,255,255,0.07)");
+    streak.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = streak;
+    ctx.fillRect(lx, yS + g.h * 0.01, g.w * 0.085, waterH);
+    var rx = g.cx + hwS - g.wallT * 1.2;
+    var streakR = ctx.createLinearGradient(rx, 0, rx - g.w * 0.028, 0);
+    streakR.addColorStop(0, "rgba(255,255,255,0.16)");
+    streakR.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = streakR;
+    ctx.fillRect(rx - g.w * 0.028, yS + g.h * 0.01, g.w * 0.028, waterH);
+
+    /* 5) 잉크 플룸 입자 */
+    if (anim.mix && particles.length) { drawParticles(g); }
+
+    /* 6) 수면 평면(옅은 타원)과 찰랑이는 물결 크레스트 */
+    ctx.beginPath();
+    ctx.ellipse(g.cx, yS, hwS * 0.98, g.w * 0.016, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.055)";
+    ctx.fill();
+
+    ctx.beginPath();
+    var i, x, y;
+    for (i = 0; i <= 30; i += 1) {
+      x = g.cx - hwS + (2 * hwS) * i / 30;
+      y = surfaceY(g, x, t, level);
+      if (i === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = Math.max(4, g.w * 0.015);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.66)";
+    ctx.lineWidth = Math.max(1.2, g.w * 0.0035);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
-  /* ---------- 포인터: 톡 = 짜기 / 드래그 = 섞기 ---------- */
-  var active = null;
-  var rafPending = false;
+  function drawParticles(g) {
+    var ctx = vctx;
+    var prog = anim.mix ? Math.min(1, anim.mix.t / anim.mix.dur) : 1;
+    var fade = 1 - smooth(prog);
+    if (fade <= 0.01) { return; }
+    ctx.save();
+    for (var i = 0; i < particles.length; i += 1) {
+      var p = particles[i];
+      var life = Math.max(0, 1 - p.age / p.dur);
+      var a = p.alpha * Math.pow(life, 1.25) * fade;
+      if (a <= 0.004) { continue; }
+      var r = Math.max(1, p.r);
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.drawImage(blobSprites[p.pig], p.x - r, p.y - r, r * 2, r * 2);
+    }
+    ctx.restore();
+  }
 
-  function canvasPoint(e) {
+  /* ---------- 그리기: 눈금선 (mL) ---------- */
+  function drawTicks(g) {
+    var ctx = vctx;
+    var fs = Math.max(8.5, g.w * 0.026);
+    ctx.save();
+    ctx.font = "700 " + fs.toFixed(1) + 'px "DungGeunMo","Press Start 2P",ui-monospace,monospace';
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    var topY = g.rimY + g.rimRY * 0.7;
+    var span = g.botY - topY;
+    var v, y, hw, xWall, major, len;
+    for (v = 50; v <= 550; v += 50) {
+      y = g.botY - (v / 600) * span;
+      if (y < topY + 4) { continue; }
+      hw = halfAtY(g, y);
+      xWall = g.cx + hw - g.wallT * 1.4;
+      major = (v % 100 === 0);
+      len = g.w * (major ? 0.050 : 0.026);
+      ctx.strokeStyle = major ? "rgba(235,248,255,0.60)" : "rgba(235,248,255,0.28)";
+      ctx.lineWidth = major ? Math.max(1.3, g.w * 0.0032) : 1;
+      ctx.beginPath();
+      ctx.moveTo(xWall, y);
+      ctx.lineTo(xWall - len, y);
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = "rgba(235,248,255,0.60)";
+        ctx.fillText(String(v), xWall - len - g.w * 0.008, y + 0.5);
+      }
+    }
+    var yMl = g.botY - (590 / 600) * span;
+    ctx.fillStyle = "rgba(235,248,255,0.55)";
+    ctx.fillText("mL", g.cx + halfAtY(g, yMl) - g.w * 0.014, Math.max(topY + fs * 0.6, yMl));
+    ctx.restore();
+  }
+
+  /* ---------- 그리기: 유리 앞면 (림·하이라이트·주둥이·바닥) ---------- */
+  function drawGlassFront(g) {
+    var ctx = vctx;
+    ctx.save();
+
+    /* 바깥 유리 외곽선 */
+    traceOuter(g);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(190,236,255,0.72)";
+    ctx.lineWidth = Math.max(1.5, g.w * 0.0042);
+    ctx.shadowColor = "rgba(0,220,255,0.55)";
+    ctx.shadowBlur = g.w * 0.03;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* 안쪽 유리 두께선 */
+    traceInnerBody(g);
+    ctx.strokeStyle = "rgba(150,215,255,0.28)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    /* 윗면 입구(타원 림) */
+    var rimRX = g.topHalf + g.wallT * 0.9;
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.rimY, rimRX, g.rimRY, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(205,243,255,0.85)";
+    ctx.lineWidth = Math.max(1.8, g.w * 0.005);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.rimY, g.topHalf - g.wallT * 0.4, g.rimRY * 0.84, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(160,220,255,0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    /* 림 앞쪽 굵은 하이라이트 호 */
+    ctx.beginPath();
+    ctx.ellipse(g.cx, g.rimY, rimRX, g.rimRY, 0, 0.16, Math.PI - 0.16);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = Math.max(1.4, g.w * 0.004);
+    ctx.stroke();
+
+    /* 주둥이(스파우트) — 오른쪽 림 */
+    ctx.beginPath();
+    ctx.moveTo(g.cx + rimRX - g.w * 0.006, g.rimY - g.rimRY * 0.55);
+    ctx.quadraticCurveTo(g.cx + rimRX + g.w * 0.055, g.rimY - g.rimRY * 1.05, g.cx + rimRX + g.w * 0.062, g.rimY - g.rimRY * 0.15);
+    ctx.quadraticCurveTo(g.cx + rimRX + g.w * 0.016, g.rimY + g.rimRY * 0.25, g.cx + rimRX - g.w * 0.006, g.rimY + g.rimRY * 0.30);
+    ctx.strokeStyle = "rgba(205,243,255,0.80)";
+    ctx.lineWidth = Math.max(1.6, g.w * 0.0045);
+    ctx.stroke();
+
+    /* 왼쪽 벽 긴 반사광 + 오른쪽 벽 얇은 반사광 (안쪽 몸체에만 클립) */
+    ctx.save();
+    traceInnerBody(g);
+    ctx.clip();
+    var xs = g.cx - g.topHalf + g.wallT * 2;
+    var sg = ctx.createLinearGradient(xs, 0, xs + g.w * 0.075, 0);
+    sg.addColorStop(0, "rgba(255,255,255,0)");
+    sg.addColorStop(0.35, "rgba(255,255,255,0.26)");
+    sg.addColorStop(0.6, "rgba(255,255,255,0.10)");
+    sg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(xs - 2, g.rimY + g.rimRY * 0.5, g.w * 0.08, g.botY - g.rimY - g.rimRY * 0.5);
+    var xr = g.cx + g.topHalf - g.wallT * 1.2;
+    var sgr = ctx.createLinearGradient(xr, 0, xr - g.w * 0.03, 0);
+    sgr.addColorStop(0, "rgba(255,255,255,0.22)");
+    sgr.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sgr;
+    ctx.fillRect(xr - g.w * 0.03, g.rimY + g.rimRY * 0.5, g.w * 0.03, g.botY - g.rimY - g.rimRY * 0.5);
+    ctx.restore();
+
+    /* 바닥 유리 두께 하이라이트 */
+    var ys = g.botY - g.corner;
+    var hwr = halfAtY(g, ys);
+    ctx.beginPath();
+    ctx.moveTo(g.cx - hwr + g.corner * 0.2, g.botY - g.wallT * 0.6);
+    ctx.quadraticCurveTo(g.cx - hwr * 0.4, g.botY - g.wallT * 2.2, g.cx, g.botY - g.wallT * 2.2);
+    ctx.quadraticCurveTo(g.cx + hwr * 0.4, g.botY - g.wallT * 2.2, g.cx + hwr - g.corner * 0.2, g.botY - g.wallT * 0.6);
+    ctx.strokeStyle = "rgba(200,240,255,0.35)";
+    ctx.lineWidth = Math.max(1.2, g.w * 0.0035);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* ---------- 그리기: 기포 · 유리 막대 · 물방울 ---------- */
+  function drawBubbles(g) {
+    var ctx = vctx;
+    for (var i = 0; i < bubbles.length; i += 1) {
+      var b = bubbles[i];
+      var k = b.age / b.dur;
+      var a = 0.42 * (1 - k);
+      if (a <= 0.01) { continue; }
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+  }
+
+  function drawRod(g) {
+    if (rod.alpha <= 0.01) { return; }
+    var ctx = vctx;
+    var x1 = rod.x, y1 = rod.y;
+    var x0 = x1 - g.topHalf * 0.34, y0 = g.rimY - g.h * 0.06;
+    var a = rod.alpha;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(210,242,255," + (0.30 * a).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(5, g.w * 0.022);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255," + (0.55 * a).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1.2, g.w * 0.004);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x1, y1, Math.max(3, g.w * 0.012), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255," + (0.35 * a).toFixed(3) + ")";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDroplets(g) {
+    var ctx = vctx;
+    for (var i = 0; i < droplets.length; i += 1) {
+      var d = droplets[i];
+      var pig = C.PIGMENTS[d.pig];
+      var r = Math.max(3.2, g.w * 0.026);
+      /* 스포이드 끝(노즐) */
+      ctx.save();
+      ctx.fillStyle = "rgba(185,230,255,0.22)";
+      ctx.strokeStyle = "rgba(205,243,255,0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      roundRectPath(ctx, d.x - r * 0.85, d.y0 - r * 4.4, r * 1.7, r * 4.4, r * 0.7);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      roundRectPath(ctx, d.x - r * 0.42, d.y0 - r * 3.6, r * 0.84, r * 3.4, r * 0.4);
+      ctx.fillStyle = pig.hex;
+      ctx.fill();
+      ctx.restore();
+
+      /* 눈물방울 — 낙하 속도에 따라 살짝 늘어난다 */
+      var stretch = 1 + Math.min(0.9, (d.vy || 0) / 1700);
+      var ry = r * 1.15 * stretch;
+      var rx = r * 0.92 / Math.sqrt(stretch);
+      var px = d.x, py = d.y;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(px, py - ry * 1.85);
+      ctx.bezierCurveTo(px + rx * 1.25, py - ry * 0.35, px + rx, py + ry, px, py + ry);
+      ctx.bezierCurveTo(px - rx, py + ry, px - rx * 1.25, py - ry * 0.35, px, py - ry * 1.85);
+      ctx.closePath();
+      ctx.fillStyle = pig.hex;
+      ctx.shadowColor = pig.hex;
+      ctx.shadowBlur = r * 0.9;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.ellipse(px - rx * 0.30, py - ry * 0.10, rx * 0.26, ry * 0.34, -0.3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 프레임 렌더 ---------- */
+  function render(t) {
+    var ctx = vctx, g = geom();
+    if (!ctx || !g.w || !g.h) { return; }
+    var level = levelNow(g);
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.clearRect(0, 0, view.w, view.h);
+    drawBackdrop(g);
+    drawGlassBack(g);
+    drawWater(g, t, level);
+    drawTicks(g);
+    drawGlassFront(g);
+    drawBubbles(g);
+    drawRod(g);
+    drawDroplets(g);
+  }
+
+  /* ================================================================ 시뮬레이션 업데이트 */
+  function updateLevelTarget() {
+    anim.levelTo = clamp(0.66 + 0.016 * totalConc(), 0.66, 0.90);
+  }
+
+  function spawnPlume(pig, x, ySurf, g) {
+    var n = 16 + Math.floor(Math.random() * 6);
+    for (var i = 0; i < n; i += 1) {
+      particles.push({
+        pig: pig,
+        x: x + (Math.random() - 0.5) * g.topHalf * 0.22,
+        y: ySurf + 2 + Math.random() * g.h * 0.02,
+        vx: (Math.random() * 2 - 1) * (40 + Math.random() * 120) * (g.w / 420),
+        vy: 30 + Math.random() * 150 * (g.h / 500),
+        r: g.w * (0.028 + Math.random() * 0.045),
+        grow: g.w * (0.05 + Math.random() * 0.10),
+        ang: Math.random() * 6.2832,
+        angVel: (Math.random() * 2 - 1) * 2.2,
+        swirl: 30 + Math.random() * 70,
+        seed: Math.random() * 6.2832,
+        age: 0,
+        dur: 1.3 + Math.random() * 0.7,
+        alpha: 0.42 + Math.random() * 0.30
+      });
+    }
+    if (particles.length > 90) { particles.splice(0, particles.length - 90); }
+  }
+
+  function spawnBubbles(x, ySurf, g, n) {
+    for (var i = 0; i < n; i += 1) {
+      bubbles.push({
+        x: x + (Math.random() * 2 - 1) * g.topHalf * 0.35,
+        y: ySurf + 6 + Math.random() * g.h * 0.10,
+        r: Math.max(1.2, g.w * (0.004 + Math.random() * 0.006)),
+        rise: 14 + Math.random() * 26,
+        age: 0,
+        dur: 0.5 + Math.random() * 0.4
+      });
+    }
+    if (bubbles.length > 40) { bubbles.splice(0, bubbles.length - 40); }
+  }
+
+  function updateParticles(dt, t, g) {
+    var boost = anim.stirBoost;
+    var yS = surfaceBaseY(g, levelNow(g)) + 2;
+    for (var i = particles.length - 1; i >= 0; i -= 1) {
+      var p = particles[i];
+      p.age += dt;
+      if (p.age >= p.dur) { particles.splice(i, 1); continue; }
+      p.ang += p.angVel * dt * (1 + boost * 2.2);
+      /* 소용돌이 와류 + curl 표류 */
+      p.vx += (-Math.sin(p.ang) * p.swirl + Math.sin(p.y * 0.035 + p.seed + t * 1.25) * 30) * dt * (1 + boost * 1.4);
+      p.vy += (Math.cos(p.ang) * p.swirl * 0.55 + Math.cos(p.x * 0.032 - t * 1.05 + p.seed) * 22) * dt * (1 + boost * 1.4);
+      var drag = Math.exp(-dt * 1.15);
+      p.vx *= drag; p.vy *= drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += p.grow * dt * (1 + boost * 0.9);
+      /* 비커 벽 안으로 가두기 */
+      var hw = halfAtY(g, clamp(p.y, g.rimY, g.botY)) - p.r * 0.35;
+      if (p.x < g.cx - hw) { p.x = g.cx - hw; p.vx = Math.abs(p.vx) * 0.4; }
+      if (p.x > g.cx + hw) { p.x = g.cx + hw; p.vx = -Math.abs(p.vx) * 0.4; }
+      if (p.y < yS) { p.y = yS; p.vy = Math.abs(p.vy) * 0.3; }
+      if (p.y > g.botY - p.r * 0.2) { p.y = g.botY - p.r * 0.2; p.vy = -Math.abs(p.vy) * 0.3; }
+    }
+  }
+
+  function landDroplet(g, d, yS) {
+    ripples.push({ x: d.x, age: 0, dur: 1.05, amp: g.h * 0.016, phase: 0 });
+    ripples.push({ x: d.x, age: -0.10, dur: 1.25, amp: g.h * 0.010, phase: 1.2 });
+    spawnPlume(d.pig, d.x, yS, g);
+    spawnBubbles(d.x, yS, g, 5);
+    anim.mix = {
+      fromRGB: anim.display.slice(),
+      toRGB: mixRGBNow(),
+      fromTint: anim.tint,
+      toTint: totalConc() > 0 ? Math.min(1, totalConc() / 0.5) : 0,
+      t: 0,
+      dur: 1.55 + Math.random() * 0.35
+    };
+    setMsg(t("msg.landed", { name: pigName(d.pig) }));
+    AudioFX.bloop(d.pig);
+  }
+
+  function update(dt, t) {
+    var g = geom();
+    /* 수위 보간 */
+    anim.level += (anim.levelTo - anim.level) * Math.min(1, dt * 3.2);
+    if (anim.toss) {
+      anim.toss.t += dt;
+      if (anim.toss.t >= anim.toss.dur) { anim.toss = null; }
+    }
+    /* 휘젓기 부스트 감쇠 */
+    anim.stirBoost *= Math.exp(-dt * 2.4);
+    if (anim.stirBoost < 0.01) { anim.stirBoost = 0; }
+
+    /* 물방울 낙하 → 착수 */
+    for (var i = droplets.length - 1; i >= 0; i -= 1) {
+      var d = droplets[i];
+      d.vy = (d.vy || 0) + 2400 * dt * (g.h / 560);
+      d.y += d.vy * dt;
+      d.t += dt;
+      var yS = surfaceBaseY(g, levelNow(g));
+      if (d.y >= yS - 1) {
+        droplets.splice(i, 1);
+        landDroplet(g, d, yS);
+      }
+    }
+
+    /* 자동 혼합: 1.5~2.5초에 걸쳐 비커 전체가 최종 혼합 색으로 수렴 */
+    if (anim.mix) {
+      anim.mix.t += dt * (1 + anim.stirBoost * 1.9);
+      var k = Math.min(1, anim.mix.t / anim.mix.dur);
+      var s = smooth(k);
+      anim.display = [
+        anim.mix.fromRGB[0] + (anim.mix.toRGB[0] - anim.mix.fromRGB[0]) * s,
+        anim.mix.fromRGB[1] + (anim.mix.toRGB[1] - anim.mix.fromRGB[1]) * s,
+        anim.mix.fromRGB[2] + (anim.mix.toRGB[2] - anim.mix.fromRGB[2]) * s
+      ];
+      anim.tint = anim.mix.fromTint + (anim.mix.toTint - anim.mix.fromTint) * s;
+      if (k >= 1) {
+        anim.display = anim.mix.toRGB.slice();
+        anim.tint = anim.mix.toTint;
+        anim.mix = null;
+      }
+    }
+
+    /* 잔물결 */
+    for (var ri = ripples.length - 1; ri >= 0; ri -= 1) {
+      ripples[ri].age += dt;
+      if (ripples[ri].age > ripples[ri].dur) { ripples.splice(ri, 1); }
+    }
+    /* 잉크 플룸 */
+    if (!anim.mix) {
+      if (particles.length) { particles.length = 0; }
+    } else {
+      updateParticles(dt, t, g);
+    }
+    /* 기포 */
+    for (var bi = bubbles.length - 1; bi >= 0; bi -= 1) {
+      var b = bubbles[bi];
+      b.age += dt;
+      b.y -= b.rise * dt;
+      if (b.age > b.dur) { bubbles.splice(bi, 1); }
+    }
+    /* 유리 막대 표시 */
+    rod.alpha += ((stir ? 1 : 0) - rod.alpha) * Math.min(1, dt * 12);
+    /* CRT·눈 마스크 컷아웃 갱신 */
+    cutoutTimer -= dt;
+    if (cutoutTimer <= 0) { cutoutTimer = 0.2; updateCutout(); }
+  }
+
+  /* ================================================================ 캔버스 크기 · 컷아웃 */
+  function fitCanvas() {
+    var cv = el["cm-canvas"];
+    if (!cv) { return; }
+    var rect = cv.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) { return; }
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.round(rect.width), h = Math.round(rect.height);
+    var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    view.w = w; view.h = h; view.dpr = dpr;
+  }
+
+  /* 비커 사각형(여유 8px)을 .crt·#snow 마스크에서 잘라낸다 — 비커 위 스캔라인 0 */
+  function updateCutout() {
+    var wrap = el["cm-beaker-wrap"];
+    if (!wrap) { return; }
+    var r = wrap.getBoundingClientRect();
+    var st = document.documentElement.style;
+    if (r.width < 4 || r.bottom < -40 || r.top > window.innerHeight + 40) {
+      st.setProperty("--cm-cut-x", "-9999px");
+      st.setProperty("--cm-cut-y", "-9999px");
+      st.setProperty("--cm-cut-w", "0px");
+      st.setProperty("--cm-cut-h", "0px");
+      return;
+    }
+    var pad = 8;
+    st.setProperty("--cm-cut-x", (r.left - pad).toFixed(1) + "px");
+    st.setProperty("--cm-cut-y", (r.top - pad).toFixed(1) + "px");
+    st.setProperty("--cm-cut-w", (r.width + pad * 2).toFixed(1) + "px");
+    st.setProperty("--cm-cut-h", (r.height + pad * 2).toFixed(1) + "px");
+    document.body.classList.add("cm-cut-on");
+  }
+
+  /* ================================================================ 포인터: 드래그 = 휘젓기 */
+  function canvasPos(e) {
     var rect = el["cm-canvas"].getBoundingClientRect();
-    var x = (e.clientX - rect.left) / rect.width * N;
-    var y = (e.clientY - rect.top) / rect.height * N;
-    return [clampInt(x, 0, N - 1), clampInt(y, 0, N - 1)];
-  }
-
-  function schedulePresent() {
-    if (rafPending) { return; }
-    rafPending = true;
-    window.requestAnimationFrame(function () { rafPending = false; present(); });
+    return {
+      x: (e.clientX - rect.left) / rect.width * view.w,
+      y: (e.clientY - rect.top) / rect.height * view.h
+    };
   }
 
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") { return; }
-    if (active) { return; }
     e.preventDefault();
-    var p = canvasPoint(e);
-    active = { id: e.pointerId, lastX: p[0], lastY: p[1], startX: p[0], startY: p[1], moved: false, pushed: false };
+    var p = canvasPos(e);
+    stir = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false, lastRipple: 0, lastBubble: 0 };
+    rod.x = p.x; rod.y = p.y;
     try { el["cm-canvas"].setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    el["cm-beaker-wrap"].classList.add("is-stir");
   }
 
   function onMove(e) {
-    if (!active || e.pointerId !== active.id) { return; }
+    if (!stir || e.pointerId !== stir.id) { return; }
     e.preventDefault();
-    var p = canvasPoint(e);
-    var dx = p[0] - active.lastX, dy = p[1] - active.lastY;
-    if (!active.moved) {
-      var totalX = p[0] - active.startX, totalY = p[1] - active.startY;
-      if (Math.sqrt(totalX * totalX + totalY * totalY) < 2.2) { return; }
-      active.moved = true;
+    var p = canvasPos(e);
+    var dx = p.x - stir.x, dy = p.y - stir.y;
+    if (Math.sqrt(dx * dx + dy * dy) < 0.8) { return; }
+    if (!stir.moved) {
+      var tx = p.x - stir.sx, ty = p.y - stir.sy;
+      if (Math.sqrt(tx * tx + ty * ty) < 3) { return; }
+      stir.moved = true;
+      setMsg(t("msg.stir"));
+      AudioFX.stir();
     }
-    if (!active.pushed) { pushUndo(); active.pushed = true; }
-    var dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > 0.01) {
-      var ux = dx / dist, uy = dy / dist;
-      var step = Math.max(1.0, BRUSH_R * 0.22);
-      var n = Math.max(1, Math.ceil(dist / step));
-      var bx0 = N, by0 = N, bx1 = 0, by1 = 0;
-      for (var i = 1; i <= n; i += 1) {
-        var t = i / n;
-        var cx = active.lastX + dx * t, cy = active.lastY + dy * t;
-        var r = stampSmear(cx, cy, ux, uy, 1);
-        if (r[0] < bx0) { bx0 = r[0]; }
-        if (r[1] < by0) { by0 = r[1]; }
-        if (r[2] > bx1) { bx1 = r[2]; }
-        if (r[3] > by1) { by1 = r[3]; }
-      }
-      if (bx1 > bx0 && by1 > by0) {
-        renderRegion(bx0, by0, bx1, by1);
-        schedulePresent();
-      }
+    stir.x = p.x; stir.y = p.y;
+    rod.x = p.x; rod.y = p.y;
+    anim.stirBoost = Math.min(1.6, anim.stirBoost + 0.35);
+    var g = geom();
+    if (!g.w) { return; }
+    if (nowSec - stir.lastRipple > 0.07) {
+      stir.lastRipple = nowSec;
+      ripples.push({ x: p.x, age: 0, dur: 0.85, amp: g.h * 0.009, phase: Math.random() * 3 });
+      if (ripples.length > 26) { ripples.shift(); }
     }
-    active.lastX = p[0]; active.lastY = p[1];
+    if (nowSec - stir.lastBubble > 0.05) {
+      stir.lastBubble = nowSec;
+      bubbles.push({
+        x: p.x + (Math.random() * 2 - 1) * g.topHalf * 0.18,
+        y: clamp(p.y + 4 + Math.random() * 20, g.rimY, g.botY - 8),
+        r: Math.max(1.2, g.w * (0.004 + Math.random() * 0.005)),
+        rise: 20 + Math.random() * 24,
+        age: 0, dur: 0.45 + Math.random() * 0.35
+      });
+      if (bubbles.length > 46) { bubbles.shift(); }
+    }
   }
 
   function onUp(e) {
-    if (!active || e.pointerId !== active.id) { return; }
-    var wasMoved = active.moved;
-    var px = active.startX, py = active.startY;
-    active = null;
+    if (!stir || e.pointerId !== stir.id) { return; }
+    var wasMoved = stir.moved;
+    var tapX = stir.sx, tapY = stir.sy;
+    stir = null;
+    el["cm-beaker-wrap"].classList.remove("is-stir");
     try { el["cm-canvas"].releasePointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     if (!wasMoved) {
-      /* 톡 = 지금 고른 물감 한 방울 */
-      e.preventDefault();
-      pushUndo();
-      var dirty = stampDollop(px, py, state.selectedPig, 1);
-      renderRegion(dirty[0], dirty[1], dirty[2], dirty[3]);
-      present();
-      var pig = C.PIGMENTS[state.selectedPig];
-      setMsg(t("msg.tap", { name: lang === "ko" ? pig.ko : pig.en }));
-      AudioFX.squeeze();
+      var g = geom();
+      if (!g.w) { return; }
+      var yS = surfaceBaseY(g, levelNow(g));
+      var hw = halfAtY(g, yS);
+      if (Math.abs(tapX - g.cx) <= hw + 4 && tapY < g.botY && tapY > g.rimY - g.rimRY) {
+        ripples.push({ x: tapX, age: 0, dur: 0.9, amp: g.h * 0.010, phase: 0 });
+        ripples.push({ x: tapX, age: -0.08, dur: 1.0, amp: g.h * 0.006, phase: 0.8 });
+      }
+    }
+  }
+
+  function onCancel(e) {
+    if (stir && e.pointerId === stir.id) {
+      stir = null;
+      el["cm-beaker-wrap"].classList.remove("is-stir");
+    }
+  }
+
+  /* ================================================================ 되돌리기 · 따르기 · 비우기 */
+  function updateUndoBtn() {
+    if (el["cm-undo"]) { el["cm-undo"].disabled = history.length === 0; }
+  }
+  function pushUndo() {
+    history.push(conc.slice());
+    if (history.length > MAX_UNDO) { history.shift(); }
+    updateUndoBtn();
+  }
+  /* conc에서 화면 상태를 즉시 맞춘다 (되돌리기·비우기) */
+  function snapshotVisual() {
+    var total = totalConc();
+    if (total <= 1e-9) {
+      anim.display = [255, 255, 255];
+      anim.tint = 0;
+    } else {
+      anim.display = mixRGBNow();
+      anim.tint = Math.min(1, total / 0.5);
+    }
+    anim.mix = null;
+    anim.toss = null;
+    droplets.length = 0;
+    particles.length = 0;
+  }
+
+  function doUndo() {
+    if (!history.length) { setMsg(t("msg.undoEmpty")); return; }
+    conc = history.pop();
+    snapshotVisual();
+    updateLevelTarget();
+    updateUndoBtn();
+    setMsg(t("msg.undone"));
+    AudioFX.undo();
+  }
+
+  /* ½ 절반 따르기: 방울 비율은 유지한 채 총량만 0.5배 → 색은 그대로, 다음 한 방울이 두 배로 세게 */
+  function doTossHalf() {
+    if (totalConc() <= 1e-9) { setMsg(t("msg.halfEmpty")); return; }
+    pushUndo();
+    for (var k = 0; k < P; k += 1) { conc[k] *= 0.5; }
+    updateLevelTarget();
+    anim.toss = { t: 0, dur: 0.95 };
+    anim.mix = {
+      fromRGB: anim.display.slice(), toRGB: mixRGBNow(),
+      fromTint: anim.tint, toTint: Math.min(1, totalConc() / 0.5),
+      t: 0, dur: 0.4
+    };
+    setMsg(t("msg.half"));
+    AudioFX.toss();
+  }
+
+  function doClear() {
+    pushUndo();
+    history = history.slice(-1);   /* 비우기도 한 번은 되돌릴 수 있게 */
+    conc = new Array(P);
+    for (var k = 0; k < P; k += 1) { conc[k] = 0; }
+    snapshotVisual();
+    updateLevelTarget();
+    updateUndoBtn();
+    setMsg(t("msg.cleared"));
+    AudioFX.clear();
+  }
+
+  function resetBeaker() {
+    conc = new Array(P);
+    for (var k = 0; k < P; k += 1) { conc[k] = 0; }
+    history = [];
+    snapshotVisual();
+    updateLevelTarget();
+    anim.level = anim.levelTo;
+    updateUndoBtn();
+  }
+
+  /* ---------- 스포이드에서 물감 한 방울 ---------- */
+  function dropFromDropper(i, btn) {
+    selectDropper(i);
+    var g = geom();
+    if (!g.w) { return; }
+    pushUndo();
+    conc[i] += 1;
+    updateLevelTarget();
+    var x = g.cx + (Math.random() * 2 - 1) * g.topHalf * 0.40;
+    var y0 = g.rimY - g.h * 0.10;
+    droplets.push({ pig: i, x: x, y: y0, y0: y0, vy: 0, t: 0 });
+    setMsg(t("msg.drop", { name: pigName(i) }));
+    AudioFX.drop();
+    if (btn) {
+      btn.classList.remove("is-squeeze");
+      void btn.offsetWidth;
+      btn.classList.add("is-squeeze");
     }
   }
 
@@ -727,14 +1353,6 @@
     el["cm-tip"].textContent = list[state.tipIndex % list.length];
   }
 
-  function clearField() {
-    field.fill(0);
-    undoStack = [];
-    if (el["cm-undo"]) { el["cm-undo"].disabled = true; }
-    autoSpot = 0;
-    renderAll();
-  }
-
   function pickTarget() {
     var n = C.TARGETS.length;
     var idx = state.targetIndex;
@@ -749,77 +1367,67 @@
     pickTarget();
     state.round += 1;
     state.tipIndex = (state.tipIndex + 1 + Math.floor(Math.random() * 3)) % 100;
-    clearField();
+    resetBeaker();
     updateTargetUI();
     paintTip();
     setMsg(announce ? t("msg.newTarget") : t("msg.idle"));
   }
 
   function retrySameTarget() {
-    clearField();
+    resetBeaker();
     state.tipIndex += 1;
     paintTip();
     setMsg(t("msg.retry"));
   }
 
-  /* ---------- 물감 튜브 버튼 ---------- */
-  function buildTubes() {
-    var box = el["cm-tubes"];
+  /* ---------- 9색 스포이드 버튼 ---------- */
+  function pipetteSVG(hex) {
+    return '<svg class="cm-pipette" viewBox="0 0 28 44" aria-hidden="true" focusable="false">' +
+      '<rect x="8" y="1" width="12" height="13" rx="5" fill="' + hex + '" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>' +
+      '<rect x="9.6" y="3" width="3.2" height="5" rx="1.6" fill="rgba(255,255,255,.45)"/>' +
+      '<path d="M10.5 14 h7 v17.5 l-3.5 9.5 l-3.5 -9.5 z" fill="rgba(210,240,255,.16)" stroke="rgba(205,243,255,.75)" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M11.9 17.5 h4.2 v13 l-2.1 5.8 l-2.1 -5.8 z" fill="' + hex + '"/>' +
+      '<circle cx="14" cy="42.2" r="1.7" fill="' + hex + '"/>' +
+      '</svg>';
+  }
+
+  function buildDroppers() {
+    var box = el["cm-droppers"];
     if (!box) { return; }
     box.innerHTML = "";
     C.PIGMENTS.forEach(function (pig, i) {
-      var c = new Array(P);
-      for (var z = 0; z < P; z += 1) { c[z] = 0; }
-      c[i] = pig.dose;
-      var hex = pig.hex || C.mixHex(c);
+      var hex = pig.hex;
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "cm-tube" + (i === state.selectedPig ? " is-on" : "");
+      b.className = "cm-dropper" + (i === state.selectedPig ? " is-on" : "");
       b.setAttribute("data-pig", String(i));
       b.setAttribute("data-hex", pig.hex);
       b.setAttribute("aria-pressed", i === state.selectedPig ? "true" : "false");
-      b.innerHTML = '<span class="cm-tube-dot" aria-hidden="true"></span><span class="cm-tube-name"></span>';
-      b.querySelector(".cm-tube-dot").style.backgroundColor = hex;
-      b.querySelector(".cm-tube-name").textContent = lang === "ko" ? pig.ko : pig.en;
-      b.addEventListener("click", function () { squeezeFromTube(i, b); });
+      b.setAttribute("aria-label", (lang === "ko" ? pig.ko : pig.en) + (lang === "ko" ? " 스포이드" : " dropper"));
+      b.innerHTML = pipetteSVG(hex) + '<span class="cm-dropper-name"></span>';
+      b.querySelector(".cm-dropper-name").textContent = lang === "ko" ? pig.ko : pig.en;
+      b.addEventListener("click", function () { dropFromDropper(i, b); });
       box.appendChild(b);
     });
   }
 
-  function relabelTubes() {
-    $$(".cm-tube", el["cm-tubes"]).forEach(function (b) {
+  function relabelDroppers() {
+    $$(".cm-dropper", el["cm-droppers"]).forEach(function (b) {
       var i = parseInt(b.getAttribute("data-pig"), 10);
       var pig = C.PIGMENTS[i];
-      if (pig) { b.querySelector(".cm-tube-name").textContent = lang === "ko" ? pig.ko : pig.en; }
+      if (!pig) { return; }
+      b.querySelector(".cm-dropper-name").textContent = lang === "ko" ? pig.ko : pig.en;
+      b.setAttribute("aria-label", (lang === "ko" ? pig.ko : pig.en) + (lang === "ko" ? " 스포이드" : " dropper"));
     });
   }
 
-  function selectTube(i) {
+  function selectDropper(i) {
     state.selectedPig = i;
-    $$(".cm-tube", el["cm-tubes"]).forEach(function (b) {
+    $$(".cm-dropper", el["cm-droppers"]).forEach(function (b) {
       var on = parseInt(b.getAttribute("data-pig"), 10) === i;
       b.classList.toggle("is-on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-  }
-
-  function squeezeFromTube(i, btn) {
-    selectTube(i);
-    var spot = AUTO_SPOTS[autoSpot % AUTO_SPOTS.length];
-    autoSpot += 1;
-    var px = spot[0] * N, py = spot[1] * N;
-    pushUndo();
-    var dirty = stampDollop(px, py, i, 1);
-    renderRegion(dirty[0], dirty[1], dirty[2], dirty[3]);
-    present();
-    var pig = C.PIGMENTS[i];
-    setMsg(t("msg.squeezed", { name: lang === "ko" ? pig.ko : pig.en }));
-    AudioFX.squeeze();
-    if (btn) {
-      btn.classList.remove("is-squeeze");
-      void btn.offsetWidth;
-      btn.classList.add("is-squeeze");
-    }
   }
 
   /* ================================================================ 채점 결과 */
@@ -853,9 +1461,9 @@
     var sc = sampleColor();
     if (!sc.touch) {
       setMsg(t("msg.empty"));
-      el["cm-wrap"].classList.remove("cm-shake");
-      void el["cm-wrap"].offsetWidth;
-      el["cm-wrap"].classList.add("cm-shake");
+      el["cm-beaker-wrap"].classList.remove("cm-shake");
+      void el["cm-beaker-wrap"].offsetWidth;
+      el["cm-beaker-wrap"].classList.add("cm-shake");
       return;
     }
     var de = C.deltaE(sc.rgb, target.rgb);
@@ -1390,7 +1998,7 @@
   }
 
   function refreshDynamic() {
-    relabelTubes();
+    relabelDroppers();
     paintTip();
     paintBest();
     paintResult();
@@ -1401,9 +2009,9 @@
     /* 점수 결과가 없을 때 기본 안내 문구도 새 언어로 */
     if (el["cm-result"] && el["cm-result"].hidden && el["cm-msg"]) {
       var cur = el["cm-msg"].textContent;
-      var known = Object.keys(D.ko).map(function (k) { return D.ko[k]; }).concat(Object.keys(D.en).map(function (k) { return D.en[k]; }));
-      if (known.indexOf(cur) !== -1 && cur === D.ko["msg.idle"]) { setMsg(t("msg.idle")); }
-      else if (cur === D.en["msg.idle"]) { setMsg(t("msg.idle")); }
+      if (cur === D.ko["msg.idle"] || cur === D.en["msg.idle"]) { setMsg(t("msg.idle")); }
+      else if (cur === D.ko["msg.empty"] || cur === D.en["msg.empty"]) { setMsg(t("msg.empty")); }
+      else if (cur === D.ko["msg.scored"] || cur === D.en["msg.scored"]) { setMsg(t("msg.scored")); }
     }
     if (el["cm-share"] && el["cm-share-hint"]) {
       var hint = el["cm-share-hint"].textContent;
@@ -1476,25 +2084,30 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { start(); } });
   }
 
+  /* ================================================================ 메인 루프 */
+  function frame(ts) {
+    window.requestAnimationFrame(frame);
+    if (!view.w) { fitCanvas(); }
+    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    nowSec = ts / 1000;
+    if (view.w && view.h) {
+      update(dt, nowSec);
+      render(nowSec);
+    }
+  }
+
   /* ================================================================ 시작 */
   function bind() {
     el["cm-canvas"].addEventListener("pointerdown", onDown);
     el["cm-canvas"].addEventListener("pointermove", onMove);
     el["cm-canvas"].addEventListener("pointerup", onUp);
-    el["cm-canvas"].addEventListener("pointercancel", function (e) {
-      if (active && e.pointerId === active.id) { active = null; }
-    });
+    el["cm-canvas"].addEventListener("pointercancel", onCancel);
     el["cm-canvas"].addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
     el["cm-undo"].addEventListener("click", function () { AudioFX.tap(); doUndo(); });
     el["cm-half"].addEventListener("click", function () { doTossHalf(); });
-    el["cm-clear"].addEventListener("click", function () {
-      pushUndo();
-      field.fill(0);
-      undoStack = undoStack.slice(-1); /* 비우기도 되돌릴 수 있게 한 칸만 남김 */
-      el["cm-undo"].disabled = false;
-      renderAll(); setMsg(t("msg.cleared")); AudioFX.clear();
-    });
+    el["cm-clear"].addEventListener("click", function () { doClear(); });
     el["cm-new"].addEventListener("click", function () {
       AudioFX.tap(); closeResult(); resetForTarget(true);
     });
@@ -1536,6 +2149,15 @@
         else if (el["cm-result"] && !el["cm-result"].hidden) { closeResult(); }
       }
     });
+
+    window.addEventListener("resize", function () { fitCanvas(); updateCutout(); });
+    window.addEventListener("scroll", updateCutout, { passive: true });
+    if (typeof ResizeObserver === "function") {
+      try {
+        var ro = new ResizeObserver(function () { fitCanvas(); updateCutout(); });
+        ro.observe(el["cm-beaker-wrap"]);
+      } catch (e) { /* 무시 */ }
+    }
   }
 
   function init() {
@@ -1543,18 +2165,20 @@
     toastBox = el["toasts"];
     if (!el["cm-canvas"]) { return; }
     vctx = el["cm-canvas"].getContext("2d");
+    blobSprites = C.PIGMENTS.map(function (p) { return makeBlobSprite(p.hex); });
 
     state.best = loadBest();
     state.tipIndex = Math.floor(Math.random() * 6);
 
     applyStatic();
-    buildTubes();
+    buildDroppers();
     bind();
+    fitCanvas();
+    updateCutout();
 
-    /* 첫 목표 색: 이전에 쓴 적 없는 색이 나오도록 */
     pickTarget();
     state.round = 1;
-    clearField();
+    resetBeaker();
     updateTargetUI();
     paintBest();
     paintTip();
@@ -1563,6 +2187,8 @@
     paintSound();
     Share.warm();
     snow();
+
+    window.requestAnimationFrame(frame);
   }
 
   if (document.readyState === "loading") {

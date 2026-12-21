@@ -53,11 +53,11 @@
     [".hud-nav a.cm-link", "🎨 Color Match"],
     ["#hm-colormatch-title", "🎨 Color Match"],
     [".hm-cm-target small", "Target"],
-    [".hm-cm-tube small", "Paint"],
+    [".hm-cm-tube small", "Droppers"],
     [".hm-cm-mine small", "Mine"],
-    [".hm-cm-copy", "Squeeze nine paints — yellow, gold, red, magenta, violet, cobalt, teal, white and black — onto the canvas, smear them with your finger and hit the target colour. Yellow plus teal turns vivid green, yellow plus cobalt makes moss green, and ½ Toss half lets you fine-tune. The whole canvas is scored, and your mix is revealed only when you check it."],
+    [".hm-cm-copy", "Drop paint one drop at a time from nine droppers — yellow, gold, red, magenta, violet, cobalt, teal, white and black — into clear water in a glass beaker and hit the target colour. Each drop ripples the surface and swirls into the water, mixing itself evenly in 1.5–2.5 seconds (drag on the beaker to stir faster!). Yellow plus teal turns vivid green, yellow plus cobalt makes moss green, and ½ Pour half lets you fine-tune. Your mix is revealed only when you check it."],
     [".hm-cm-go", "🎨 Play Color Match →"],
-    [".cab-colormatch .cab-deck .deck-note", "Its own screen: /colormatch — target banner on top, canvas on the left and a 9-colour palette on the right, the whole canvas is scored, your mix is revealed only when you check it, ½ Toss half, OKLab ΔE match %, result card PNG and link sharing, KO/EN."],
+    [".cab-colormatch .cab-deck .deck-note", "Its own screen: /colormatch — target banner on top, a glass beaker of clear water on the left and 9 colour droppers on the right, falling drops with ripples, ink plumes and auto-mix, drag to stir, your mix is revealed only when you check it, ½ Pour half, OKLab ΔE match %, result card PNG and link sharing, KO/EN."],
 
     /* 히어로 */
     [".hero .eyebrow", "Free arcade · a shot of dopamine"],
@@ -200,9 +200,9 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
-    "🎨 컬러매칭 — 물감을 섞어 목표 색에 맞춰라": [
-      "🎨 Color Match — mix paints to hit the target",
-      "A new game, <b>Color Match</b>, is open. Squeeze nine paints (yellow, gold, red, magenta, violet, cobalt, teal, white, black) onto the canvas and <b>drag to mix them like a knife</b> — yellow plus teal turns vivid green and yellow plus cobalt makes moss green through <b>Kubelka-Munk subtractive mixing</b>. <b>½ Toss half</b> keeps the ratio and halves the total for fine-tuning, and the <b>whole canvas</b> of paint is compared with the target in <b>OKLab colour difference (ΔE)</b> for a match % and a joke tier. Your mix is revealed <b>only when you check it</b>, and on mobile the target (top), canvas (left), 9-colour palette (right) and check button all fit one screen. The result shares as a <b>1080×1350 card PNG or link</b>. It lives at <b>/colormatch</b>, in KO and EN."
+    "🎨 컬러매칭 — 유리 비커·스포이드 자동 혼합으로 새단장": [
+      "🎨 Color Match — now a glass beaker with dropper auto-mix",
+      "<b>Color Match</b> is now a <b>glass beaker with 9 colour droppers</b>. Drop paint one drop at a time from nine droppers (yellow, gold, red, magenta, violet, cobalt, teal, white and black) into clear water and watch the drop ripple the surface, bloom into ink and <b>mix itself evenly in 1.5–2.5 seconds</b> (drag on the beaker to stir with a glass rod and mix faster). Yellow plus teal turns vivid green and yellow plus cobalt makes moss green through <b>Kubelka-Munk subtractive mixing</b>. <b>½ Pour half</b> keeps the ratio and halves the total drops (×0.5) so the next drop counts double. The exact colour is computed from the drop amounts and compared with the target in <b>OKLab colour difference (ΔE)</b> for a match % and a joke tier. Your mix is revealed <b>only when you check it</b>; on mobile the target (top), glass beaker (left), 9 droppers (right) and check button all fit one screen. The result shares as a <b>1080×1350 card PNG or link</b>. It lives at <b>/colormatch</b>, in KO and EN."
     ],
     "🧹 AI 방명록 스팸 정리": [
       "🧹 AI guestbook spam cleaned up",

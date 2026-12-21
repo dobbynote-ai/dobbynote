@@ -1,8 +1,28 @@
 /* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 다크 네온 CRT
+   유리 비커 + 9색 스포이드 자동 혼합 개편 (2026-12-22d)
    공통 토큰·버튼·헤더·공유 모달은 /style.css 것을 그대로 씁니다.
-   배치: 위 = 목표 색 배너 · 가운데 = 왼쪽 캔버스 + 오른쪽 9색 팔레트 · 아래 = 채점하기 + 조작 4버튼 */
+   배치: 위 = 목표 색 배너 · 가운데 = 왼쪽 유리 비커 + 오른쪽 9색 스포이드 · 아래 = 채점하기 + 조작 4버튼 */
 
 .cm-body{overflow-x:hidden}
+
+/* ---------- 비커 위에는 스캔라인·눈이 절대 덮이지 않게 뚫는다 ----------
+   .crt(고정 스캔라인 z 9998)와 #snow(고정 눈 캔버스)를 비커 영역만 사각형으로 잘라낸다.
+   colormatch.js가 --cm-cut-x/y/w/h 를 비커 캔버스 위치에 맞춰 갱신한다. */
+.cm-body.cm-cut-on .crt,
+.cm-body.cm-cut-on .snow{
+  -webkit-mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
+  -webkit-mask-repeat:no-repeat;
+  -webkit-mask-size:100% 100%, var(--cm-cut-w, 0px) var(--cm-cut-h, 0px);
+  -webkit-mask-position:0 0, var(--cm-cut-x, -9999px) var(--cm-cut-y, -9999px);
+  -webkit-mask-composite:xor;
+  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
+  mask-repeat:no-repeat;
+  mask-size:100% 100%, var(--cm-cut-w, 0px) var(--cm-cut-h, 0px);
+  mask-position:0 0, var(--cm-cut-x, -9999px) var(--cm-cut-y, -9999px);
+  mask-composite:exclude;
+}
+/* 오락기 화면 안쪽 스캔라인(.cab-screen::after)은 컬러매칭에서 끈다 (비커·색이 지저분해 보이지 않게) */
+.cab-colormatch .cab-screen::after{display:none}
 
 /* 헤더의 컬러매칭 탭 활성 */
 .hud-nav a.is-active{
@@ -109,40 +129,33 @@
 }
 .cm-msg b{color:var(--yellow)}
 
-/* ---------- 무대: 왼쪽 캔버스 + 오른쪽 9색 팔레트 ---------- */
+/* ---------- 무대: 왼쪽 유리 비커 + 오른쪽 9색 스포이드 ---------- */
 .cm-stage{
   display:grid;
   grid-template-columns:minmax(0,1fr) 236px;
   gap:14px;
-  align-items:start;
+  align-items:center;
   max-width:860px;
   margin:0 auto;
 }
-.cm-canvas-col{min-width:0}
+.cm-beaker-col{min-width:0;display:flex;justify-content:center}
 
-.cm-canvas-wrap{
+/* 비커: 거대한 흰 네모 캔버스 대신 어두운 아케이드 배경 위 투명 유리 비커.
+   배경은 완전히 투명(transparent) — 비커·물·물방울만 캔버스에 그린다. */
+.cm-beaker-wrap{
   position:relative;
   width:100%;
-  max-width:560px;
-  margin:0 auto;
-  aspect-ratio:1 / 1;
-  border-radius:12px;
-  overflow:hidden;
-  border:2px solid rgba(0,240,255,.45);
-  background:#fff;
-  box-shadow:0 0 36px -18px var(--cyan), inset 0 0 0 1px rgba(0,0,0,.15);
+  max-width:420px;
+  aspect-ratio:5 / 6;
   touch-action:none;
-  cursor:crosshair;
+  cursor:grab;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-user-drag:none;
+  border-radius:18px;
+  isolation:isolate;
 }
-/* 캔버스 전체가 채점 영역 — 테두리 안쪽에 얇은 프레임만 */
-.cm-canvas-wrap::after{
-  content:"";
-  position:absolute;
-  inset:5px;
-  border:1px solid rgba(4,6,12,.16);
-  border-radius:8px;
-  pointer-events:none;
-}
+.cm-beaker-wrap.is-stir{cursor:grabbing}
 #cm-canvas{
   display:block;
   width:100%;
@@ -151,9 +164,9 @@
   -webkit-user-select:none;user-select:none;
   -webkit-touch-callout:none;
   -webkit-user-drag:none;
-  background:#fff;
+  background:transparent;
 }
-.cm-canvas-wrap.cm-shake{animation:cmShake .32s ease}
+.cm-beaker-wrap.cm-shake{animation:cmShake .32s ease}
 @keyframes cmShake{
   0%,100%{transform:translateX(0)}
   20%{transform:translateX(-6px)}
@@ -161,25 +174,26 @@
   70%{transform:translateX(-3px)}
 }
 
-/* 9색 물감 팔레트 (오른쪽) */
-.cm-side{min-width:0}
-.cm-tubes{
+/* 9색 스포이드 팔레트 (오른쪽) */
+.cm-side{min-width:0;display:flex;align-items:center;justify-content:center}
+.cm-droppers{
+  width:100%;
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:8px;
 }
-.cm-tube{
+.cm-dropper{
   position:relative;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:4px;
-  min-height:64px;
-  padding:7px 4px 6px;
-  border-radius:11px;
+  gap:3px;
+  min-height:80px;
+  padding:8px 4px 6px;
+  border-radius:12px;
   border:1px solid rgba(255,255,255,.16);
-  background:linear-gradient(180deg, #1a1f34, #101321);
+  background:linear-gradient(180deg, #17223a, #0d1220);
   color:var(--ink);
   font:inherit;
   font-size:.74rem;
@@ -189,30 +203,29 @@
   touch-action:manipulation;
   transition:transform .08s ease, box-shadow .08s ease, border-color .15s ease, filter .15s ease;
 }
-.cm-tube:hover{filter:brightness(1.14)}
-.cm-tube:active,.cm-tube.is-pressed{transform:translateY(3px);box-shadow:0 1px 0 #05060c}
-.cm-tube:focus-visible{outline:3px solid rgba(0,240,255,.6);outline-offset:2px}
-.cm-tube.is-on{
+.cm-dropper:hover{filter:brightness(1.14)}
+.cm-dropper:active,.cm-dropper.is-pressed{transform:translateY(3px);box-shadow:0 1px 0 #05060c}
+.cm-dropper:focus-visible{outline:3px solid rgba(0,240,255,.6);outline-offset:2px}
+.cm-dropper.is-on{
   border-color:var(--cyan);
   box-shadow:0 4px 0 #05060c, 0 0 22px -8px var(--cyan), inset 0 0 18px -10px var(--cyan);
 }
-.cm-tube .cm-tube-dot{
-  width:28px;height:28px;
-  border-radius:50%;
-  border:2px solid rgba(255,255,255,.35);
-  box-shadow:inset 0 -3px 5px rgba(0,0,0,.28), 0 0 12px -4px rgba(0,0,0,.8);
+.cm-dropper .cm-pipette{
+  display:block;
+  width:24px;height:38px;
   flex:0 0 auto;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
 }
-.cm-tube .cm-tube-name{
+.cm-dropper .cm-dropper-name{
   font-size:.72rem;
   line-height:1.1;
   white-space:nowrap;
 }
-.cm-tube.is-squeeze .cm-tube-dot{animation:cmSqueeze .28s ease}
-@keyframes cmSqueeze{
-  0%{transform:scale(1)}
-  40%{transform:scale(.72) translateY(2px)}
-  100%{transform:scale(1)}
+.cm-dropper.is-squeeze .cm-pipette{animation:cmDropSqueeze .3s ease}
+@keyframes cmDropSqueeze{
+  0%{transform:translateY(0) scale(1)}
+  40%{transform:translateY(2px) scale(.82)}
+  100%{transform:translateY(0) scale(1)}
 }
 
 /* ---------- 아래쪽: 채점하기 + 조작 버튼 ---------- */
@@ -393,17 +406,17 @@
   .cm-hero{padding:16px 0 12px}
   .cm-hero h1{font-size:clamp(1.5rem,5.2vw,2.3rem);margin-bottom:8px}
   .cm-hero .lede{font-size:.86rem}
-  .cm-stage{grid-template-columns:minmax(0,1fr) clamp(92px,24vw,176px);gap:10px}
-  .cm-tubes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .cm-tube{min-height:54px;padding:6px 3px 5px;border-radius:10px;gap:3px}
-  .cm-tube .cm-tube-dot{width:26px;height:26px}
-  .cm-tube .cm-tube-name{font-size:.64rem}
+  .cm-stage{grid-template-columns:minmax(0,1fr) clamp(96px,24vw,176px);gap:10px}
+  .cm-droppers{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .cm-dropper{min-height:56px;padding:5px 3px 4px;border-radius:10px;gap:2px}
+  .cm-dropper .cm-pipette{width:19px;height:29px}
+  .cm-dropper .cm-dropper-name{font-size:.64rem}
   .cm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .cm-act{min-width:0;padding:8px 4px;font-size:.78rem;min-height:40px}
   .cm-how-list{grid-template-columns:1fr}
 }
 
-/* ---------- 모바일 (390px) — 목표색·캔버스·9색 팔레트·채점 버튼이 한 화면에 ---------- */
+/* ---------- 모바일 (390px) — 목표색·유리 비커·9색 스포이드·채점 버튼이 한 화면에 ---------- */
 @media(max-width:560px){
   .cm-wrap{padding:0 8px}
   /* 히어로는 스크린리더·검색용으로만 남기고 게임을 첫 화면에 올린다 */
@@ -423,13 +436,12 @@
   .cm-target-meta{font-size:.52rem;gap:1px}
   .cm-msg{font-size:.68rem;margin-bottom:6px;min-height:1.25em;line-height:1.3}
 
-  .cm-stage{gap:6px;grid-template-columns:minmax(0,1fr) 90px}
-  .cm-canvas-wrap{border-width:1px;border-radius:10px}
-  .cm-canvas-wrap::after{inset:3px;border-radius:7px}
-  .cm-tubes{gap:4px}
-  .cm-tube{min-height:42px;padding:4px 1px 3px;border-radius:8px;gap:1px;box-shadow:0 3px 0 #05060c}
-  .cm-tube .cm-tube-dot{width:20px;height:20px;border-width:1.5px}
-  .cm-tube .cm-tube-name{font-size:.5rem;letter-spacing:-.02em}
+  .cm-stage{gap:6px;grid-template-columns:minmax(0,1fr) 96px}
+  .cm-beaker-wrap{border-radius:12px}
+  .cm-droppers{gap:4px}
+  .cm-dropper{min-height:46px;padding:3px 1px 2px;border-radius:8px;gap:1px;box-shadow:0 3px 0 #05060c}
+  .cm-dropper .cm-pipette{width:16px;height:25px}
+  .cm-dropper .cm-dropper-name{font-size:.5rem;letter-spacing:-.02em}
 
   .cm-deck{gap:5px;padding:7px 2px 0}
   .cm-score-btn{min-height:44px;font-size:.92rem}
