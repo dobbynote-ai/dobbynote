@@ -43,6 +43,15 @@
 /i18n.js
   Cache-Control: public, max-age=300, must-revalidate
 
+/colormatch.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/colormatch-core.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/colormatch.css
+  Cache-Control: public, max-age=300, must-revalidate
+
 /*.jpg
   Cache-Control: public, max-age=604800
 

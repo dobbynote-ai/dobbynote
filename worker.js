@@ -587,7 +587,7 @@ async function dobbydokuSolve(request, env, url) {
    · 들어온 값은 전부 화이트리스트(정규식·범위)로 검사하고, 하나라도 어긋나면 평소 index.html을 그대로 줍니다.
    · HTML에는 숫자와 고정 문구만 들어가고, 삽입 전에 esc()로 한 번 더 감쌉니다.
    앱(app.js)의 TIERS·frenzyRank와 같은 구간을 씁니다 — 숫자를 바꿀 때 같이 고칩니다. */
-const SHARE_GAMES = { reflex: 60000, frenzy: 3000, stop: 60000, dobbydoku: 86400 };
+const SHARE_GAMES = { reflex: 60000, frenzy: 3000, stop: 60000, dobbydoku: 86400, color: 100 };
 
 const TIERS = [
   { max: 179, ico: "⚡", ko: "번개 반사신경", en: "Lightning Reflexes", koLine: "사람 손가락 맞죠?", enLine: "That is a human finger, right?" },
@@ -639,6 +639,24 @@ function frenzyRank(n) {
   return FRENZY_RANKS[FRENZY_RANKS.length - 1];
 }
 
+/* 🎨 컬러매칭 — 앱(colormatch-core.js)의 TIERS와 같은 구간입니다(일치율 %, 0~100) */
+const COLOR_TIERS = [
+  { min: 98, ico: "🖌️", ko: "신의 손", en: "God's Hand", koLine: "이건 색을 본 게 아니라 색이 돼버렸네요.", enLine: "You did not look at the colour. You became it." },
+  { min: 94, ico: "🎨", ko: "절대색감", en: "Absolute Color Sense", koLine: "물감 회사에서 스카우트할 수준입니다.", enLine: "A paint company might try to scout you." },
+  { min: 88, ico: "👁️", ko: "매서운 눈", en: "Sharp Eye", koLine: "거의 다 왔어요. 한 방울만 더.", enLine: "Almost there — one drop more." },
+  { min: 78, ico: "🌈", ko: "괜찮은 감각", en: "Decent Sense", koLine: "비슷한 패밀리. 세부 조정만 남았어요.", enLine: "Same colour family, just needs a nudge." },
+  { min: 65, ico: "🎨", ko: "비슷한 느낌", en: "Close Vibe", koLine: "옆 테이블에서 보면 같은 색이에요.", enLine: "From the next table it looks the same." },
+  { min: 45, ico: "🤔", ko: "다른 색인데요?", en: "Hmm, Not Quite", koLine: "열심히 섞긴 했는데 목표는 저쪽이에요.", enLine: "Good mixing, wrong direction." },
+  { min: 0, ico: "🫠", ko: "눈 감고 하셨나요?", en: "Eyes Closed?", koLine: "다음 판은 목표 색을 한 번 더 보고 섞어요.", enLine: "Check the target once more before mixing." }
+];
+
+function colorTierOf(pct) {
+  for (let i = 0; i < COLOR_TIERS.length; i += 1) {
+    if (pct >= COLOR_TIERS[i].min) { return COLOR_TIERS[i]; }
+  }
+  return COLOR_TIERS[COLOR_TIERS.length - 1];
+}
+
 function clockText(sec) {
   const s = Math.max(0, Math.round(sec));
   const mm = String(Math.floor(s / 60)).padStart(2, "0");
@@ -686,6 +704,15 @@ function parseShare(url) {
     if (s < 6 || s > 12) { return null; }
     info.size = s;
   }
+
+  if (g === "color") {
+    /* t=목표 색, y=내가 섞은 색 (6자리 hex, # 없이) */
+    const th = (url.searchParams.get("t") || "").toLowerCase();
+    const yh = (url.searchParams.get("y") || "").toLowerCase();
+    if (!/^[0-9a-f]{6}$/.test(th) || !/^[0-9a-f]{6}$/.test(yh)) { return null; }
+    info.targetHex = "#" + th;
+    info.myHex = "#" + yh;
+  }
   return info;
 }
 
@@ -729,6 +756,15 @@ function shareMeta(info) {
           : `Stopped ${miss}s ${late ? "late" : "early"} of a random 5–10 second target. ${t.enLine} Try it → dobbynote.com`)
     };
   }
+  if (info.game === "color") {
+    const tier = colorTierOf(info.value);
+    return {
+      title: `🎨 ${ko ? "컬러매칭" : "Color Match"} ${info.value}% [${tier.ico} ${ko ? tier.ko : tier.en}] — ${ko ? "도비 아케이드" : "Dobby Arcade"}`,
+      desc: ko
+        ? `목표 ${info.targetHex} vs 내 색 ${info.myHex} · 일치율 ${info.value}%. ${tier.koLine} 나도 섞어보기 → dobbynote.com/colormatch`
+        : `Target ${info.targetHex} vs my mix ${info.myHex} · ${info.value}% match. ${tier.enLine} Try it → dobbynote.com/colormatch`
+    };
+  }
   const n = info.size || 7;
   const clock = clockText(info.value);
   return {
@@ -756,6 +792,9 @@ function shareUrlOf(info, url) {
     if (typeof info.target === "number") { q += "&t=" + info.target; }
     q += "&d=" + (info.early ? "f" : "s");
   }
+  if (info.game === "color") {
+    q += "&t=" + info.targetHex.replace("#", "") + "&y=" + info.myHex.replace("#", "");
+  }
   q += "&lang=" + info.lang;
   return url.origin + q;
 }
@@ -782,8 +821,10 @@ async function sharePage(request, env, url) {
   /* 값이 어긋나면 조용히 평소 페이지로 (반사되는 문자열이 없습니다) */
   if (!info) { return env.ASSETS.fetch(request); }
 
-  /* 같은 존의 자산을 읽되, 엣지 캐시에 남은 옛 사본을 물지 않도록 재검증을 요청합니다 */
-  const assetReq = new Request(new URL("/index.html", url.origin).toString(), {
+  /* 같은 존의 자산을 읽되, 엣지 캐시에 남은 옛 사본을 물지 않도록 재검증을 요청합니다.
+     컬러매칭 공유는 /colormatch 페이지(colormatch.html)의 OG를 바꿔 돌려줍니다. */
+  const assetPath = info.game === "color" ? "/colormatch.html" : "/index.html";
+  const assetReq = new Request(new URL(assetPath, url.origin).toString(), {
     method: "GET",
     headers: { "cache-control": "no-cache" },
     cf: { cacheTtl: 0 }

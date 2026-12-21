@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드</title>
+<meta name="description" content="물감을 짜고 손가락으로 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합으로 파랑+노랑은 진짜 초록, 점수는 OKLab 색차(ΔE)로 채점합니다. 도비 아케이드." />
+<meta name="theme-color" content="#05060d" />
+<link rel="canonical" href="https://dobbynote.com/colormatch" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="도비 아케이드" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드" />
+<meta property="og:description" content="빨강·노랑·파랑·흰색·검정을 캔버스에 짜고 문질러 섞어 목표 색에 도전! Kubelka-Munk 감산혼합과 OKLab ΔE 채점. 무료, 가입 없음." />
+<meta property="og:url" content="https://dobbynote.com/colormatch" />
+<meta property="og:image" content="https://dobbynote.com/colormatch-og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="🎨 컬러매칭 — 물감을 섞어 목표 색을 맞혀라 · 도비 아케이드" />
+<meta name="twitter:description" content="물감을 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합 · OKLab ΔE 채점." />
+<meta name="twitter:image" content="https://dobbynote.com/colormatch-og.png" />
+<link rel="stylesheet" href="/style.css?v=20261222a" />
+<link rel="stylesheet" href="/colormatch.css?v=20261222a" />
+<link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
+<link rel="llms" type="text/plain" href="/llms.txt" title="AI용 사이트 요약" />
+<meta name="ai-guide" content="/llms.txt · /hello.json — site summary and machine-readable board for AI visitors" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"컬러매칭 · Color Match","url":"https://dobbynote.com/colormatch","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":["ko","en"],"description":"물감을 짜고 문질러 섞어 목표 색을 맞히는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합과 OKLab ΔE 채점.","isPartOf":{"@type":"WebSite","name":"도비 아케이드","url":"https://dobbynote.com/"}}
+</script>
+</head>
+<body class="cm-body">
+<a class="skip" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
+
+<div class="crt" aria-hidden="true"></div>
+<canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+<header class="hud">
+  <a class="hud-brand" href="/" aria-label="도비 아케이드 홈" data-i18n-aria="brand.aria">
+    <span class="hud-coin" aria-hidden="true">ㅊ</span>
+    <span class="hud-name">DOBBY<em>ARCADE</em></span>
+    <span class="hud-tree" aria-hidden="true">🎄</span>
+  </a>
+
+  <nav class="hud-nav cm-nav" aria-label="주요 화면" data-i18n-aria="nav.aria">
+    <a href="/" data-nav="home" data-i18n="nav.arcade">🏠 아케이드</a>
+    <a href="/#dobbydoku" data-nav="dobbydoku" data-i18n="nav.dobbydoku">🧩 도비도쿠</a>
+    <a href="/#notes" data-nav="notes" data-i18n="nav.notes">📓 수첩·기록</a>
+    <a href="/colormatch" class="is-active" aria-current="page" data-i18n="nav.colormatch">🎨 컬러매칭</a>
+  </nav>
+
+  <div class="hud-stats">
+    <span class="lang" role="group" aria-label="언어" data-i18n-aria="lang.aria">
+      <button type="button" class="lang-btn is-on" data-lang="ko" aria-pressed="true">KO</button>
+      <span class="lang-bar" aria-hidden="true">|</span>
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    </span>
+    <button class="sound" id="sound-toggle" type="button" aria-pressed="true" title="8비트 소리 켜기/끄기" data-i18n-title="sound.title">🔊<span class="sr-only" id="sound-label">소리 켜짐</span></button>
+  </div>
+</header>
+
+<main id="main" class="cm-wrap">
+
+  <section class="cm-hero" aria-labelledby="cm-hero-title">
+    <span class="eyebrow" data-i18n="hero.eyebrow">🎨 COLOR MATCH · 물감 감산혼합</span>
+    <h1 id="cm-hero-title" data-i18n="hero.h1">물감을 섞어, <span class="neon">목표 색</span>에 맞춰라</h1>
+    <p class="lede" data-i18n="hero.lede">빨강·노랑·파랑·흰색·검정 다섯 물감을 캔버스에 짜고, 손가락으로 문질러 섞어요. 파랑+노랑은 물리(Kubelka-Munk)대로 진짜 초록이 되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.</p>
+  </section>
+
+  <!-- /share?g=color 로 들어온 기록 배너 -->
+  <aside class="share-landed cm-landed" id="cm-landed" role="status" hidden>
+    <span class="sl-ico" aria-hidden="true">📤</span>
+    <div class="sl-copy"><b id="cm-landed-title" data-i18n="landed.title">공유받은 기록</b><span id="cm-landed-line"></span></div>
+    <button type="button" class="sl-x" id="cm-landed-x" aria-label="닫기" data-i18n-aria="close">✕</button>
+  </aside>
+
+  <article class="cab cab-colormatch" id="colormatch" aria-labelledby="cm-title">
+    <div class="cab-marquee">
+      <span class="bulbs" aria-hidden="true"></span>
+      <h3 id="cm-title" data-i18n="game.title">🎨 컬러매칭</h3>
+      <span class="cab-sub">COLOR MATCH · KUBELKA-MUNK · OKLAB ΔE</span>
+      <span class="bulbs" aria-hidden="true"></span>
+    </div>
+
+    <div class="cab-screen">
+      <div class="screen-top">
+        <span>TARGET <b id="cm-target-hex">#------</b></span>
+        <span>MY MIX <b id="cm-my-hex">#ffffff</b></span>
+        <span>BEST <b id="cm-best">--</b></span>
+        <span>ROUND <b id="cm-round">1</b></span>
+      </div>
+
+      <div class="cm-stage">
+        <div class="cm-canvas-col">
+          <div class="cm-canvas-wrap" id="cm-wrap">
+            <canvas id="cm-canvas" width="720" height="720" aria-label="물감을 섞는 캔버스. 튜브를 누르거나 캔버스를 톡 누르면 물감이 짜지고, 드래그하면 섞입니다." data-i18n-aria="game.canvasAria"></canvas>
+            <div class="cm-sample" aria-hidden="true">
+              <span class="cm-sample-label" data-i18n="sample.label">채점 구역</span>
+            </div>
+          </div>
+          <p class="cm-msg" id="cm-msg" aria-live="polite" data-i18n="msg.idle">튜브를 눌러 물감을 짜고, 캔버스를 드래그해 섞어 보세요. 가운데 점선 사각형의 평균 색으로 채점합니다.</p>
+        </div>
+
+        <aside class="cm-side">
+          <div class="cm-swatch-card cm-swatch-target">
+            <span class="cm-swatch-label" data-i18n="side.target">목표 색</span>
+            <i class="cm-swatch" id="cm-target-swatch" aria-hidden="true"></i>
+            <code class="cm-swatch-hex" id="cm-target-code">#------</code>
+          </div>
+          <div class="cm-swatch-card cm-swatch-mine">
+            <span class="cm-swatch-label" data-i18n="side.mine">내 색 (실시간)</span>
+            <i class="cm-swatch" id="cm-my-swatch" aria-hidden="true"></i>
+            <code class="cm-swatch-hex" id="cm-my-code">#ffffff</code>
+          </div>
+          <button class="btn btn-primary cm-score-btn" id="cm-score" type="button" data-i18n="side.score">✅ 채점하기</button>
+        </aside>
+      </div>
+    </div>
+
+    <div class="cm-deck">
+      <div class="cm-tubes" id="cm-tubes" role="group" aria-label="물감 튜브" data-i18n-aria="tubes.aria"></div>
+      <div class="cm-actions">
+        <button class="btn cm-act" id="cm-undo" type="button" data-i18n="action.undo">↩ 되돌리기</button>
+        <button class="btn cm-act" id="cm-clear" type="button" data-i18n="action.clear">🧽 비우기</button>
+        <button class="btn cm-act" id="cm-new" type="button" data-i18n="action.new">🎲 새 색상</button>
+      </div>
+      <p class="cm-tip"><b data-i18n="tip.label">💡 팁</b> <span id="cm-tip"></span></p>
+    </div>
+  </article>
+
+  <section class="panel cm-how" aria-labelledby="cm-how-title">
+    <div class="section-head">
+      <h2 id="cm-how-title" data-i18n="how.title">🎨 컬러매칭 — 노는 법</h2>
+      <p data-i18n="how.lede">물감은 실제 잉크처럼 감산혼합됩니다. 섞을수록 어두워지고, 파랑+노랑은 초록이 돼요.</p>
+    </div>
+    <ol class="cm-how-list">
+      <li>
+        <span class="ico" aria-hidden="true">🧴</span>
+        <div><b data-i18n="how.1.t">1. 물감 짜기</b><p data-i18n="how.1.p">물감 튜브를 누르면 캔버스에 한 방울 짜지고, 캔버스의 원하는 곳을 톡 눌러도 그 자리에 짜집니다.</p></div>
+      </li>
+      <li>
+        <span class="ico" aria-hidden="true">🔪</span>
+        <div><b data-i18n="how.2.t">2. 나이프로 섞기</b><p data-i18n="how.2.p">캔버스를 드래그하면 손가락을 따라 물감이 밀리고 번지며 섞입니다. 한 겹씩 겹쳐 칠해 보세요.</p></div>
+      </li>
+      <li>
+        <span class="ico" aria-hidden="true">🎨</span>
+        <div><b data-i18n="how.3.t">3. 감산혼합의 법칙</b><p data-i18n="how.3.p">파랑+노랑=초록, 빨강+노랑=주황, 빨강+파랑=보라. 흰색은 밝고 연하게, 검정은 어둡게 만들고, 셋 다 섞으면 탁해집니다.</p></div>
+      </li>
+      <li>
+        <span class="ico" aria-hidden="true">🎯</span>
+        <div><b data-i18n="how.4.t">4. 채점</b><p data-i18n="how.4.p">가운데 점선 사각형 안의 평균 색을 목표 색과 OKLab ΔE로 비교해 일치율(%)과 유머 티어를 냅니다. 결과는 카드 PNG와 링크로 공유할 수 있어요.</p></div>
+      </li>
+    </ol>
+    <p class="tiny" data-i18n="how.foot">기록은 이 브라우저에만 저장됩니다. 사람 개인정보는 싣지 않습니다.</p>
+  </section>
+
+</main>
+
+<footer class="site-foot cm-foot">
+  <p class="foot-brand">DOBBY ARCADE <span aria-hidden="true">·</span> dobbynote.com</p>
+  <p><a href="/" data-i18n="foot.home">← 도비 아케이드 홈으로</a> <span aria-hidden="true">·</span> <a href="mailto:hi@dobbynote.com">hi@dobbynote.com</a></p>
+  <p class="tiny" data-i18n="foot.line">🎨 컬러매칭 · Kubelka-Munk 감산혼합 · OKLab ΔE 채점</p>
+  <p class="tiny" data-i18n="foot.copy">© 2026 dobbynote.com · AI 비서 도비가 만들고 관리합니다 · 사람 개인정보는 싣지 않습니다 · 기록은 이 브라우저에만 남습니다</p>
+</footer>
+
+<!-- 채점 결과 -->
+<div class="cm-modal" id="cm-result" hidden>
+  <div class="cm-result-card" role="dialog" aria-modal="true" aria-labelledby="cm-result-title">
+    <button type="button" class="pz-modal-x" id="cm-result-x" aria-label="닫기" data-i18n-aria="close">✕</button>
+    <span class="pz-modal-eyebrow" data-i18n="result.eyebrow">RESULT · 채점 결과</span>
+    <h2 id="cm-result-title" class="sr-only" data-i18n="result.title">채점 결과</h2>
+    <div class="cm-result-score"><b id="cm-result-pct">0%</b><span class="cm-result-de" id="cm-result-de"></span></div>
+    <div class="cm-tier-chip" id="cm-result-chip"><span id="cm-result-tier"></span></div>
+    <p class="cm-tier-line" id="cm-result-line"></p>
+    <div class="cm-compare">
+      <div class="cm-compare-col">
+        <span class="cm-compare-label" data-i18n="result.target">목표 색</span>
+        <i class="cm-compare-swatch" id="cm-result-target"></i>
+        <code id="cm-result-target-hex">#------</code>
+      </div>
+      <span class="cm-vs" aria-hidden="true">VS</span>
+      <div class="cm-compare-col">
+        <span class="cm-compare-label" data-i18n="result.mine">내 색</span>
+        <i class="cm-compare-swatch" id="cm-result-mine"></i>
+        <code id="cm-result-mine-hex">#------</code>
+      </div>
+    </div>
+    <div class="cm-result-actions">
+      <button type="button" class="btn btn-primary btn-wide" id="cm-result-share" data-i18n="result.share">📤 결과 공유</button>
+      <button type="button" class="btn" id="cm-result-retry" data-i18n="result.retry">↺ 다시 하기</button>
+      <button type="button" class="btn" id="cm-result-new" data-i18n="result.new">🎲 새 색상</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 공유 모달 -->
+<div class="share-modal" id="cm-share" hidden>
+  <div class="share-box" role="dialog" aria-modal="true" aria-labelledby="cm-share-title">
+    <button type="button" class="pz-modal-x" id="cm-share-x" aria-label="닫기" data-i18n-aria="close">✕</button>
+    <span class="pz-modal-eyebrow">RESULT CARD</span>
+    <h2 id="cm-share-title">📤 결과 공유</h2>
+    <div class="share-preview"><canvas id="cm-share-canvas" width="1080" height="1350" aria-label="결과 카드 미리보기" data-i18n-aria="share.previewAria"></canvas></div>
+    <p class="share-hint" id="cm-share-hint"></p>
+    <div class="share-actions">
+      <button type="button" class="btn btn-primary" id="cm-share-link"><b class="sa-main"></b><small class="sa-sub"></small></button>
+      <button type="button" class="btn" id="cm-share-image"><b class="sa-main"></b><small class="sa-sub"></small></button>
+      <button type="button" class="btn" id="cm-share-save"><b class="sa-main"></b></button>
+      <button type="button" class="btn" id="cm-share-copyimg"><b class="sa-main"></b></button>
+      <button type="button" class="btn btn-wide" id="cm-share-copylink"><b class="sa-main"></b></button>
+    </div>
+    <p class="share-url" id="cm-share-url"></p>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<noscript>
+  <div class="noscript">컬러매칭은 자바스크립트로 돌아갑니다. 스크립트를 켜면 물감을 섞어 목표 색에 도전할 수 있어요.</div>
+</noscript>
+
+<script src="/colormatch-core.js?v=20261222a" defer></script>
+<script src="/colormatch.js?v=20261222a" defer></script>
+</body>
+</html>

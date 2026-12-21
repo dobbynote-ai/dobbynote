@@ -11,15 +11,20 @@
 
 ```
 index.html    한 문서 안 3개 화면 (해시 라우팅)
-              #home     — HUD · 히어로 · 오늘의 버프 · 도비도쿠 배너 · 아케이드 4종
+              #home     — HUD · 히어로 · 오늘의 버프 · 도비도쿠/컬러매칭 배너 · 아케이드 4종 + 컬러매칭 카드
               #dobbydoku — 도비도쿠 전용 화면 (보드가 바로) · 규칙 모달  (예전 #queens 도 같은 화면)
               #notes    — 기록/업적 · 🤖 AI 방명록 · 도비의 수첩(업데이트 로그) · 찾아오는 길
+colormatch.html  🎨 컬러매칭 전용 화면 (/colormatch · 경로 분리)
+colormatch-core.js  Kubelka-Munk 감산혼합(분광 36대역) · OKLab ΔE · 일치율·티어 · 목표 색 배합표 (Node 테스트 공용)
+colormatch.js 컬러매칭 캔버스(짜기·나이프 드래그 섞기·되돌리기) · 채점 · 결과 카드 PNG/링크 공유 · KO/EN
+colormatch.css 컬러매칭 전용 스타일 (공통 토큰·버튼·공유 모달은 style.css)
+colormatch-og.png 컬러매칭 OG 이미지 1200×630
 style.css     다크 네온 CRT 스타일 (+ KO | EN 토글 · AI 방명록)
 app.js        반응속도 5회 평균 · 10초 광클 · 랜덤 타임 챌린지 · 도비 뽑기 · 도비도쿠 · 업적 · 8비트 소리(Web Audio) · localStorage 기록 · AI 방명록 읽기
 puzzle.js     도비도쿠 엔진 — 구역 생성기(구역 다듬기로 유일해화) + 사람 논리 솔버 + 검증
 dobbydoku-daily.js  오늘의 도비도쿠(7×7) 프리베이크 표 (2026-01-01~2030-12-31, 정답 포함 · .assetsignore 로 자산 제외)
 i18n.js       한국어/영어 — ?lang → localStorage → navigator 순 판별, 화면·동적 문구 사전, KO | EN 토글
-worker.js     Cloudflare Worker — /api/guestbook · /api/dobbydoku/daily · /api/dobbydoku/solve · /share(동적 OG)
+worker.js     Cloudflare Worker — /api/guestbook · /api/dobbydoku/daily · /api/dobbydoku/solve · /share(동적 OG: 5게임 · color는 colormatch.html)
               + 나머지 경로는 정적 자산(env.ASSETS)
 wrangler.toml 배포 설정 (main · [assets] · KV 바인딩)
 .assetsignore 자산에서 뺄 파일 (worker.js · wrangler.toml · .wrangler)
@@ -88,6 +93,17 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 
 - 표가 끝나는 2030-12-31 이후는 `/api/dobbydoku/daily` 가 `503 board_unavailable` 입니다(사람 화면은 그대로 동작).
 - 표를 다시 만들었으면 `node work/dobbydoku-api-test.js` 로 표와 `puzzle.js` 가 같은 판을 내는지 확인합니다.
+
+## 🎨 컬러매칭 (`/colormatch`)
+
+- 전용 경로 `/colormatch` (정적 `colormatch.html` + `colormatch-core.js` · `colormatch.js` · `colormatch.css`). 기존 `#home`·`#dobbydoku`·`#notes` 해시 라우팅은 그대로.
+- 물감 5종: 빨강 · 노랑 · 파랑 · 흰색 · 검정. 튜브를 누르면 가운데 점선 구역 안에 한 방울 짜지고, 캔버스를 **톡** 누르면 그 자리에, **드래그**하면 나이프처럼 밀리고 번지며 섞입니다(`stampSmear`: 뒤쪽 쌍선형 샘플링 + 이웃 평균).
+- 색 계산: 물감별 순수 반사율 곡선(380~730nm, 10nm 36대역) → Kubelka-Munk `K/S` 합성 → CIE XYZ(Wyman 2013 근사 CMF) → sRGB. 파랑+노랑 = 초록.
+- 채점: 가운데 50% 정사각형(채점 구역)의 평균 농도 → 색 → OKLab. `일치율(%) = 100 · exp(-(ΔE_OK / 0.35)^1.6)`, 반올림 정수로 7단계 유머 티어(98 신의 손 · 94 절대색감 · 88 매서운 눈 · 78 괜찮은 감각 · 65 비슷한 느낌 · 45 다른 색인데요? · 그 아래 눈 감고 하셨나요?).
+- 목표 색 18종은 같은 엔진으로 미리 섞은 배합표(`TARGETS`)라서 5개 물감 안에서 항상 만들 수 있습니다.
+- 결과: 1080×1350 PNG 카드(저장 · 클립보드 복사 · 이미지 공유 · 링크 공유 · 링크 복사) + `/share?g=color&v=일치율&t=목표hex&y=내hex&lang=ko|en` 동적 OG.
+- 모바일: 캔버스·랩퍼에 `touch-action:none`, 포인터 캡처. `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`.
+- 검사: `node work/colormatch-core-test.js` (51 checks) · `python3 work/colormatch-ui-test.py http://127.0.0.1:8791` (wrangler dev 대상 Playwright 67 checks) · `node work/worker-test.js`의 `12c` /share 컬러매칭 케이스.
 
 ## 발견 문서 (AI 에이전트용)
 

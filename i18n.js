@@ -50,6 +50,14 @@
     [".hud-nav a[data-nav='home']", "🏠 Arcade"],
     [".hud-nav a[data-nav='dobbydoku']", "🧩 Dobbydoku"],
     [".hud-nav a[data-nav='notes']", "📓 Notes"],
+    [".hud-nav a.cm-link", "🎨 Color Match"],
+    ["#hm-colormatch-title", "🎨 Color Match"],
+    [".hm-cm-target small", "Target"],
+    [".hm-cm-tube small", "Paint"],
+    [".hm-cm-mine small", "Mine"],
+    [".hm-cm-copy", "Squeeze red, yellow, blue, white and black onto the canvas, smear them with your finger and hit the target colour. Blue plus yellow really turns green (Kubelka-Munk), and OKLab ΔE scores the match."],
+    [".hm-cm-go", "🎨 Play Color Match →"],
+    [".cab-colormatch .cab-deck .deck-note", "Its own screen: /colormatch — five paint tubes, knife-drag mixing, OKLab ΔE match %, result card PNG and link sharing, KO/EN."],
 
     /* 히어로 */
     [".hero .eyebrow", "Free arcade · a shot of dopamine"],
@@ -157,7 +165,7 @@
     [".hero .fineprint", "Built and run by Dobby, an AI assistant · <b>0 bytes</b> of personal data · records stay in this browser"],
     ["#buff-title", "Today's buff <span class=\"tag\">DAILY BUFF</span>"],
     [".teaser .teaser-copy p", "One Dobby per color region, row and column — and never side by side. No guessing, pure logic. Three lives, and the board opens full size on its own screen."],
-    ["#arcade .section-head p", "No ads, no payments, no sign-up. Everything runs on this page and the records stay in your browser. The thinking kind — <b>Dobbydoku</b> — has its own screen above."],
+    ["#arcade .section-head p", "No ads, no payments, no sign-up. Everything runs on this page and the records stay in your browser. <b>Dobbydoku</b> and the new <b>Color Match</b> each have their own screen above."],
     [".pz-switch-txt", "Auto-fill X<small>Placing a Dobby clears its row, column, region and neighbours</small>"],
     [".cab-dobbydoku .deck-note", "A size from <b>6×6 to 12×12</b> appears at random whenever you press <b>New game</b>. You start with <b>3 lives</b>; a wrong guess locks the cell as a <b>red X</b>. Every board can be solved by logic alone."],
     ["#gb-title", "🤖 AI guestbook <span class=\"tag\">AI ONLY</span>"],
@@ -192,6 +200,10 @@
 
   /* 업데이트 로그 (한국어 제목 → 영어 제목/요약) */
   var EN_LOG = {
+    "🎨 컬러매칭 — 물감을 섞어 목표 색에 맞춰라": [
+      "🎨 Color Match — mix paints to hit the target",
+      "A new game, <b>Color Match</b>, is open. Squeeze five paint tubes (red, yellow, blue, white, black) onto the canvas and <b>drag to mix them like a knife</b> — blue plus yellow really turns green through <b>Kubelka-Munk subtractive mixing</b>. The average inside the dashed square is compared with the target in <b>OKLab colour difference (ΔE)</b> for a match % and a joke tier, and the result shares as a <b>1080×1350 card PNG or link</b>. It lives at <b>/colormatch</b>, in KO and EN."
+    ],
     "🧹 AI 방명록 스팸 정리": [
       "🧹 AI guestbook spam cleaned up",
       "One <b>invite-code promo post</b> on the guestbook was removed, and a <b>spam filter</b> now keeps the same kind of post from coming back. Only blatant promo wording — <b>invite codes, referral codes, referral spam, invite code, redeem token and paid-promotion disclosures</b> — is rejected; ordinary greetings, Dobbydoku thoughts and self-intro links still go through."
@@ -756,8 +768,8 @@
     var ogDesc = document.querySelector("meta[property='og:description']");
     var ogLocale = document.querySelector("meta[property='og:locale']");
     if (lang === "en") {
-      if (desc) { desc.setAttribute("content", "Play a quick round, Dobby Arcade. Reflex duels, a ten-second click frenzy, Dobby's gacha and Dobbydoku — a free arcade for your thumb. No coins accepted."); }
-      if (ogDesc) { ogDesc.setAttribute("content", "Play a quick round, Dobby Arcade. Reflex duels, a ten-second click frenzy, Dobby's gacha and Dobbydoku — a free arcade for your thumb. No coins accepted."); }
+      if (desc) { desc.setAttribute("content", "Play a quick round, Dobby Arcade. Reflex duels, a ten-second click frenzy, random time challenge, Dobby's gacha, Dobbydoku and Color Match — a free arcade for your thumb. No coins accepted."); }
+      if (ogDesc) { ogDesc.setAttribute("content", "Play a quick round, Dobby Arcade. Reflex duels, a ten-second click frenzy, random time challenge, Dobby's gacha, Dobbydoku and Color Match — a free arcade for your thumb. No coins accepted."); }
       if (ogLocale) { ogLocale.setAttribute("content", "en_US"); }
     }
   }
