@@ -1,5 +1,6 @@
-/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 · 유리 비커 + 스포이드 자동 혼합 (2026-12-22d)
- *   맑은 물이 담긴 투명한 유리 비커에 오른쪽 9색 스포이드로 물감을 한 방울씩 떨어뜨립니다.
+/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 · 유리 비커 + 스포이드 자동 혼합 (2026-12-22e)
+ *   맑은 물이 담긴 투명한 유리 비커(왼쪽)와 큼직한 목표 색 카드(오른쪽), 그 아래 9색 스포이드로 물감을
+ *   한 방울씩 떨어뜨립니다. CRT 스캔라인 오버레이는 이 페이지에서 완전히 꺼 둡니다.
  *   · 물방울이 중력으로 떨어져 수면에 잔물결을 그리고, 물속으로 잉크 플룸이 소용돌이치며 퍼집니다.
  *   · 손으로 휘젓지 않아도 약 1.5~2.5초에 걸쳐 비커 속 물 전체가 Kubelka-Munk 최종 혼합 색으로 수렴합니다.
  *   · 비커를 드래그하면 유리 막대 파동이 일며 잉크가 더 빨리 섞입니다.
@@ -35,22 +36,22 @@
       "sound.off": "소리 꺼짐",
       "hero.eyebrow": "🎨 COLOR MATCH · 유리 비커 스포이드 자동 혼합",
       "hero.h1": "스포이드 한 방울로, <span class=\"neon\">목표 색</span>에 맞춰라",
-      "hero.lede": "맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
+      "hero.lede": "맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 목표 색 카드는 비커 바로 오른쪽에 큼직하게, 9색 스포이드는 그 아래에 있어요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
       "landed.title": "공유받은 기록",
       "landed.line": "목표 {th} vs 내 색 {mh} · {p}% [{ico} {tier}]",
       "close": "닫기",
       "game.title": "🎨 컬러매칭",
       "game.canvasAria": "맑은 물이 담긴 유리 비커. 스포이드를 누르면 물감 방울이 떨어져 저절로 섞이고, 비커를 드래그하면 유리 막대로 휘저어 더 빨리 섞입니다.",
-      "msg.idle": "스포이드를 눌러 물감 한 방울을 떨어뜨려 보세요. 잉크가 물속에서 저절로 퍼지며 섞여요.",
+      "msg.idle": "스포이드를 눌러 물감 한 방울 떨어뜨려 보세요.",
       "msg.drop": "{name} 한 방울이 비커 위로 떨어져요…",
       "msg.landed": "{name} 한 방울이 물속으로 퍼지며 저절로 섞여요…",
       "msg.stir": "휘저었어요! 잉크가 소용돌이치며 더 빨리 섞여요.",
-      "msg.empty": "비커가 아직 맑은 물이에요. 먼저 스포이드로 물감을 떨어뜨려 주세요.",
+      "msg.empty": "아직 맑은 물이에요. 먼저 스포이드로 물감을 떨어뜨려 주세요.",
       "msg.undoEmpty": "되돌릴 동작이 없어요.",
       "msg.undone": "방금 떨어뜨린 방울을 되돌렸어요.",
-      "msg.cleared": "비커를 맑은 물로 비웠어요. 같은 목표 색으로 다시 섞어 보세요.",
-      "msg.half": "절반을 따랐어요 — 방울 총량 ×0.5. 비율은 그대로라 색은 유지되고, 이제 한 방울이 두 배로 세게 작용해요.",
-      "msg.halfEmpty": "따를 물감이 없어요. 먼저 스포이드로 물감을 떨어뜨려 주세요.",
+      "msg.cleared": "비커를 맑은 물로 비웠어요.",
+      "msg.half": "절반 따름 — 방울 총량 ×0.5, 이제 한 방울이 두 배로 세게!",
+      "msg.halfEmpty": "따를 물감이 없어요. 스포이드로 먼저 물감을 떨어뜨려요.",
       "msg.retry": "비커를 맑은 물로 비웠어요. 같은 목표 색에 다시 도전!",
       "msg.newTarget": "새 목표 색이 나왔어요! 이번엔 어떤 색일까요?",
       "msg.scored": "채점 완료! 결과를 확인해 보세요.",
@@ -65,7 +66,7 @@
       "how.title": "🎨 컬러매칭 — 노는 법",
       "how.lede": "맑은 물이 담긴 유리 비커에 9색 스포이드로 물감을 한 방울씩 떨어뜨리면, 잉크가 물속을 소용돌이치며 저절로 섞입니다. 섞을수록 어두워지고, 옐로우+틸은 초록이 돼요.",
       "how.1.t": "1. 스포이드로 한 방울",
-      "how.1.p": "오른쪽 9색 스포이드를 누르면 비커 위로 물방울이 중력에 따라 뚝 떨어집니다. 수면에 닿는 순간 잔물결이 퍼지고 잉크가 물속으로 퍼져나가요.",
+      "how.1.p": "아래쪽 9색 스포이드를 누르면 비커 위로 물방울이 중력에 따라 뚝 떨어집니다. 수면에 닿는 순간 잔물결이 퍼지고 잉크가 물속으로 퍼져나가요.",
       "how.2.t": "2. 자동 혼합, 드래그로 휘젓기",
       "how.2.p": "손으로 휘젓지 않아도 약 1.5~2.5초에 걸쳐 비커 속 물 전체가 Kubelka-Munk 최종 혼합 색으로 부드럽고 균일하게 수렴합니다. 비커를 드래그하면 유리 막대 파동이 일며 잉크가 더 빨리 섞여요.",
       "how.3.t": "3. 감산혼합의 법칙",
@@ -142,23 +143,23 @@
       "sound.off": "Sound off",
       "hero.eyebrow": "🎨 COLOR MATCH · GLASS BEAKER & DROPPER AUTO-MIX",
       "hero.h1": "One drop at a time — <span class=\"neon\">match the target</span>",
-      "hero.lede": "Drop paint one drop at a time into clear water in a glass beaker with nine eyedroppers — yellow, gold, red, magenta, violet, cobalt, teal, white and black. Each drop ripples the surface and swirls into the water, mixing itself evenly in about 1.5–2.5 seconds. No stirring needed (drag on the beaker to stir faster!). Yellow plus teal turns vivid green, yellow plus cobalt makes moss green. Your mix is revealed only when you check it, scored by OKLab colour difference (ΔE). No coins accepted.",
+      "hero.lede": "Drop paint one drop at a time into clear water in a glass beaker with nine eyedroppers — yellow, gold, red, magenta, violet, cobalt, teal, white and black. The big target colour card sits right beside the beaker, with the nine droppers below it. Each drop ripples the surface and swirls into the water, mixing itself evenly in about 1.5–2.5 seconds. No stirring needed (drag on the beaker to stir faster!). Yellow plus teal turns vivid green, yellow plus cobalt makes moss green. Your mix is revealed only when you check it, scored by OKLab colour difference (ΔE). No coins accepted.",
       "landed.title": "Shared result",
       "landed.line": "Target {th} vs my mix {mh} · {p}% [{ico} {tier}]",
       "close": "Close",
       "game.title": "🎨 Color Match",
-      "game.canvasAria": "A clear glass beaker of water. Press a dropper on the right to drop paint in and it mixes on its own; drag on the beaker to stir with a glass rod and mix faster.",
-      "msg.idle": "Press a dropper to drop one drop of paint. The ink spreads through the water and mixes on its own.",
+      "game.canvasAria": "A clear glass beaker of water. Press a dropper below to drop paint in and it mixes on its own; drag on the beaker to stir with a glass rod and mix faster.",
+      "msg.idle": "Tap a dropper to drop one drop of paint — it mixes in the water by itself.",
       "msg.drop": "One drop of {name} is falling into the beaker…",
       "msg.landed": "A drop of {name} spreads into the water and mixes by itself…",
       "msg.stir": "Stirred! The ink swirls and mixes faster.",
-      "msg.empty": "The beaker is still clear water. Drop some paint in with a dropper first.",
+      "msg.empty": "Still clear water. Drop some paint with a dropper first.",
       "msg.undoEmpty": "Nothing to undo.",
       "msg.undone": "Undid the last drop.",
-      "msg.cleared": "Rinsed the beaker with clear water. Mix again for the same target.",
-      "msg.half": "Poured off half — total drops ×0.5. The ratio is unchanged so the colour stays, and each new drop now counts double.",
-      "msg.halfEmpty": "No paint to pour off. Drop some paint in first.",
-      "msg.retry": "Rinsed the beaker with clear water. Give the same target another go!",
+      "msg.cleared": "Rinsed with clear water.",
+      "msg.half": "½ Poured off half — drops ×0.5; each new drop counts double.",
+      "msg.halfEmpty": "No paint to pour off. Drop some paint first.",
+      "msg.retry": "Rinsed with clear water. Give the same target another go!",
       "msg.newTarget": "A new target colour! What will you mix this time?",
       "msg.scored": "Scored! Have a look at your result.",
       "side.target": "Target color",
@@ -172,7 +173,7 @@
       "how.title": "🎨 Color Match — how to play",
       "how.lede": "Drop paint one drop at a time from nine droppers into a clear glass beaker — the ink swirls through the water and mixes by itself. The more you mix, the darker it gets — and yellow plus teal makes green.",
       "how.1.t": "1. One drop from a dropper",
-      "how.1.p": "Press a dropper on the right and a paint drop falls into the beaker under gravity. When it touches the water it ripples the surface and blooms into the water as ink.",
+      "how.1.p": "Press one of the nine droppers below and a paint drop falls into the beaker under gravity. When it touches the water it ripples the surface and blooms into the water as ink.",
       "how.2.t": "2. Auto-mix, or drag to stir",
       "how.2.p": "Without any stirring, the whole beaker converges smoothly on the final Kubelka-Munk colour in about 1.5–2.5 seconds. Drag on the beaker to stir with a glass rod — ripples form and the ink mixes faster.",
       "how.3.t": "3. The rules of subtraction",
@@ -428,7 +429,6 @@
   var vctx = null;
   var lastTs = 0;
   var nowSec = 0;
-  var cutoutTimer = 0;
 
   var state = {
     targetIndex: -1,
@@ -1104,12 +1104,9 @@
     }
     /* 유리 막대 표시 */
     rod.alpha += ((stir ? 1 : 0) - rod.alpha) * Math.min(1, dt * 12);
-    /* CRT·눈 마스크 컷아웃 갱신 */
-    cutoutTimer -= dt;
-    if (cutoutTimer <= 0) { cutoutTimer = 0.2; updateCutout(); }
   }
 
-  /* ================================================================ 캔버스 크기 · 컷아웃 */
+  /* ================================================================ 캔버스 크기 */
   function fitCanvas() {
     var cv = el["cm-canvas"];
     if (!cv) { return; }
@@ -1120,27 +1117,6 @@
     var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     view.w = w; view.h = h; view.dpr = dpr;
-  }
-
-  /* 비커 사각형(여유 8px)을 .crt·#snow 마스크에서 잘라낸다 — 비커 위 스캔라인 0 */
-  function updateCutout() {
-    var wrap = el["cm-beaker-wrap"];
-    if (!wrap) { return; }
-    var r = wrap.getBoundingClientRect();
-    var st = document.documentElement.style;
-    if (r.width < 4 || r.bottom < -40 || r.top > window.innerHeight + 40) {
-      st.setProperty("--cm-cut-x", "-9999px");
-      st.setProperty("--cm-cut-y", "-9999px");
-      st.setProperty("--cm-cut-w", "0px");
-      st.setProperty("--cm-cut-h", "0px");
-      return;
-    }
-    var pad = 8;
-    st.setProperty("--cm-cut-x", (r.left - pad).toFixed(1) + "px");
-    st.setProperty("--cm-cut-y", (r.top - pad).toFixed(1) + "px");
-    st.setProperty("--cm-cut-w", (r.width + pad * 2).toFixed(1) + "px");
-    st.setProperty("--cm-cut-h", (r.height + pad * 2).toFixed(1) + "px");
-    document.body.classList.add("cm-cut-on");
   }
 
   /* ================================================================ 포인터: 드래그 = 휘젓기 */
@@ -2150,11 +2126,10 @@
       }
     });
 
-    window.addEventListener("resize", function () { fitCanvas(); updateCutout(); });
-    window.addEventListener("scroll", updateCutout, { passive: true });
+    window.addEventListener("resize", fitCanvas);
     if (typeof ResizeObserver === "function") {
       try {
-        var ro = new ResizeObserver(function () { fitCanvas(); updateCutout(); });
+        var ro = new ResizeObserver(fitCanvas);
         ro.observe(el["cm-beaker-wrap"]);
       } catch (e) { /* 무시 */ }
     }
@@ -2174,7 +2149,6 @@
     buildDroppers();
     bind();
     fitCanvas();
-    updateCutout();
 
     pickTarget();
     state.round = 1;

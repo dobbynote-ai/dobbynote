@@ -1,27 +1,17 @@
-/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 다크 네온 CRT
-   유리 비커 + 9색 스포이드 자동 혼합 개편 (2026-12-22d)
+/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 다크 네온
+   유리 비커 + 9색 스포이드 자동 혼합 · 목표 색 오른쪽 큰 카드 (2026-12-22e)
    공통 토큰·버튼·헤더·공유 모달은 /style.css 것을 그대로 씁니다.
-   배치: 위 = 목표 색 배너 · 가운데 = 왼쪽 유리 비커 + 오른쪽 9색 스포이드 · 아래 = 채점하기 + 조작 4버튼 */
+   배치: 위 = 얇은 상태 바(BEST·ROUND·안내) · 가운데 = 왼쪽 유리 비커 + 오른쪽 큼직한 목표 색 카드 ·
+         그 아래 = 9색 스포이드 팔레트 · 맨 아래 = 채점하기 + 조작 4버튼 */
 
 .cm-body{overflow-x:hidden}
 
-/* ---------- 비커 위에는 스캔라인·눈이 절대 덮이지 않게 뚫는다 ----------
-   .crt(고정 스캔라인 z 9998)와 #snow(고정 눈 캔버스)를 비커 영역만 사각형으로 잘라낸다.
-   colormatch.js가 --cm-cut-x/y/w/h 를 비커 캔버스 위치에 맞춰 갱신한다. */
-.cm-body.cm-cut-on .crt,
-.cm-body.cm-cut-on .snow{
-  -webkit-mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
-  -webkit-mask-repeat:no-repeat;
-  -webkit-mask-size:100% 100%, var(--cm-cut-w, 0px) var(--cm-cut-h, 0px);
-  -webkit-mask-position:0 0, var(--cm-cut-x, -9999px) var(--cm-cut-y, -9999px);
-  -webkit-mask-composite:xor;
-  mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000);
-  mask-repeat:no-repeat;
-  mask-size:100% 100%, var(--cm-cut-w, 0px) var(--cm-cut-h, 0px);
-  mask-position:0 0, var(--cm-cut-x, -9999px) var(--cm-cut-y, -9999px);
-  mask-composite:exclude;
-}
-/* 오락기 화면 안쪽 스캔라인(.cab-screen::after)은 컬러매칭에서 끈다 (비커·색이 지저분해 보이지 않게) */
+/* ---------- /colormatch에서는 CRT 스캔라인·눈 오버레이를 완전히 끈다 ----------
+   색 맞추기 게임에서는 가로 줄무늬가 목표 색·비커 색을 왜곡하므로 페이지 전체에서 오버레이 자체를
+   숨긴다. 다른 페이지(/·/dobbydoku·/notes)의 .crt·#snow 는 style.css 그대로 유지된다. */
+body.page-colormatch .crt,
+body.page-colormatch .snow{display:none}
+/* 오락기 화면 안쪽 스캔라인(.cab-screen::after)도 컬러매칭에서 끈다 */
 .cab-colormatch .cab-screen::after{display:none}
 
 /* 헤더의 컬러매칭 탭 활성 */
@@ -67,75 +57,57 @@
 .cab-colormatch .cab-marquee{border-color:currentColor}
 .cab-colormatch .cab-screen{padding:12px;text-align:left}
 
-/* ---------- 목표 색 배너 (위쪽 가로 배너) ---------- */
-.cm-target-banner{
+/* ---------- 상단 얇은 상태 바: BEST · ROUND · 안내 메시지 ---------- */
+.cm-statusbar{
   display:flex;
   align-items:center;
   gap:12px;
-  min-height:60px;
-  padding:8px 14px 8px 10px;
-  margin-bottom:10px;
-  border-radius:11px;
-  background:linear-gradient(90deg, rgba(255,230,0,.13), rgba(255,230,0,.04) 52%, rgba(0,240,255,.06));
-  border:1px solid rgba(255,230,0,.42);
-  box-shadow:inset 0 0 26px -18px var(--yellow), 0 0 22px -16px var(--yellow);
+  max-width:860px;
+  min-height:30px;
+  margin:0 auto 8px;
+  padding:3px 10px;
+  border-radius:8px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.13);
 }
-.cm-target-swatch{
-  width:44px;height:44px;flex:0 0 44px;
-  border-radius:10px;
-  border:2px solid rgba(255,255,255,.3);
-  background:#ddd;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.28), 0 0 18px -8px #000;
-}
-.cm-target-copy{
-  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
-  min-width:0;
-}
-.cm-target-label{
+.cm-stat{
+  flex:0 0 auto;
   font-family:var(--mono);
-  font-size:.62rem;
-  letter-spacing:.14em;
-  text-transform:uppercase;
-  color:var(--yellow);
-}
-.cm-target-code{
-  font-family:var(--mono);
-  font-size:1.08rem;
-  font-weight:900;
-  letter-spacing:.03em;
-  color:var(--ink);
-  text-transform:none;
-  line-height:1.1;
-}
-.cm-target-meta{
-  margin-left:auto;
-  display:flex;flex-direction:column;align-items:flex-end;gap:2px;
-  font-family:var(--mono);
-  font-size:.62rem;
-  letter-spacing:.08em;
+  font-size:.6rem;
+  letter-spacing:.1em;
   color:var(--dim);
   white-space:nowrap;
 }
-.cm-target-meta b{color:var(--yellow);font-weight:900}
-#cm-best,#cm-round{text-transform:none}
-
-.cm-msg{
-  margin:0 0 10px;
-  min-height:1.3em;
+.cm-stat b{
+  margin-left:3px;
   font-size:.8rem;
-  line-height:1.4;
+  font-weight:900;
+  letter-spacing:.02em;
+  color:var(--yellow);
+}
+#cm-best,#cm-round{text-transform:none}
+.cm-msg{
+  margin:0;
+  flex:1 1 auto;
+  min-width:0;
+  text-align:right;
+  font-size:.74rem;
+  line-height:1.3;
   color:#c1cce0;
-  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 .cm-msg b{color:var(--yellow)}
 
-/* ---------- 무대: 왼쪽 유리 비커 + 오른쪽 9색 스포이드 ---------- */
+/* ---------- 메인 대결 영역: 왼쪽 유리 비커 + 오른쪽 큼직한 목표 색 카드 ---------- */
 .cm-stage{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 236px;
-  gap:14px;
+  grid-template-columns:minmax(0,420px) 240px;
+  gap:24px;
   align-items:center;
-  max-width:860px;
+  justify-content:center;
+  max-width:720px;
   margin:0 auto;
 }
 .cm-beaker-col{min-width:0;display:flex;justify-content:center}
@@ -174,12 +146,58 @@
   70%{transform:translateX(-3px)}
 }
 
-/* 9색 스포이드 팔레트 (오른쪽) */
-.cm-side{min-width:0;display:flex;align-items:center;justify-content:center}
+/* 목표 색 카드 (비커 오른쪽 · 큼직한 세로형 스와치 + 목표 색 라벨 + HEX) */
+.cm-target-card{
+  align-self:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  padding:12px;
+  border-radius:16px;
+  background:linear-gradient(180deg, rgba(255,230,0,.14), rgba(255,230,0,.04) 60%, rgba(0,240,255,.05));
+  border:1px solid rgba(255,230,0,.52);
+  box-shadow:inset 0 0 34px -18px var(--yellow), 0 0 30px -18px var(--yellow);
+}
+.cm-target-label{
+  font-family:var(--mono);
+  font-size:.72rem;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--yellow);
+  line-height:1.2;
+  white-space:nowrap;
+}
+.cm-target-swatch{
+  display:block;
+  width:100%;
+  aspect-ratio:4 / 5;
+  border-radius:14px;
+  border:2px solid rgba(255,255,255,.34);
+  background:#ddd;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.28), 0 0 34px -10px #000, 0 0 22px -12px #fff;
+}
+.cm-target-code{
+  font-family:var(--mono);
+  font-size:1.32rem;
+  font-weight:900;
+  letter-spacing:.03em;
+  color:var(--ink);
+  text-transform:none;
+  line-height:1.1;
+}
+
+/* 바로 아래: 9색 스포이드 팔레트 (데스크톱 1행 9개) */
+.cm-palette{
+  max-width:860px;
+  margin:12px auto 0;
+}
 .cm-droppers{
   width:100%;
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(9,minmax(0,1fr));
   gap:8px;
 }
 .cm-dropper{
@@ -188,15 +206,15 @@
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
-  min-height:80px;
-  padding:8px 4px 6px;
-  border-radius:12px;
+  gap:2px;
+  min-height:72px;
+  padding:6px 2px 5px;
+  border-radius:11px;
   border:1px solid rgba(255,255,255,.16);
   background:linear-gradient(180deg, #17223a, #0d1220);
   color:var(--ink);
   font:inherit;
-  font-size:.74rem;
+  font-size:.72rem;
   font-weight:800;
   cursor:pointer;
   box-shadow:0 4px 0 #05060c, inset 0 1px 0 rgba(255,255,255,.08);
@@ -212,12 +230,12 @@
 }
 .cm-dropper .cm-pipette{
   display:block;
-  width:24px;height:38px;
+  width:22px;height:35px;
   flex:0 0 auto;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
 }
 .cm-dropper .cm-dropper-name{
-  font-size:.72rem;
+  font-size:.7rem;
   line-height:1.1;
   white-space:nowrap;
 }
@@ -406,11 +424,18 @@
   .cm-hero{padding:16px 0 12px}
   .cm-hero h1{font-size:clamp(1.5rem,5.2vw,2.3rem);margin-bottom:8px}
   .cm-hero .lede{font-size:.86rem}
-  .cm-stage{grid-template-columns:minmax(0,1fr) clamp(96px,24vw,176px);gap:10px}
-  .cm-droppers{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .cm-dropper{min-height:56px;padding:5px 3px 4px;border-radius:10px;gap:2px}
-  .cm-dropper .cm-pipette{width:19px;height:29px}
-  .cm-dropper .cm-dropper-name{font-size:.64rem}
+  .cm-stage{
+    max-width:none;
+    grid-template-columns:minmax(0,1fr) clamp(118px,23vw,190px);
+    gap:12px;
+  }
+  .cm-target-card{padding:10px;border-radius:14px}
+  .cm-target-label{font-size:.62rem}
+  .cm-target-code{font-size:1.12rem}
+  .cm-droppers{gap:6px}
+  .cm-dropper{min-height:60px;padding:5px 2px 4px;border-radius:9px;gap:1px}
+  .cm-dropper .cm-pipette{width:18px;height:29px}
+  .cm-dropper .cm-dropper-name{font-size:.6rem}
   .cm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .cm-act{min-width:0;padding:8px 4px;font-size:.78rem;min-height:40px}
   .cm-how-list{grid-template-columns:1fr}
@@ -429,24 +454,66 @@
   .cab-colormatch .cab-marquee{display:none}
   .cab-colormatch .cab-screen{padding:5px}
 
-  .cm-target-banner{min-height:48px;padding:6px 9px 6px 7px;gap:9px;margin-bottom:6px;border-radius:9px}
-  .cm-target-swatch{width:36px;height:36px;flex-basis:36px;border-radius:8px}
-  .cm-target-label{font-size:.5rem;letter-spacing:.1em}
-  .cm-target-code{font-size:.95rem}
-  .cm-target-meta{font-size:.52rem;gap:1px}
-  .cm-msg{font-size:.68rem;margin-bottom:6px;min-height:1.25em;line-height:1.3}
+  /* 상태 바: BEST·ROUND 한 줄 + 안내 메시지 한 줄 */
+  .cm-statusbar{
+    display:grid;
+    grid-template-columns:auto auto;
+    justify-content:start;
+    align-items:center;
+    gap:2px 10px;
+    max-width:none;
+    min-height:0;
+    margin-bottom:5px;
+    padding:3px 7px;
+    border-radius:7px;
+  }
+  .cm-stat{font-size:.52rem;letter-spacing:.08em}
+  .cm-stat b{font-size:.7rem}
+  .cm-msg{
+    grid-column:1 / -1;
+    text-align:left;
+    font-size:.64rem;
+    line-height:1.35;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
 
-  .cm-stage{gap:6px;grid-template-columns:minmax(0,1fr) 96px}
+  /* 왼쪽 비커 + 오른쪽 목표 색 카드 (카드 높이는 비커 높이에 맞춘다) */
+  .cm-stage{
+    gap:7px;
+    grid-template-columns:minmax(0,1fr) 126px;
+    align-items:stretch;
+  }
   .cm-beaker-wrap{border-radius:12px}
-  .cm-droppers{gap:4px}
+  .cm-target-card{
+    align-self:stretch;
+    justify-content:space-between;
+    gap:3px;
+    padding:5px;
+    border-radius:11px;
+  }
+  .cm-target-label{font-size:.5rem;letter-spacing:.08em}
+  .cm-target-swatch{
+    flex:1 1 auto;
+    aspect-ratio:auto;
+    min-height:150px;
+    border-radius:9px;
+    border-width:1.5px;
+  }
+  .cm-target-code{font-size:.9rem;letter-spacing:.01em}
+
+  /* 9색 스포이드: 5+4 두 줄 */
+  .cm-palette{margin-top:7px}
+  .cm-droppers{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
   .cm-dropper{min-height:46px;padding:3px 1px 2px;border-radius:8px;gap:1px;box-shadow:0 3px 0 #05060c}
-  .cm-dropper .cm-pipette{width:16px;height:25px}
-  .cm-dropper .cm-dropper-name{font-size:.5rem;letter-spacing:-.02em}
+  .cm-dropper .cm-pipette{width:15px;height:24px}
+  .cm-dropper .cm-dropper-name{font-size:.52rem;letter-spacing:-.02em}
 
   .cm-deck{gap:5px;padding:7px 2px 0}
-  .cm-score-btn{min-height:44px;font-size:.92rem}
+  .cm-score-btn{min-height:46px;font-size:.92rem}
   .cm-actions{gap:5px}
-  .cm-act{min-height:36px;padding:6px 4px;font-size:.7rem}
+  .cm-act{min-height:38px;padding:5px 4px;font-size:.7rem}
   .cm-tip{font-size:.68rem;margin-top:1px;line-height:1.45}
   .cm-how{padding:18px 14px}
 }

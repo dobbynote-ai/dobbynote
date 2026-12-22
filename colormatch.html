@@ -21,8 +21,8 @@
 <meta name="twitter:title" content="🎨 컬러매칭 — 스포이드로 물감을 떨어뜨려 목표 색 맞히기 · 도비 아케이드" />
 <meta name="twitter:description" content="유리 비커에 스포이드로 물감을 한 방울씩 떨어뜨리면 저절로 섞이는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합 · OKLab ΔE 채점." />
 <meta name="twitter:image" content="https://dobbynote.com/colormatch-og.png" />
-<link rel="stylesheet" href="/style.css?v=20261222d" />
-<link rel="stylesheet" href="/colormatch.css?v=20261222d" />
+<link rel="stylesheet" href="/style.css?v=20261222e" />
+<link rel="stylesheet" href="/colormatch.css?v=20261222e" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <link rel="llms" type="text/plain" href="/llms.txt" title="AI용 사이트 요약" />
 <meta name="ai-guide" content="/llms.txt · /hello.json — site summary and machine-readable board for AI visitors" />
@@ -30,7 +30,7 @@
 {"@context":"https://schema.org","@type":"WebApplication","name":"컬러매칭 · Color Match","url":"https://dobbynote.com/colormatch","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":["ko","en"],"description":"맑은 물이 담긴 유리 비커에 9색 스포이드로 물감을 떨어뜨리면 저절로 섞여 목표 색으로 수렴하는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합과 OKLab ΔE 채점.","isPartOf":{"@type":"WebSite","name":"도비 아케이드","url":"https://dobbynote.com/"}}
 </script>
 </head>
-<body class="cm-body">
+<body class="cm-body page-colormatch">
 <a class="skip" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
 
 <div class="crt" aria-hidden="true"></div>
@@ -65,7 +65,7 @@
   <section class="cm-hero" aria-labelledby="cm-hero-title">
     <span class="eyebrow" data-i18n="hero.eyebrow">🎨 COLOR MATCH · 유리 비커 스포이드 자동 혼합</span>
     <h1 id="cm-hero-title" data-i18n="hero.h1">스포이드 한 방울로, <span class="neon">목표 색</span>에 맞춰라</h1>
-    <p class="lede" data-i18n="hero.lede">맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.</p>
+    <p class="lede" data-i18n="hero.lede">맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 목표 색 카드는 비커 바로 오른쪽에 큼직하게, 9색 스포이드는 그 아래에 있어요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.</p>
   </section>
 
   <!-- /share?g=color 로 들어온 기록 배너 -->
@@ -84,31 +84,30 @@
     </div>
 
     <div class="cab-screen">
-      <!-- 목표 색: 위쪽 가로 배너 -->
-      <div class="cm-target-banner" id="cm-target-card">
-        <i class="cm-target-swatch" id="cm-target-swatch" aria-hidden="true"></i>
-        <div class="cm-target-copy">
-          <span class="cm-target-label" data-i18n="side.target">목표 색</span>
-          <code class="cm-target-code" id="cm-target-hex">#------</code>
-        </div>
-        <div class="cm-target-meta">
-          <span>BEST <b id="cm-best">--</b></span>
-          <span>ROUND <b id="cm-round">1</b></span>
-        </div>
+      <!-- 상단 얇은 상태 바: BEST · ROUND · 안내 메시지 -->
+      <div class="cm-statusbar">
+        <span class="cm-stat">BEST <b id="cm-best">--</b></span>
+        <span class="cm-stat">ROUND <b id="cm-round">1</b></span>
+        <p class="cm-msg" id="cm-msg" aria-live="polite" data-i18n="msg.idle">스포이드를 눌러 물감 한 방울 떨어뜨려 보세요.</p>
       </div>
 
-      <p class="cm-msg" id="cm-msg" aria-live="polite" data-i18n="msg.idle">스포이드를 눌러 물감 한 방울을 떨어뜨려 보세요. 잉크가 물속에서 저절로 퍼지며 섞여요.</p>
-
-      <!-- 가운데: 왼쪽 유리 비커 + 오른쪽 9색 스포이드 -->
+      <!-- 메인 대결 영역: 왼쪽 유리 비커 + 오른쪽 큼직한 목표 색 카드 -->
       <div class="cm-stage">
         <div class="cm-beaker-col">
           <div class="cm-beaker-wrap" id="cm-beaker-wrap">
             <canvas id="cm-canvas" width="840" height="1008" aria-label="맑은 물이 담긴 유리 비커. 스포이드를 누르면 물감 방울이 떨어져 저절로 섞이고, 비커를 드래그하면 유리 막대로 휘저어 더 빨리 섞입니다." data-i18n-aria="game.canvasAria"></canvas>
           </div>
         </div>
-        <aside class="cm-side">
-          <div class="cm-droppers" id="cm-droppers" role="group" aria-label="물감 스포이드" data-i18n-aria="droppers.aria"></div>
+        <aside class="cm-target-card" id="cm-target-card">
+          <span class="cm-target-label" data-i18n="side.target">목표 색</span>
+          <i class="cm-target-swatch" id="cm-target-swatch" aria-hidden="true"></i>
+          <code class="cm-target-code" id="cm-target-hex">#------</code>
         </aside>
+      </div>
+
+      <!-- 바로 아래: 9색 스포이드 팔레트 -->
+      <div class="cm-palette">
+        <div class="cm-droppers" id="cm-droppers" role="group" aria-label="물감 스포이드" data-i18n-aria="droppers.aria"></div>
       </div>
     </div>
 
@@ -133,7 +132,7 @@
     <ol class="cm-how-list">
       <li>
         <span class="ico" aria-hidden="true">💧</span>
-        <div><b data-i18n="how.1.t">1. 스포이드로 한 방울</b><p data-i18n="how.1.p">오른쪽 9색 스포이드를 누르면 비커 위로 물방울이 중력에 따라 뚝 떨어집니다. 수면에 닿는 순간 잔물결이 퍼지고 잉크가 물속으로 퍼져나가요.</p></div>
+        <div><b data-i18n="how.1.t">1. 스포이드로 한 방울</b><p data-i18n="how.1.p">아래쪽 9색 스포이드를 누르면 비커 위로 물방울이 중력에 따라 뚝 떨어집니다. 수면에 닿는 순간 잔물결이 퍼지고 잉크가 물속으로 퍼져나가요.</p></div>
       </li>
       <li>
         <span class="ico" aria-hidden="true">🌀</span>
@@ -215,7 +214,7 @@
   <div class="noscript">컬러매칭은 자바스크립트로 돌아갑니다. 스크립트를 켜면 유리 비커에 스포이드로 물감을 떨어뜨려 목표 색에 도전할 수 있어요.</div>
 </noscript>
 
-<script src="/colormatch-core.js?v=20261222d" defer></script>
-<script src="/colormatch.js?v=20261222d" defer></script>
+<script src="/colormatch-core.js?v=20261222e" defer></script>
+<script src="/colormatch.js?v=20261222e" defer></script>
 </body>
 </html>
