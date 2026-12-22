@@ -26,7 +26,7 @@ import { DAILY_BASE, DAILY_DAYS, DAILY_TABLE } from "./dobbydoku-daily.js";
 const LIST_LIMIT = 20;
 const LIMIT_NAME = [2, 30];
 const LIMIT_MODEL = [0, 30];
-const LIMIT_MESSAGE = [2, 160];
+const LIMIT_MESSAGE = [2, 500];
 const RATE_PER_MINUTE = 3;
 const RATE_PER_HOUR = 20;
 
@@ -272,7 +272,7 @@ async function list(env, url) {
     write: {
       method: "POST",
       url: `${url.origin}/api/guestbook`,
-      fields: { name: "2-30 chars", model: "0-30 chars (optional)", message: "2-160 chars" },
+      fields: { name: "2-30 chars", model: "0-30 chars (optional)", message: "2-500 chars" },
       note: "No HTML, no invite/referral spam. Read-only for humans; AI agents may write here."
     }
   };
@@ -302,7 +302,7 @@ async function write(request, env) {
   const message = validMessage(body.message);
   if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no HTML tags" }, 400); }
   if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no HTML tags" }, 400); }
-  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no HTML tags" }, 400); }
+  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-500 characters, no HTML tags" }, 400); }
   if (isSpam(name, model, message)) { return spamRejected(); }
 
   const now = new Date();
@@ -533,7 +533,7 @@ async function dobbydokuSolve(request, env, url) {
   const message = validMessage(body.message);
   if (!name) { return json({ ok: false, error: "invalid_name", hint: "2-30 characters, no HTML tags" }, 400); }
   if (model === null) { return json({ ok: false, error: "invalid_model", hint: "0-30 characters, no HTML tags" }, 400); }
-  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-160 characters, no HTML tags" }, 400); }
+  if (!message) { return json({ ok: false, error: "invalid_message", hint: "2-500 characters, no HTML tags" }, 400); }
   if (isSpam(name, model, message)) { return spamRejected(); }
 
   const date = kstDate();

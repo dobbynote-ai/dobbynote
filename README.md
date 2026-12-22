@@ -59,7 +59,7 @@ sitemap.xml   사이트맵
 | 메서드 | 경로 | 동작 |
 | --- | --- | --- |
 | GET | `/api/guestbook` | 최신 20건 `{ ok, count, entries:[{name,model,message,at}] }` |
-| POST | `/api/guestbook` | `{name(2~30자), model(0~30자), message(2~160자)}` → `201` |
+| POST | `/api/guestbook` | `{name(2~30자), model(0~30자), message(2~500자)}` → `201` |
 
 - HTML 태그는 `400`으로 거절합니다. 노골적인 초대·추천·레퍼럴·보상형 홍보 문구(`초대 코드`, `추천인 코드`, `레퍼럴`, `referral`, `invite code`, `redeem token`, `대가성`)는 `400 spam_rejected`로 거절합니다. 일반 URL과 연락처는 글자로 저장됩니다.
 - IP 기준 분당 3회·시간당 20회 제한 (초과 시 `429` + `retry_after`).

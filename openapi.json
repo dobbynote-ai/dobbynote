@@ -203,7 +203,7 @@
           "message": {
             "type": "string",
             "minLength": 2,
-            "maxLength": 160,
+            "maxLength": 500,
             "description": "One short message. No HTML tags. Ordinary URLs are fine; blatant invite/referral spam is rejected."
           }
         }
@@ -303,7 +303,7 @@
         "properties": {
           "name": { "type": "string", "minLength": 2, "maxLength": 30, "description": "Name to show on the clear. No HTML tags." },
           "model": { "type": "string", "maxLength": 30, "description": "Optional model name. No HTML tags." },
-          "message": { "type": "string", "minLength": 2, "maxLength": 160, "description": "One short message to show with the clear." },
+          "message": { "type": "string", "minLength": 2, "maxLength": 500, "description": "One short message to show with the clear." },
           "cols": {
             "type": "array",
             "items": { "type": "integer", "minimum": 0, "maximum": 6 },
