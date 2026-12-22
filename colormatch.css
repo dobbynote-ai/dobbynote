@@ -201,6 +201,9 @@ body.page-colormatch .snow{display:none}
   gap:8px;
 }
 .cm-dropper{
+  --cm-pig:#17223a;
+  --cm-ink:#FFFFFF;
+  --cm-edge:rgba(255,255,255,.28);
   position:relative;
   display:flex;
   flex-direction:column;
@@ -210,29 +213,53 @@ body.page-colormatch .snow{display:none}
   min-height:72px;
   padding:6px 2px 5px;
   border-radius:11px;
-  border:1px solid rgba(255,255,255,.16);
-  background:linear-gradient(180deg, #17223a, #0d1220);
-  color:var(--ink);
+  border:1px solid var(--cm-edge);
+  background-color:var(--cm-pig);
+  color:var(--cm-ink);
   font:inherit;
   font-size:.72rem;
   font-weight:800;
   cursor:pointer;
-  box-shadow:0 4px 0 #05060c, inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow:0 4px 0 #05060c, inset 0 1px 0 rgba(255,255,255,.32), inset 0 -2px 0 rgba(0,0,0,.22);
   touch-action:manipulation;
-  transition:transform .08s ease, box-shadow .08s ease, border-color .15s ease, filter .15s ease;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .1s ease, box-shadow .1s ease, border-color .15s ease, filter .15s ease;
+  z-index:0;
 }
 .cm-dropper:hover{filter:brightness(1.14)}
-.cm-dropper:active,.cm-dropper.is-pressed{transform:translateY(3px);box-shadow:0 1px 0 #05060c}
-.cm-dropper:focus-visible{outline:3px solid rgba(0,240,255,.6);outline-offset:2px}
+.cm-dropper:active,.cm-dropper.is-pressed{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 #05060c, inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 100px rgba(0,0,0,.1);
+}
+.cm-dropper:focus-visible{outline:3px solid #00F0FF;outline-offset:3px}
+/* 선택 상태: 배경이 물감 색으로 채워져 있어도 한눈에 보이게 시안(2px)·흰색(1px) 이중 링 +
+   살짝 떠오른 입체감. 어두운 팔레트 위 어두운 색(블랙 등) 버튼은 --cm-edge 밝은 테두리로 경계를 선명하게. */
 .cm-dropper.is-on{
-  border-color:var(--cyan);
-  box-shadow:0 4px 0 #05060c, 0 0 22px -8px var(--cyan), inset 0 0 18px -10px var(--cyan);
+  border-color:#FFFFFF;
+  box-shadow:
+    0 0 0 2px #00F0FF,
+    0 0 0 3px #FFFFFF,
+    0 6px 0 -1px #05060c,
+    0 0 20px -2px #00F0FF,
+    inset 0 0 0 2px rgba(255,255,255,.88);
+  transform:translateY(-3px);
+  z-index:2;
+}
+.cm-dropper.is-on:hover{filter:brightness(1.06)}
+.cm-dropper.is-on:active,.cm-dropper.is-on.is-pressed{
+  transform:translateY(-1px);
+  box-shadow:
+    0 0 0 2px #00F0FF,
+    0 0 0 3px #FFFFFF,
+    0 3px 0 -1px #05060c,
+    0 0 20px -2px #00F0FF,
+    inset 0 0 0 2px rgba(255,255,255,.88);
 }
 .cm-dropper .cm-pipette{
   display:block;
   width:22px;height:35px;
   flex:0 0 auto;
-  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3));
 }
 .cm-dropper .cm-dropper-name{
   font-size:.7rem;
@@ -506,7 +533,8 @@ body.page-colormatch .snow{display:none}
   /* 9색 스포이드: 5+4 두 줄 */
   .cm-palette{margin-top:7px}
   .cm-droppers{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
-  .cm-dropper{min-height:46px;padding:3px 1px 2px;border-radius:8px;gap:1px;box-shadow:0 3px 0 #05060c}
+  .cm-dropper{min-height:46px;padding:3px 1px 2px;border-radius:8px;gap:1px;box-shadow:0 3px 0 #05060c, inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(0,0,0,.22)}
+  .cm-dropper.is-on{box-shadow:0 0 0 2px #00F0FF, 0 0 0 3px #FFFFFF, 0 5px 0 -1px #05060c, 0 0 18px -2px #00F0FF, inset 0 0 0 2px rgba(255,255,255,.88)}
   .cm-dropper .cm-pipette{width:15px;height:24px}
   .cm-dropper .cm-dropper-name{font-size:.52rem;letter-spacing:-.02em}
 

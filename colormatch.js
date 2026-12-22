@@ -1356,14 +1356,40 @@
     setMsg(t("msg.retry"));
   }
 
-  /* ---------- 9색 스포이드 버튼 ---------- */
-  function pipetteSVG(hex) {
+  /* ---------- 9색 스포이드 버튼 ----------
+     버튼 배경 자체를 그 물감 색으로 채운다(단색). 글자·스포이드 아이콘은 WCAG 상대 휘도로
+     밝은 물감(옐로우·골드·틸·화이트)에는 어두운 잉크(#111827), 어두운 물감(레드·마젠타·
+     바이올렛·코발트·블랙)에는 흰 잉크(#FFFFFF)를 골라 명암비를 확보한다. */
+  var INK_DARK_HEX = "#111827", INK_LIGHT_HEX = "#FFFFFF";
+  var INK_DARK_RGB = [17, 24, 39], INK_LIGHT_RGB = [255, 255, 255];
+  function wcagLin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function wcagLum(rgb) { return 0.2126 * wcagLin(rgb[0]) + 0.7152 * wcagLin(rgb[1]) + 0.0722 * wcagLin(rgb[2]); }
+  function wcagContrast(a, b) {
+    var la = wcagLum(a), lb = wcagLum(b);
+    var hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function dropperInk(hex) {
+    var rgb = C.hexToRgb(hex) || [0, 0, 0];
+    var onDark = wcagContrast(rgb, INK_DARK_RGB), onLight = wcagContrast(rgb, INK_LIGHT_RGB);
+    var lightBg = onDark >= onLight;
+    return {
+      ink: lightBg ? INK_DARK_HEX : INK_LIGHT_HEX,
+      edge: lightBg ? "rgba(0,0,0,.28)" : "rgba(255,255,255,.28)",
+      gloss: lightBg ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.3)",
+      contrast: lightBg ? onDark : onLight,
+      lightBg: lightBg
+    };
+  }
+
+  /* 스포이드 실루엣은 배경과 대비되는 잉크색 단색 + 윤곽선으로 그린다. */
+  function pipetteSVG(ink, gloss) {
     return '<svg class="cm-pipette" viewBox="0 0 28 44" aria-hidden="true" focusable="false">' +
-      '<rect x="8" y="1" width="12" height="13" rx="5" fill="' + hex + '" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>' +
-      '<rect x="9.6" y="3" width="3.2" height="5" rx="1.6" fill="rgba(255,255,255,.45)"/>' +
-      '<path d="M10.5 14 h7 v17.5 l-3.5 9.5 l-3.5 -9.5 z" fill="rgba(210,240,255,.16)" stroke="rgba(205,243,255,.75)" stroke-width="1.3" stroke-linejoin="round"/>' +
-      '<path d="M11.9 17.5 h4.2 v13 l-2.1 5.8 l-2.1 -5.8 z" fill="' + hex + '"/>' +
-      '<circle cx="14" cy="42.2" r="1.7" fill="' + hex + '"/>' +
+      '<rect x="8" y="1" width="12" height="13" rx="5" fill="' + ink + '"/>' +
+      '<rect x="10.5" y="3.4" width="3" height="5.2" rx="1.5" fill="' + gloss + '"/>' +
+      '<path d="M10.2 14 h7.6 v16.5 l-3.8 10 l-3.8 -10 z" fill="' + ink + '" fill-opacity=".16" stroke="' + ink + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M12.3 18.5 h3.4 v12 l-1.7 4.5 l-1.7 -4.5 z" fill="' + ink + '"/>' +
+      '<circle cx="14" cy="42.2" r="1.7" fill="' + ink + '"/>' +
       '</svg>';
   }
 
@@ -1373,14 +1399,19 @@
     box.innerHTML = "";
     C.PIGMENTS.forEach(function (pig, i) {
       var hex = pig.hex;
+      var dk = dropperInk(hex);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "cm-dropper" + (i === state.selectedPig ? " is-on" : "");
       b.setAttribute("data-pig", String(i));
       b.setAttribute("data-hex", pig.hex);
+      b.setAttribute("data-ink", dk.ink);
       b.setAttribute("aria-pressed", i === state.selectedPig ? "true" : "false");
       b.setAttribute("aria-label", (lang === "ko" ? pig.ko : pig.en) + (lang === "ko" ? " 스포이드" : " dropper"));
-      b.innerHTML = pipetteSVG(hex) + '<span class="cm-dropper-name"></span>';
+      b.style.setProperty("--cm-pig", hex);
+      b.style.setProperty("--cm-ink", dk.ink);
+      b.style.setProperty("--cm-edge", dk.edge);
+      b.innerHTML = pipetteSVG(dk.ink, dk.gloss) + '<span class="cm-dropper-name"></span>';
       b.querySelector(".cm-dropper-name").textContent = lang === "ko" ? pig.ko : pig.en;
       b.addEventListener("click", function () { dropFromDropper(i, b); });
       box.appendChild(b);

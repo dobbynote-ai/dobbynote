@@ -98,6 +98,7 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 
 - 전용 경로 `/colormatch` (정적 `colormatch.html` + `colormatch-core.js` · `colormatch.js` · `colormatch.css`). 기존 `#home`·`#dobbydoku`·`#notes` 해시 라우팅은 그대로.
 - 물감 9종: 옐로우 `#FFDA00` · 골드 `#E3A62A` · 레드 `#DC2A1E` · 마젠타 `#D91F7A` · 바이올렛 `#5A2FC8` · 코발트 `#1D4EC6` · 틸 `#16BFA3` · 화이트 `#F6F3EE` · 블랙 `#2A2A30`. 레이아웃은 맨 위 = 얇은 상태 바(`BEST` · `ROUND` · 안내 메시지 1줄), 가운데 = 왼쪽 **유리 비커**(투명 캔버스) + 오른쪽 **큼직한 목표 색 카드**(목표 색 라벨·큰 세로형 스와치·HEX — 데스크톱 214×268px, 모바일 114×약 200px), 그 바로 아래 = **9색 스포이드 팔레트**(데스크톱 1행 9개, 모바일 5+4 두 줄), 맨 아래 = `채점하기` + 조작 버튼 4개(`↩ 되돌리기` · `½ 절반 따르기` · `🧽 비우기` · `🎲 새 색상`). 모바일 390×844 한 화면(스크롤 없이)에 비커·목표 색·9색 스포이드·채점 버튼이 모두 들어옵니다(히어로·마퀴는 모바일에서 숨김).
+- **9색 스포이드 버튼**: 버튼 배경 자체를 각 물감 색 **단색**(`background-color:var(--cm-pig)`, 그라데이션 없음)으로 채우고, 글자·스포이드 아이콘은 WCAG 상대 휘도로 고른 잉크색을 쓴다 — 밝은 물감(옐로우·골드·틸·화이트)은 `#111827`, 어두운 물감(레드·마젠타·바이올렛·코발트·블랙)은 `#FFFFFF`(9색 모두 WCAG AA ≥ 4.5:1, 최저 레드 4.78·마젠타 4.74). 스포이드 실루엣도 배경과 대비되는 잉크색 단색·윤곽선으로 그린다. 선택된 버튼(`.is-on`)은 시안 2px + 흰색 1px 이중 링·시안 글로우·살짝 떠오름(translateY(-3px)), 어두운 색 버튼(특히 블랙)은 밝은 테두리 `rgba(255,255,255,.28)`로 어두운 팔레트 배경과 경계를 선명하게 한다.
 - **유리 비커**: 거대한 흰 네모 캔버스를 없애고 어두운 아케이드 배경 위 투명한 캔버스에 비커(눈금선 mL·유리 하이라이트 반사광·윗면 찰랑이는 물결 표면·주둥이)를 그립니다. 초기 빈 상태는 맑은 반투명 물빛입니다. `/colormatch`(body.page-colormatch)에서는 `.crt`(고정 스캔라인)와 `#snow`(눈 캔버스) 오버레이를 아예 `display:none`으로 끄고, `.cab-colormatch .cab-screen::after` 스캔라인도 끕니다. 다른 페이지(/·/dobbydoku·/notes)의 스캔라인·눈은 그대로입니다. `--cm-cut-*` 마스크 컷아웃 코드는 제거했습니다.
 - **스포이드 → 물방울 → 잉크 자동 확산**: 스포이드를 누르면 방울 1개가 `droplets`에 들어가 중력으로 낙하 → 수면에 닿는 순간 잔물결(`ripples`)과 잉크 플룸 입자(radial gradient 블롭 스프라이트 + 소용돌이 와류·curl 표류, `particles`)이 퍼지고, `anim.mix`가 약 `1.55~1.9초`에 걸쳐 `display` 색을 이전 색에서 `Kubelka-Munk` 최종 혼합 색으로 보간합니다. **손으로 휘젓지 않아도 자동으로 균일하게 수렴**합니다.
 - **드래그 휘젓기**: 비커를 드래그/터치하면 유리 막대 표시와 잔물결·기포가 생기고 `anim.stirBoost`로 자동 혼합 속도가 최대 ~2.9배 빨라집니다. 캔버스·랩퍼에 `touch-action:none`, 포인터 캡처로 페이지 스크롤 0px.
@@ -107,7 +108,7 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 - 내 색 비공개: 플레이 중에는 HUD·스와치 박스 어디에도 내 혼합 색 HEX/미리보기를 표시하지 않습니다. 내 색(스와치·HEX·일치율·ΔE·티어)은 **`채점하기`를 눌러 뜨는 결과 모달에서만** 공개됩니다.
 - 목표 색 24종은 같은 엔진으로 미리 섞은 9색 배합표(`TARGETS`, 합=2.0)라서 항상 100% 만들 수 있습니다.
 - 결과: 1080×1350 PNG 카드(저장 · 클립보드 복사 · 이미지 공유 · 링크 공유 · 링크 복사) + `/share?g=color&v=일치율&t=목표hex&y=내hex&lang=ko|en` 동적 OG.
-- 언어·저장: `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`. 캐시버스터 `?v=20261222e`.
+- 언어·저장: `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`. 캐시버스터 `?v=20261222f`.
 - 검사: `node work/colormatch-core-test.js` (74 checks) · `python3 work/colormatch-ui-test.py http://127.0.0.1:8791` (wrangler dev/live 대상 Playwright · 비커·스포이드·낙하·자동 혼합 정확도·½ 따르기·드래그 휘젓기·내 색 비공개·목표 색 오른쪽 큰 카드·스캔라인 0·모바일 한 화면 포함) · `node work/worker-test.js`의 `12c` /share·`16` 비커/스포이드 정적 검증 케이스.
 
 ## 발견 문서 (AI 에이전트용)
