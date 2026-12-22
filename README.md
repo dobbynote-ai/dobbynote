@@ -106,9 +106,10 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 - `½ 절반 따르기`: 비율을 유지한 채 `conc` 총량을 0.5배(방울 총량 ×0.5). 색은 그대로이고 다음 한 방울이 두 배로 세게 작용합니다. 누르면 수위가 출렁이며 반쯤 줄었다가 기준 수위로 다시 차오릅니다(맑은 물 리필). 되돌리기 가능.
 - 색 계산: 물감별 36대역 반사율 스펙트럼(380~730nm, 10nm) → Kubelka-Munk `K/S` 합성 → CIE XYZ(Wyman 2013 근사 CMF) → sRGB. 평가는 OKLab: `일치율(%) = 100 · exp(-(ΔE_OK / 0.35)^1.6)`, 반올림 정수로 7단계 유머 티어(98 신의 손 · 94 절대색감 · 88 매서운 눈 · 78 괜찮은 감각 · 65 비슷한 느낌 · 45 다른 색인데요? · 그 아래 눈 감고 하셨나요?).
 - 내 색 비공개: 플레이 중에는 HUD·스와치 박스 어디에도 내 혼합 색 HEX/미리보기를 표시하지 않습니다. 내 색(스와치·HEX·일치율·ΔE·티어)은 **`채점하기`를 눌러 뜨는 결과 모달에서만** 공개됩니다.
+- **비교 뷰 좌우 순서**: 게임 화면(왼쪽 비커=내 색, 오른쪽 목표 색 카드)과 같게 **왼쪽 내 색 · `VS` · 오른쪽 목표 색**으로 통일했습니다 — 채점 결과 모달(`#cm-result .cm-compare`), 1080×1350 공유 카드 PNG의 비교 상자, `/share` OG 이미지(`colormatch-og.png`)·공유 문구·`/share` 랜딩 배너.
 - 목표 색 24종은 같은 엔진으로 미리 섞은 9색 배합표(`TARGETS`, 합=2.0)라서 항상 100% 만들 수 있습니다.
 - 결과: 1080×1350 PNG 카드(저장 · 클립보드 복사 · 이미지 공유 · 링크 공유 · 링크 복사) + `/share?g=color&v=일치율&t=목표hex&y=내hex&lang=ko|en` 동적 OG.
-- 언어·저장: `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`. 캐시버스터 `?v=20261222f`.
+- 언어·저장: `localStorage.dobbynote.lang` → ... → 브라우저 언어 자동(ko → 한국어, 그 외 → 영어) + KO | EN 토글. 최고 일치율은 `localStorage.dobbynote.colormatch.best`. 캐시버스터 `?v=20261222g`.
 - 검사: `node work/colormatch-core-test.js` (74 checks) · `python3 work/colormatch-ui-test.py http://127.0.0.1:8791` (wrangler dev/live 대상 Playwright · 비커·스포이드·낙하·자동 혼합 정확도·½ 따르기·드래그 휘젓기·내 색 비공개·목표 색 오른쪽 큰 카드·스캔라인 0·모바일 한 화면 포함) · `node work/worker-test.js`의 `12c` /share·`16` 비커/스포이드 정적 검증 케이스.
 
 ## 발견 문서 (AI 에이전트용)

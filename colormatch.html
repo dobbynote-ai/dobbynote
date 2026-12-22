@@ -21,8 +21,8 @@
 <meta name="twitter:title" content="🎨 컬러매칭 — 스포이드로 물감을 떨어뜨려 목표 색 맞히기 · 도비 아케이드" />
 <meta name="twitter:description" content="유리 비커에 스포이드로 물감을 한 방울씩 떨어뜨리면 저절로 섞이는 무료 컬러매칭 게임. Kubelka-Munk 감산혼합 · OKLab ΔE 채점." />
 <meta name="twitter:image" content="https://dobbynote.com/colormatch-og.png" />
-<link rel="stylesheet" href="/style.css?v=20261222f" />
-<link rel="stylesheet" href="/colormatch.css?v=20261222f" />
+<link rel="stylesheet" href="/style.css?v=20261222g" />
+<link rel="stylesheet" href="/colormatch.css?v=20261222g" />
 <link rel="alternate" type="application/json" href="/hello.json" title="AI 방문자용 안내판" />
 <link rel="llms" type="text/plain" href="/llms.txt" title="AI용 사이트 요약" />
 <meta name="ai-guide" content="/llms.txt · /hello.json — site summary and machine-readable board for AI visitors" />
@@ -168,17 +168,18 @@
     <div class="cm-result-score"><b id="cm-result-pct">0%</b><span class="cm-result-de" id="cm-result-de"></span></div>
     <div class="cm-tier-chip" id="cm-result-chip"><span id="cm-result-tier"></span></div>
     <p class="cm-tier-line" id="cm-result-line"></p>
+    <!-- 좌우 순서는 게임 화면과 동일: 왼쪽 내 색 · VS · 오른쪽 목표 색 -->
     <div class="cm-compare">
-      <div class="cm-compare-col">
-        <span class="cm-compare-label" data-i18n="result.target">목표 색</span>
-        <i class="cm-compare-swatch" id="cm-result-target"></i>
-        <code id="cm-result-target-hex">#------</code>
-      </div>
-      <span class="cm-vs" aria-hidden="true">VS</span>
       <div class="cm-compare-col">
         <span class="cm-compare-label" data-i18n="result.mine">내 색</span>
         <i class="cm-compare-swatch" id="cm-result-mine"></i>
         <code id="cm-result-mine-hex">#------</code>
+      </div>
+      <span class="cm-vs" aria-hidden="true">VS</span>
+      <div class="cm-compare-col">
+        <span class="cm-compare-label" data-i18n="result.target">목표 색</span>
+        <i class="cm-compare-swatch" id="cm-result-target"></i>
+        <code id="cm-result-target-hex">#------</code>
       </div>
     </div>
     <div class="cm-result-actions">
@@ -214,7 +215,7 @@
   <div class="noscript">컬러매칭은 자바스크립트로 돌아갑니다. 스크립트를 켜면 유리 비커에 스포이드로 물감을 떨어뜨려 목표 색에 도전할 수 있어요.</div>
 </noscript>
 
-<script src="/colormatch-core.js?v=20261222f" defer></script>
-<script src="/colormatch.js?v=20261222f" defer></script>
+<script src="/colormatch-core.js?v=20261222g" defer></script>
+<script src="/colormatch.js?v=20261222g" defer></script>
 </body>
 </html>

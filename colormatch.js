@@ -1,4 +1,4 @@
-/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 · 유리 비커 + 스포이드 자동 혼합 (2026-12-22e)
+/* 🎨 컬러매칭 (/colormatch) — 도비 아케이드 · 유리 비커 + 스포이드 자동 혼합 (2026-12-22g)
  *   맑은 물이 담긴 투명한 유리 비커(왼쪽)와 큼직한 목표 색 카드(오른쪽), 그 아래 9색 스포이드로 물감을
  *   한 방울씩 떨어뜨립니다. CRT 스캔라인 오버레이는 이 페이지에서 완전히 꺼 둡니다.
  *   · 물방울이 중력으로 떨어져 수면에 잔물결을 그리고, 물속으로 잉크 플룸이 소용돌이치며 퍼집니다.
@@ -7,6 +7,7 @@
  *   · 색은 캔버스 픽셀이 아니라 비커에 넣은 9색 방울 양 벡터 conc[0..8]로 정확히 계산합니다
  *     (방울 벡터의 비율을 REF_CONC=2.0 으로 정규화 → mixRGB → OKLab ΔE).
  *   · 내 색은 플레이 중에는 보여 주지 않고 채점 결과 모달에서만 공개합니다.
+ *   · 비교 뷰 좌우 순서는 게임 화면과 통일: 왼쪽 내 색 · VS · 오른쪽 목표 색 (결과 모달 · 공유 카드 PNG).
  *   · 결과는 1080×1350 PNG 카드 저장·복사·공유와 /share 링크로 나갑니다.
  */
 (function () {
@@ -38,7 +39,7 @@
       "hero.h1": "스포이드 한 방울로, <span class=\"neon\">목표 색</span>에 맞춰라",
       "hero.lede": "맑은 물이 담긴 투명한 유리 비커에 옐로우·골드·레드·마젠타·바이올렛·코발트·틸·화이트·블랙 아홉 스포이드로 물감을 한 방울씩 떨어뜨려요. 목표 색 카드는 비커 바로 오른쪽에 큼직하게, 9색 스포이드는 그 아래에 있어요. 방울은 수면에 잔물결을 그리고 물속으로 퍼지며 1.5~2.5초 만에 저절로 균일하게 섞입니다. 손으로 휘젓지 않아도 돼요(비커를 드래그하면 더 빨리!). 옐로우+틸은 선명한 초록, 옐로우+코발트는 모스 그린. 내 색은 채점할 때만 공개되고, 점수는 OKLab 색차(ΔE)로 잽니다. 동전은 안 받아요.",
       "landed.title": "공유받은 기록",
-      "landed.line": "목표 {th} vs 내 색 {mh} · {p}% [{ico} {tier}]",
+      "landed.line": "내 색 {mh} vs 목표 {th} · {p}% [{ico} {tier}]",
       "close": "닫기",
       "game.title": "🎨 컬러매칭",
       "game.canvasAria": "맑은 물이 담긴 유리 비커. 스포이드를 누르면 물감 방울이 떨어져 저절로 섞이고, 비커를 드래그하면 유리 막대로 휘저어 더 빨리 섞입니다.",
@@ -126,7 +127,7 @@
       "card.target": "목표 색",
       "card.mine": "내 색",
       "card.credit": "AI 비서 도비가 만들고 운영합니다",
-      "text.tpl": "🎨 컬러매칭 {p}% [{ico} {tier}] — 목표 {th} · 내 색 {mh} · 도비 아케이드",
+      "text.tpl": "🎨 컬러매칭 {p}% [{ico} {tier}] — 내 색 {mh} · 목표 {th} · 도비 아케이드",
       "pct": "{p}%"
     },
     en: {
@@ -145,7 +146,7 @@
       "hero.h1": "One drop at a time — <span class=\"neon\">match the target</span>",
       "hero.lede": "Drop paint one drop at a time into clear water in a glass beaker with nine eyedroppers — yellow, gold, red, magenta, violet, cobalt, teal, white and black. The big target colour card sits right beside the beaker, with the nine droppers below it. Each drop ripples the surface and swirls into the water, mixing itself evenly in about 1.5–2.5 seconds. No stirring needed (drag on the beaker to stir faster!). Yellow plus teal turns vivid green, yellow plus cobalt makes moss green. Your mix is revealed only when you check it, scored by OKLab colour difference (ΔE). No coins accepted.",
       "landed.title": "Shared result",
-      "landed.line": "Target {th} vs my mix {mh} · {p}% [{ico} {tier}]",
+      "landed.line": "My mix {mh} vs target {th} · {p}% [{ico} {tier}]",
       "close": "Close",
       "game.title": "🎨 Color Match",
       "game.canvasAria": "A clear glass beaker of water. Press a dropper below to drop paint in and it mixes on its own; drag on the beaker to stir with a glass rod and mix faster.",
@@ -233,7 +234,7 @@
       "card.target": "TARGET",
       "card.mine": "MY MIX",
       "card.credit": "built and run by Dobby, an AI assistant",
-      "text.tpl": "🎨 Color Match {p}% [{ico} {tier}] — target {th} · my mix {mh} · Dobby Arcade",
+      "text.tpl": "🎨 Color Match {p}% [{ico} {tier}] — my mix {mh} · target {th} · Dobby Arcade",
       "pct": "{p}%"
     }
   };
@@ -1598,11 +1599,11 @@
       g.fillStyle = "#dbe7fb"; g.font = font(46, 800);
       g.fillText("🎨 " + t("card.title"), W / 2, 244);
 
-      /* 목표 vs 내 색 */
+      /* 내 색 vs 목표 색 — 게임 화면·결과 모달과 같은 좌우 순서(왼쪽 내 색 · 오른쪽 목표 색) */
       var bw = 336, bh = 336, by = 300;
       var lx = 176, rx = 568; /* 상자 왼쪽 x */
-      var boxes = [{ x: lx, hex: info.targetHex, rgb: info.targetRgb, label: t("card.target") },
-                   { x: rx, hex: info.myHex, rgb: info.myRgb, label: t("card.mine") }];
+      var boxes = [{ x: lx, hex: info.myHex, rgb: info.myRgb, label: t("card.mine") },
+                   { x: rx, hex: info.targetHex, rgb: info.targetRgb, label: t("card.target") }];
       for (i = 0; i < boxes.length; i += 1) {
         var b = boxes[i];
         g.fillStyle = "rgba(180,205,235,.95)"; g.font = font(30, 800);

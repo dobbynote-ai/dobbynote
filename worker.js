@@ -761,8 +761,8 @@ function shareMeta(info) {
     return {
       title: `🎨 ${ko ? "컬러매칭" : "Color Match"} ${info.value}% [${tier.ico} ${ko ? tier.ko : tier.en}] — ${ko ? "도비 아케이드" : "Dobby Arcade"}`,
       desc: ko
-        ? `목표 ${info.targetHex} vs 내 색 ${info.myHex} · 일치율 ${info.value}%. ${tier.koLine} 나도 섞어보기 → dobbynote.com/colormatch`
-        : `Target ${info.targetHex} vs my mix ${info.myHex} · ${info.value}% match. ${tier.enLine} Try it → dobbynote.com/colormatch`
+        ? `내 색 ${info.myHex} vs 목표 ${info.targetHex} · 일치율 ${info.value}%. ${tier.koLine} 나도 섞어보기 → dobbynote.com/colormatch`
+        : `My mix ${info.myHex} vs target ${info.targetHex} · ${info.value}% match. ${tier.enLine} Try it → dobbynote.com/colormatch`
     };
   }
   const n = info.size || 7;
