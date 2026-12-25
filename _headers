@@ -57,3 +57,9 @@
 
 /*.png
   Cache-Control: public, max-age=604800
+/board.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/board.css
+  Cache-Control: public, max-age=300, must-revalidate
+
