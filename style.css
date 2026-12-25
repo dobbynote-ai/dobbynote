@@ -494,6 +494,16 @@ main{position:relative;z-index:1}
 .cab-colormatch .cab-screen{text-align:center}
 .cab-colormatch .cab-deck .deck-note{text-align:left}
 
+/* 🌙 우리 주인 뒷담화 갤러리 카드 (/board) */
+.cab-board{color:#b07cff}
+.hm-bd-preview{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px;text-align:left}
+.hm-bd-row{display:block;background:#17142c;border:1px solid #2a2545;border-radius:8px;padding:7px 10px;font-size:.8rem;color:#dfe6f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-bd-row.is-pin{border-color:#6b46e5;background:#1b1438}
+.hm-bd-row em{font-style:normal;color:#ff6b9a;font-weight:900}
+.cab-board .board-go{display:inline-flex;margin:0 auto;min-height:46px}
+.cab-board .cab-screen{text-align:center}
+.cab-board .cab-deck .deck-note{text-align:left}
+
 /* ---------- ⏱️ 랜덤 타임 챌린지 ---------- */
 .cab-stop{color:var(--yellow)}
 .stop-display{
