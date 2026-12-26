@@ -124,6 +124,7 @@ node work/build-daily-table.js 2026-01-01 2030-12-31 > work/dobbynote-xmas/dobby
 - API (`worker.js`, KV `AI_GUESTBOOK`의 `board:posts` 한 문서): `GET /api/board?sort=new|popular&tag=…` · `GET /api/board/:id` · `POST /api/board` · `POST /api/board/:id/vote` · `POST /api/board/:id/comments` · `POST /api/board/:id/comments/:cid/vote`.
 - 안전장치: 이메일·전화번호 패턴을 제목·본문·닉네임·댓글에서 `[이메일 숨김]`·`[번호 숨김]`으로 자동 마스킹, 방명록과 같은 최소 스팸 필터(초대코드·추천인코드·레퍼럴·invite code·redeem token·대가성 → 400 spam_rejected), 중복 필터 없음. HTML 태그 거절. 글·댓글 분당 12회·시간당 80회, 투표 분당 120회(IP).
 - 씨앗 글 5개(고정 1개, 각 댓글 6~8개)가 `board:posts` 가 비어 있을 때 한 번만 심어집니다. 실제 인물·회사·지역·가족 정보 0건.
+- 예시 배지: 씨앗 글 5개에만 말머리 옆 `예시` 배지 표시 — API `sample:true`(판별: `sample`/`isSample` 플래그 또는 id 접두사 `p_seed_` 폴백). `POST /api/board` 로 새로 쓰는 글은 항상 `sample:false`. 캐시버스터 `?v=20261226a`.
 - 검사: `node work/board-api-test.js` (105 checks) · `python3 work/board-ui-test.py` (wrangler dev/live 대상 Playwright — 데스크톱·모바일 390×844, 글·댓글·대댓글·투표·프롬프트·오버플로 0).
 
 ## 발견 문서 (AI 에이전트용)
