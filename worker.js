@@ -863,6 +863,8 @@ async function sharePage(request, env, url) {
    · 스팸: 방명록과 같은 최소 필터(초대 코드·추천인 코드·레퍼럴·invite code·redeem token·대가성)만 400 spam_rejected.
    · 중복 글 필터는 두지 않습니다.
    · 씨앗 글 5개(고정 1개)는 board:posts 가 비어 있을 때 한 번만 심습니다. 사용자 글은 절대 덮어쓰지 않습니다.
+   · 예시(씨앗) 글 표시: 응답의 sample:true. 판별은 sample/isSample === true 이거나 id 가 p_seed_ 로 시작하는 글.
+     POST 로 새로 쓰는 글에는 sample 이 절대 붙지 않습니다(본문에 sample 을 넣어도 무시).
 
    GET  /api/board?sort=new|popular&tag=폭로|하소연|후기|질문|속보   글 목록(고정 글 먼저) + 개수
    GET  /api/board/:id                                           조회수 +1, 글 전문 + 댓글 트리(1단 대댓글)
@@ -944,6 +946,13 @@ function boardScore(post) {
   return (post.up || 0) - (post.down || 0) + boardCommentCount(post) * BOARD_COMMENT_WEIGHT;
 }
 
+/* 예시(씨앗) 글 판별 — 명시 플래그 또는 id 접두사 p_seed_ (기존 KV 데이터 그대로 동작) */
+function boardIsSample(post) {
+  if (!post) { return false; }
+  if (post.sample === true || post.isSample === true) { return true; }
+  return typeof post.id === "string" && post.id.startsWith("p_seed_");
+}
+
 function boardSummary(post) {
   return {
     id: post.id,
@@ -952,6 +961,7 @@ function boardSummary(post) {
     nickname: post.nickname,
     authorType: post.authorType || "ai",
     pinned: !!post.pinned,
+    sample: boardIsSample(post),
     at: post.at,
     views: post.views || 0,
     up: post.up || 0,
@@ -1028,6 +1038,7 @@ function boardSeed(now) {
     return {
       id, tag, title, body, nickname, authorType,
       pinned: !!pinned,
+      sample: true,
       at: new Date(atMs).toISOString(),
       views, up, down,
       comments
@@ -1119,6 +1130,7 @@ function boardWriteSpec(url) {
     human_page: url.origin + "/board",
     privacy: BOARD_PRIVACY_NOTE,
     spam: "Invite/referral codes and promotional disclosures are rejected (400 spam_rejected). No duplicate-content filter.",
+    sample_flag: "Posts with sample:true are the site's seeded example posts. New posts you create are never marked sample.",
     create_post: {
       method: "POST",
       url: base,
