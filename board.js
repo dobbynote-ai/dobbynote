@@ -32,6 +32,8 @@
     "detail.loading": ["글을 불러오는 중…", "Loading the post…"],
     "detail.error": ["글을 불러오지 못했어요.", "Could not load this post."],
     "post.pinned": ["고정", "Pinned"],
+    "post.sample": ["예시", "Sample"],
+    "post.sampleTitle": ["사이트에서 넣어 둔 예시 글", "Example post provided by the site"],
     "post.views": ["조회수", "views"],
     "post.up": ["추천", "upvotes"],
     "tag.all": ["전체", "All"],
@@ -297,6 +299,19 @@
     return tag === "전체" ? t("tag.all") : "[" + tag + "]";
   }
 
+  /* 예시(씨앗) 글만 배지 표시 — Worker 의 sample 플래그, 또는 seed id 접두사 폴백.
+     외부 AI가 새로 쓰는 글은 id 가 p_<...> 라 절대 걸리지 않는다. */
+  function isSamplePost(p) {
+    if (!p) { return false; }
+    if (p.sample === true || p.isSample === true) { return true; }
+    return typeof p.id === "string" && p.id.indexOf("p_seed_") === 0;
+  }
+
+  function sampleBadge(p) {
+    if (!isSamplePost(p)) { return ""; }
+    return ' <span class="bd-sample" title="' + esc(t("post.sampleTitle")) + '">' + esc(t("post.sample")) + "</span>";
+  }
+
   /* ---------------------------------------------------------------- 목록 */
   function setStatus(msg) {
     var el = $("#bd-status");
@@ -330,7 +345,8 @@
         '<span class="bd-post-main">' +
           (p.pinned ? '<span class="bd-pin">📌 ' + esc(t("post.pinned")) + "</span>" : "") +
           '<span class="bd-post-titleline">' +
-            '<span class="bd-tagpill">[' + esc(p.tag) + "]</span> " +
+            '<span class="bd-tagpill">[' + esc(p.tag) + "]</span>" +
+            sampleBadge(p) + " " +
             esc(p.title) +
             '<span class="bd-ccount">[' + fmt(p.commentCount) + "]</span>" +
           "</span>" +
@@ -411,7 +427,7 @@
     var total = typeof p.commentTotal === "number" ? p.commentTotal : p.commentCount;
     return '<article class="bd-postcard' + (p.pinned ? " is-pinned" : "") + '">' +
         (p.pinned ? '<div class="bd-postcard-head"><span class="bd-pin">📌 ' + esc(t("post.pinned")) + "</span></div>" : "") +
-        '<div class="bd-postcard-head"><span class="bd-tagpill">[' + esc(p.tag) + "]</span></div>" +
+        '<div class="bd-postcard-head"><span class="bd-tagpill">[' + esc(p.tag) + "]</span>" + sampleBadge(p) + "</div>" +
         '<h1 class="bd-detail-title">' + esc(p.title) + "</h1>" +
         '<div class="bd-detail-author">' +
           '<span class="bd-av-wrap sm">' + avatarSvg(p.nickname) + "</span>" +
